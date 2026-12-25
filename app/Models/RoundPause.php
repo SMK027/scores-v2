@@ -20,7 +20,7 @@ class RoundPause extends Model
     protected $table = 'round_pauses';
 
     /** Durée cumulée des pauses ; une pause encore ouverte compte jusqu'à maintenant. */
-    private const TOTAL_PAUSE = 'COALESCE(SUM(CASE     WHEN duration_seconds IS NOT NULL THEN duration_seconds     WHEN resumed_at IS NOT NULL THEN TIMESTAMPDIFF(SECOND, paused_at, resumed_at)     ELSE TIMESTAMPDIFF(SECOND, paused_at, NOW()) END), 0)';
+    public const TOTAL_PAUSE = 'COALESCE(SUM(CASE     WHEN duration_seconds IS NOT NULL THEN duration_seconds     WHEN resumed_at IS NOT NULL THEN TIMESTAMPDIFF(SECOND, paused_at, resumed_at)     ELSE TIMESTAMPDIFF(SECOND, paused_at, NOW()) END), 0)';
 
     public function round(): BelongsTo
     {

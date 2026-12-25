@@ -188,6 +188,28 @@ class Game extends Model
     /**
      * Compte le nombre de parties en cours (non complétées) pour un espace.
      */
+    /**
+     * Parties d'une compétition avec la session d'arbitrage et le nombre de joueurs.
+     */
+    public function findByCompetition(int $competitionId): array
+    {
+        return static::rows($this->q('g')
+            ->join('game_types as gt', 'gt.id', '=', 'g.game_type_id')
+            ->leftJoin('competition_sessions as cs', 'cs.id', '=', 'g.session_id')
+            ->where('g.competition_id', $competitionId)
+            ->select('g.*', 'gt.name as game_type_name', 'cs.session_number', 'cs.referee_name')
+            ->selectSub(GamePlayer::query()->selectRaw('COUNT(*)')->whereColumn('game_players.game_id', 'g.id'), 'player_count')
+            ->orderByDesc('g.created_at'));
+    }
+
+    /**
+     * Détache les parties d'une compétition supprimée (elles restent dans l'espace).
+     */
+    public function detachFromCompetition(int $competitionId): void
+    {
+        $this->q()->where('competition_id', $competitionId)->update(['competition_id' => null, 'session_id' => null]);
+    }
+
     public function countInProgressBySpace(int $spaceId): int
     {
         return $this->q()->where('space_id', $spaceId)->whereIn('status', ['pending', 'in_progress', 'paused'])->count();

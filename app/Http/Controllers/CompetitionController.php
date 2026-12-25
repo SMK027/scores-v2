@@ -16,7 +16,8 @@ use App\Models\Player;
 use App\Models\GameType;
 use App\Models\Round;
 use App\Models\RoundScore;
-use Illuminate\Support\Facades\DB;
+use App\Models\SpaceMember;
+use App\Services\CompetitionStatistics;
 use App\Models\ActivityLog;
 
 /**
@@ -29,7 +30,6 @@ class CompetitionController extends Controller
     private CompetitionSession $session;
     private Space $spaceModel;
     private Player $player;
-    private \PDO $pdo;
 
     public function __construct()
     {
@@ -37,7 +37,6 @@ class CompetitionController extends Controller
         $this->session     = new CompetitionSession();
         $this->spaceModel  = new Space();
         $this->player      = new Player();
-        $this->pdo         = DB::connection()->getPdo();
     }
 
     /**
@@ -275,23 +274,13 @@ class CompetitionController extends Controller
         $restrictedArbitrationUsers = (new User())->getUsersRestrictedBy('arbitration_access');
 
         // Parties de la compétition
-        $stmt = $this->pdo->prepare("
-            SELECT g.*, gt.name AS game_type_name,
-                   cs.session_number, cs.referee_name,
-                   (SELECT COUNT(*) FROM game_players WHERE game_id = g.id) AS player_count
-            FROM games g
-            JOIN game_types gt ON gt.id = g.game_type_id
-            LEFT JOIN competition_sessions cs ON cs.id = g.session_id
-            WHERE g.competition_id = :cid
-            ORDER BY g.created_at DESC
-        ");
-        $stmt->execute(['cid' => (int) $cid]);
-        $games = $stmt->fetchAll();
+        $games = (new Game())->findByCompetition((int) $cid);
 
         // Classement de la compétition (manches gagnées)
-        $rankings = $this->computeCompetitionRankings((int) $cid, (int) $id);
+        $statistics = new CompetitionStatistics();
+        $rankings = $statistics->rankings((int) $cid, (int) $id);
         $competitionSummary = $competition['status'] === 'closed'
-            ? $this->computeCompetitionSummary((int) $cid, $rankings)
+            ? $statistics->summary((int) $cid, $rankings)
             : null;
 
         return $this->render('competitions/show', [
@@ -808,8 +797,7 @@ class CompetitionController extends Controller
         ActivityLog::logCompetition((int) $cid, 'competition.delete', $this->getCurrentUserId(), 'competition', (int) $cid, null, ['name' => $competition['name']]);
 
         // Détacher les parties de la compétition (ne pas les supprimer, elles font partie de l'espace)
-        $this->pdo->prepare("UPDATE games SET competition_id = NULL, session_id = NULL WHERE competition_id = :cid")
-            ->execute(['cid' => (int) $cid]);
+        (new Game())->detachFromCompetition((int) $cid);
 
         $this->competition->deleteRow((int) $cid);
         $this->setFlash('success', 'Compétition supprimée.');
@@ -876,148 +864,6 @@ class CompetitionController extends Controller
     }
 
     /**
-     * Calcule le classement de la compétition par manches gagnées.
-     */
-    private function computeCompetitionRankings(int $competitionId, int $spaceId): array
-    {
-        // Manches terminées des parties de la compétition
-        $stmt = $this->pdo->prepare("
-            SELECT r.id AS round_id, gt.win_condition
-            FROM rounds r
-            JOIN games g ON g.id = r.game_id
-            JOIN game_types gt ON gt.id = g.game_type_id
-            WHERE g.competition_id = :cid
-              AND r.status = 'completed'
-        ");
-        $stmt->execute(['cid' => $competitionId]);
-        $rounds = $stmt->fetchAll();
-
-        $played = [];
-        $won    = [];
-
-        foreach ($rounds as $round) {
-            $scoreStmt = $this->pdo->prepare("
-                SELECT rs.player_id, rs.score FROM round_scores rs WHERE rs.round_id = :rid
-            ");
-            $scoreStmt->execute(['rid' => $round['round_id']]);
-            $scores = $scoreStmt->fetchAll();
-
-            if (empty($scores)) continue;
-
-            foreach ($scores as $s) {
-                $pid = (int) $s['player_id'];
-                $played[$pid] = ($played[$pid] ?? 0) + 1;
-            }
-
-            $scoreValues = array_column($scores, 'score');
-            $best = ($round['win_condition'] === 'ranking' || $round['win_condition'] === 'lowest_score')
-                ? min($scoreValues) : max($scoreValues);
-
-            foreach ($scores as $s) {
-                if ((float) $s['score'] === (float) $best) {
-                    $pid = (int) $s['player_id'];
-                    $won[$pid] = ($won[$pid] ?? 0) + 1;
-                }
-            }
-        }
-
-        // Récupérer les noms
-        $playerStmt = $this->pdo->prepare("SELECT id, name FROM players WHERE space_id = :sid");
-        $playerStmt->execute(['sid' => $spaceId]);
-        $players = $playerStmt->fetchAll();
-
-        $result = [];
-        foreach ($players as $p) {
-            $pid = (int) $p['id'];
-            if (!isset($played[$pid])) continue;
-            $result[] = [
-                'name'          => $p['name'],
-                'rounds_played' => $played[$pid],
-                'rounds_won'    => $won[$pid] ?? 0,
-                'win_rate'      => round(($won[$pid] ?? 0) * 100.0 / $played[$pid], 1),
-            ];
-        }
-
-        usort($result, fn($a, $b) => $b['rounds_won'] !== $a['rounds_won']
-            ? $b['rounds_won'] - $a['rounds_won']
-            : $b['win_rate'] <=> $a['win_rate']
-        );
-
-        return $result;
-    }
-
-    /**
-     * Calcule un bilan global pour une compétition clôturée.
-     */
-    private function computeCompetitionSummary(int $competitionId, array $rankings): array
-    {
-        $gameStmt = $this->pdo->prepare(
-            "SELECT
-                COUNT(*) AS total_games,
-                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_games,
-                COUNT(DISTINCT session_id) AS sessions_used,
-                COUNT(DISTINCT game_type_id) AS game_types_used
-             FROM games
-             WHERE competition_id = :cid"
-        );
-        $gameStmt->execute(['cid' => $competitionId]);
-        $gameStats = $gameStmt->fetch() ?: [];
-
-        $roundStmt = $this->pdo->prepare(
-            "SELECT
-                COUNT(*) AS total_rounds,
-                COALESCE(SUM(
-                    GREATEST(
-                        0,
-                        TIMESTAMPDIFF(SECOND, r.started_at, COALESCE(r.ended_at, NOW())) - COALESCE(rp.pause_seconds, 0)
-                    )
-                ), 0) AS total_play_seconds
-             FROM rounds r
-             INNER JOIN games g ON g.id = r.game_id
-             LEFT JOIN (
-                SELECT
-                    round_id,
-                    COALESCE(SUM(
-                        CASE
-                            WHEN duration_seconds IS NOT NULL THEN duration_seconds
-                            WHEN resumed_at IS NOT NULL THEN TIMESTAMPDIFF(SECOND, paused_at, resumed_at)
-                            ELSE TIMESTAMPDIFF(SECOND, paused_at, NOW())
-                        END
-                    ), 0) AS pause_seconds
-                FROM round_pauses
-                GROUP BY round_id
-             ) rp ON rp.round_id = r.id
-             WHERE g.competition_id = :cid
-               AND r.status = 'completed'"
-        );
-        $roundStmt->execute(['cid' => $competitionId]);
-        $roundStats = $roundStmt->fetch() ?: [];
-
-        $playerCount = count($rankings);
-        $roundsPlayedTotal = 0;
-        $winsTotal = 0;
-        $winRateTotal = 0.0;
-        foreach ($rankings as $row) {
-            $roundsPlayedTotal += (int) ($row['rounds_played'] ?? 0);
-            $winsTotal += (int) ($row['rounds_won'] ?? 0);
-            $winRateTotal += (float) ($row['win_rate'] ?? 0);
-        }
-
-        return [
-            'total_games' => (int) ($gameStats['total_games'] ?? 0),
-            'completed_games' => (int) ($gameStats['completed_games'] ?? 0),
-            'sessions_used' => (int) ($gameStats['sessions_used'] ?? 0),
-            'game_types_used' => (int) ($gameStats['game_types_used'] ?? 0),
-            'total_rounds' => (int) ($roundStats['total_rounds'] ?? 0),
-            'total_play_seconds' => (int) ($roundStats['total_play_seconds'] ?? 0),
-            'player_count' => $playerCount,
-            'avg_rounds_per_player' => $playerCount > 0 ? round($roundsPlayedTotal / $playerCount, 2) : 0.0,
-            'avg_win_rate' => $playerCount > 0 ? round($winRateTotal / $playerCount, 1) : 0.0,
-            'avg_round_wins_per_player' => $playerCount > 0 ? round($winsTotal / $playerCount, 2) : 0.0,
-        ];
-    }
-
-    /**
      * Retourne l'ID du joueur lié à un utilisateur dans un espace, ou null.
      */
     private function findLinkedPlayerIdInSpace(int $spaceId, int $userId): ?int
@@ -1026,20 +872,8 @@ class CompetitionController extends Controller
             return null;
         }
 
-        $stmt = $this->pdo->prepare(
-            "SELECT id
-             FROM players
-             WHERE space_id = :space_id
-               AND user_id = :user_id
-             LIMIT 1"
-        );
-        $stmt->execute([
-            'space_id' => $spaceId,
-            'user_id' => $userId,
-        ]);
-
-        $value = $stmt->fetchColumn();
-        return $value !== false ? (int) $value : null;
+        $value = Player::query()->where(['space_id' => $spaceId, 'user_id' => $userId])->value('id');
+        return $value !== null ? (int) $value : null;
     }
 
     /**
@@ -1047,15 +881,12 @@ class CompetitionController extends Controller
      */
     private function getSpaceMembers(int $spaceId): array
     {
-        $stmt = $this->pdo->prepare(
-            "SELECT u.id, u.username, u.email, u.restrictions, u.restriction_reason
-             FROM space_members sm
-             INNER JOIN users u ON u.id = sm.user_id
-             WHERE sm.space_id = :space_id
-             ORDER BY u.username ASC"
-        );
-        $stmt->execute(['space_id' => $spaceId]);
-        $rows = $stmt->fetchAll();
+        $rows = SpaceMember::rows(SpaceMember::query()
+            ->from('space_members as sm')
+            ->join('users as u', 'u.id', '=', 'sm.user_id')
+            ->where('sm.space_id', $spaceId)
+            ->orderBy('u.username')
+            ->select('u.id', 'u.username', 'u.email', 'u.restrictions', 'u.restriction_reason'));
 
         foreach ($rows as &$row) {
             $restrictions = json_decode((string) ($row['restrictions'] ?? ''), true);

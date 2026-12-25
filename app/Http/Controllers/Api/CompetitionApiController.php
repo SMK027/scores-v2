@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use Illuminate\Support\Facades\DB;
 use App\Models\Competition;
+use App\Services\CompetitionStatistics;
 
 /**
  * API REST mobile pour les competitions d'un espace.
@@ -61,59 +61,8 @@ class CompetitionApiController extends ApiController
         }
 
         $registeredPlayers = $competitionModel->getRegisteredPlayers((int) $cid);
-        $pdo = DB::connection()->getPdo();
-
-        $roundStmt = $pdo->prepare(
-            "SELECT r.id AS round_id, gt.win_condition
-             FROM rounds r
-             INNER JOIN games g ON g.id = r.game_id
-             INNER JOIN game_types gt ON gt.id = g.game_type_id
-             WHERE g.competition_id = :cid
-               AND r.status = 'completed'"
-        );
-        $roundStmt->execute(['cid' => (int) $cid]);
-        $rounds = $roundStmt->fetchAll(\PDO::FETCH_ASSOC);
-
-        $scoresByRound = [];
-        if (!empty($rounds)) {
-            $roundIds = array_map(static fn(array $row): int => (int) $row['round_id'], $rounds);
-            $placeholders = implode(',', array_fill(0, count($roundIds), '?'));
-            $scoreStmt = $pdo->prepare(
-                "SELECT round_id, player_id, score
-                 FROM round_scores
-                 WHERE round_id IN ({$placeholders})"
-            );
-            $scoreStmt->execute($roundIds);
-            $allScores = $scoreStmt->fetchAll(\PDO::FETCH_ASSOC);
-
-            foreach ($allScores as $scoreRow) {
-                $scoresByRound[(int) $scoreRow['round_id']][] = $scoreRow;
-            }
-        }
-
-        $playedByPlayer = [];
-        $wonByPlayer = [];
-        foreach ($rounds as $round) {
-            $roundId = (int) $round['round_id'];
-            $winCondition = (string) $round['win_condition'];
-            $scores = $scoresByRound[$roundId] ?? [];
-            if (empty($scores)) {
-                continue;
-            }
-
-            $values = array_map(static fn(array $s): float => (float) $s['score'], $scores);
-            $best = ($winCondition === 'ranking' || $winCondition === 'lowest_score')
-                ? min($values)
-                : max($values);
-
-            foreach ($scores as $entry) {
-                $playerId = (int) $entry['player_id'];
-                $playedByPlayer[$playerId] = ($playedByPlayer[$playerId] ?? 0) + 1;
-                if ((float) $entry['score'] === (float) $best) {
-                    $wonByPlayer[$playerId] = ($wonByPlayer[$playerId] ?? 0) + 1;
-                }
-            }
-        }
+        $statistics = new CompetitionStatistics();
+        ['played' => $playedByPlayer, 'won' => $wonByPlayer] = $statistics->roundTallies((int) $cid);
 
         $participants = array_map(static function (array $player) use ($playedByPlayer, $wonByPlayer): array {
             $playerId = (int) $player['id'];
@@ -140,45 +89,8 @@ class CompetitionApiController extends ApiController
             return strcmp((string) $a['name'], (string) $b['name']);
         });
 
-        $gameStatsStmt = $pdo->prepare(
-            "SELECT
-                COUNT(*) AS total_games,
-                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_games
-             FROM games
-             WHERE competition_id = :cid"
-        );
-        $gameStatsStmt->execute(['cid' => (int) $cid]);
-        $gameStats = $gameStatsStmt->fetch(\PDO::FETCH_ASSOC) ?: [];
-
-        $roundStatsStmt = $pdo->prepare(
-            "SELECT
-                COUNT(*) AS total_rounds,
-                COALESCE(SUM(
-                    GREATEST(
-                        0,
-                        TIMESTAMPDIFF(SECOND, r.started_at, COALESCE(r.ended_at, NOW())) - COALESCE(rp.pause_seconds, 0)
-                    )
-                ), 0) AS total_play_seconds
-             FROM rounds r
-             INNER JOIN games g ON g.id = r.game_id
-             LEFT JOIN (
-                SELECT
-                    round_id,
-                    COALESCE(SUM(
-                        CASE
-                            WHEN duration_seconds IS NOT NULL THEN duration_seconds
-                            WHEN resumed_at IS NOT NULL THEN TIMESTAMPDIFF(SECOND, paused_at, resumed_at)
-                            ELSE TIMESTAMPDIFF(SECOND, paused_at, NOW())
-                        END
-                    ), 0) AS pause_seconds
-                FROM round_pauses
-                GROUP BY round_id
-             ) rp ON rp.round_id = r.id
-             WHERE g.competition_id = :cid
-               AND r.status = 'completed'"
-        );
-        $roundStatsStmt->execute(['cid' => (int) $cid]);
-        $roundStats = $roundStatsStmt->fetch(\PDO::FETCH_ASSOC) ?: [];
+        $gameStats = $statistics->gameStats((int) $cid);
+        $roundStats = $statistics->roundStats((int) $cid);
 
         $participantCount = count($participants);
         $totalRoundsPlayedByParticipants = 0;
