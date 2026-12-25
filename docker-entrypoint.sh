@@ -18,7 +18,7 @@ chmod -R 775 storage bootstrap/cache
 # Attendre la base de données puis appliquer les migrations
 echo "[entrypoint] Attente de la base de données..."
 for i in $(seq 1 30); do
-    if php artisan db:show --counts=false >/dev/null 2>&1; then
+    if php artisan db:show >/dev/null 2>&1; then
         break
     fi
     sleep 2

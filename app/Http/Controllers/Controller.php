@@ -43,6 +43,14 @@ abstract class Controller
     }
 
     /**
+     * Interrompt la requête avec une réponse ou une vue déjà construite.
+     */
+    protected function halt(mixed $response): never
+    {
+        throw new HttpResponseException(\Illuminate\Support\Facades\Response::make($response));
+    }
+
+    /**
      * Retour à la page précédente (Referer), sinon vers $fallback.
      */
     protected function redirectBack(string $fallback = '/'): never
@@ -129,6 +137,29 @@ abstract class Controller
         }
 
         return $data;
+    }
+
+    /**
+     * Fichiers envoyés, au format $_FILES (name, type, tmp_name, error, size).
+     *
+     * @return array<string, array{name: string, type: string, tmp_name: string, error: int, size: int}>
+     */
+    protected function uploadedFiles(): array
+    {
+        $files = [];
+        foreach ($this->request()->allFiles() as $key => $file) {
+            if ($file instanceof \Illuminate\Http\UploadedFile) {
+                $files[$key] = [
+                    'name' => $file->getClientOriginalName(),
+                    'type' => (string) $file->getClientMimeType(),
+                    'tmp_name' => $file->getPathname(),
+                    'error' => $file->getError(),
+                    'size' => (int) $file->getSize(),
+                ];
+            }
+        }
+
+        return $files;
     }
 
     protected function getCurrentUserId(): ?int

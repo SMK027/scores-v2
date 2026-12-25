@@ -8,7 +8,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Illuminate\Foundation\Http\Middleware\TrimStrings;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 
@@ -23,10 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Les contrôleurs normalisent eux-mêmes les saisies (mots de passe non trimés, '' conservé).
         $middleware->remove([TrimStrings::class, ConvertEmptyStringsToNull::class]);
 
-        $middleware->web(
-            append: [RestoreRememberedLogin::class, EnforceBans::class],
-            replace: [ValidateCsrfToken::class => VerifyCsrfToken::class],
-        );
+        $middleware->web(append: [RestoreRememberedLogin::class, EnforceBans::class]);
+        $middleware->replaceInGroup('web', PreventRequestForgery::class, VerifyCsrfToken::class);
 
         $middleware->encryptCookies(except: [RestoreRememberedLogin::COOKIE]);
 

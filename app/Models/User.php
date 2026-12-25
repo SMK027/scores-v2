@@ -20,7 +20,10 @@ class User extends Model implements AuthenticatableContract
     protected $hidden = ['password_hash'];
 
     /** Pas de colonne remember_token : « se souvenir de moi » via la table remember_tokens. */
-    protected $rememberTokenName = '';
+    public function getRememberTokenName(): string
+    {
+        return '';
+    }
 
     public function getAuthPasswordName(): string
     {

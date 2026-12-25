@@ -78,6 +78,8 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // Mode SQL par défaut de MariaDB 10.11 (sans ONLY_FULL_GROUP_BY), comme l'ancienne application.
+            'modes' => ['STRICT_TRANS_TABLES', 'ERROR_FOR_DIVISION_BY_ZERO', 'NO_AUTO_CREATE_USER', 'NO_ENGINE_SUBSTITUTION'],
             'engine' => null,
             // Aligne NOW()/CURRENT_TIMESTAMP sur le fuseau PHP (Europe/Paris, heure d'été comprise).
             'timezone' => (new DateTime('now', new DateTimeZone(env('APP_TIMEZONE', 'Europe/Paris'))))->format('P'),

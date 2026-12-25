@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 
 /**
  * Protection CSRF Laravel ; accepte aussi le champ historique `csrf_token`
  * utilisé par les formulaires et le JavaScript de l'application.
  */
-class VerifyCsrfToken extends ValidateCsrfToken
+class VerifyCsrfToken extends PreventRequestForgery
 {
     protected function getTokenFromRequest($request)
     {
