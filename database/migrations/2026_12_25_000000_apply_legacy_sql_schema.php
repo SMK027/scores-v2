@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         LegacySqlMigrator::run(output: function (string $line): void {
-            fwrite(STDOUT, "  [legacy-sql] {$line}\n");
+            if (! app()->runningUnitTests()) {
+                fwrite(STDOUT, "  [legacy-sql] {$line}\n");
+            }
         });
     }
 

@@ -13,13 +13,16 @@ abstract class TestCase extends BaseTestCase
 
     /**
      * Garde-fou : RefreshDatabase vide la base. On refuse de le faire ailleurs que sur scores_test.
+     * (Vérifié avant l'initialisation des traits, donc avant toute réinitialisation.)
      */
-    protected function beforeRefreshingDatabase(): void
+    protected function setUpTraits()
     {
         $database = DB::connection()->getDatabaseName();
         if ($database !== 'scores_test') {
             throw new \RuntimeException("Tests interrompus : base « {$database} » au lieu de scores_test (voir phpunit.xml).");
         }
+
+        return parent::setUpTraits();
     }
 
     /**
