@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AutocompleteSelect } from "../components/AutocompleteSelect";
+import { API_BASE_URL } from "../config/constants";
 import {
   ApiError,
   createGame,
@@ -585,7 +586,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
   );
 
   const inviteLinkUrl = useMemo(
-    () => (inviteToken ? `https://scores.leofranz.fr/spaces/join/${inviteToken}` : null),
+    () => (inviteToken ? `${API_BASE_URL}/spaces/join/${inviteToken}` : null),
     [inviteToken]
   );
 

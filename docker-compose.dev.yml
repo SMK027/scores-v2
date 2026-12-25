@@ -3,7 +3,7 @@ services:
     build: .
     container_name: scores_app
     ports:
-      - "8082:80"
+      - "${APP_HOST_PORT:-8082}:80"
     volumes:
       - .:/var/www/html
       - ./data/uploads:/var/www/html/public/uploads
@@ -23,6 +23,7 @@ services:
       - SMTP_ENCRYPTION=${SMTP_ENCRYPTION}
       - MAIL_FROM_ADDRESS=${MAIL_FROM_ADDRESS}
       - MAIL_FROM_NAME=${MAIL_FROM_NAME}
+      - EXPO_ACCESS_TOKEN=${EXPO_ACCESS_TOKEN:-}
     depends_on:
       db:
         condition: service_healthy
@@ -40,7 +41,7 @@ services:
       MYSQL_USER: scores_user
       MYSQL_PASSWORD: scores_password
     ports:
-      - "3307:3306"
+      - "${DB_HOST_PORT:-3307}:3306"
     volumes:
       - ./data/mysql:/var/lib/mysql
     healthcheck:
@@ -56,13 +57,22 @@ services:
     image: phpmyadmin/phpmyadmin
     container_name: scores_phpmyadmin
     ports:
-      - "8081:80"
+      - "${PMA_HOST_PORT:-8081}:80"
     environment:
       PMA_HOST: db
       PMA_USER: scores_user
       PMA_PASSWORD: scores_password
     depends_on:
       - db
+    networks:
+      - scores_network
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit
+    container_name: scores_mailpit
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
     networks:
       - scores_network
     restart: unless-stopped
