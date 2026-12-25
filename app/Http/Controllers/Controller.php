@@ -21,6 +21,12 @@ use Illuminate\Support\Facades\Auth;
  */
 abstract class Controller
 {
+    /** Champs jamais renvoyés au formulaire après une erreur. */
+    public const SENSITIVE_INPUT = [
+        'password', 'password_confirmation', 'current_password', 'new_password', 'new_password_confirmation',
+        'confirm_password', 'code', 'token', 'csrf_token', '_token',
+    ];
+
     protected function request(): Request
     {
         return request();
@@ -64,6 +70,24 @@ abstract class Controller
     protected function setFlash(string $type, string $message): void
     {
         session()->put('flash', ['type' => $type, 'message' => $message]);
+
+        // Erreur sur un envoi de formulaire : conserver la saisie pour old().
+        if ($type === 'danger' && !$this->request()->isMethodSafe()) {
+            $this->request()->flashExcept(self::SENSITIVE_INPUT);
+        }
+    }
+
+    /**
+     * Valide la requête avec un FormRequest et le renvoie (validated(), helpers).
+     * À appeler après les contrôles d'accès, pour qu'un visiteur non autorisé
+     * soit redirigé avant toute validation.
+     *
+     * @template T of \App\Http\Requests\FormRequest
+     * @param  class-string<T>  $formRequest
+     */
+    protected function form(string $formRequest): \App\Http\Requests\FormRequest
+    {
+        return app($formRequest);
     }
 
     /**

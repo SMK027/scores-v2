@@ -11,6 +11,7 @@ use App\Models\SpaceMember;
 use App\Models\User;
 use App\Models\ActivityLog;
 use App\Services\RoundTally;
+use App\Http\Requests\PlayerRequest;
 
 /**
  * Contrôleur des joueurs.
@@ -76,6 +77,17 @@ class PlayerController extends Controller
     }
 
     /**
+     * Un joueur ne peut être raccordé qu'à un membre de l'espace.
+     */
+    private function requireSpaceMember(int $spaceId, int $userId, string $redirectUrl): void
+    {
+        if (!$this->spaceMemberModel->isMember($spaceId, $userId)) {
+            $this->setFlash('danger', 'Ce compte n\'est pas membre de l\'espace.');
+            $this->redirect($redirectUrl);
+        }
+    }
+
+    /**
      * Formulaire de création.
      */
     public function createForm(string $id)
@@ -102,12 +114,7 @@ class PlayerController extends Controller
     {
         $ctx = $this->checkAccess($id, ['admin', 'manager']);
 
-        $data = $this->getPostData(['name', 'user_id']);
-
-        if (empty($data['name'])) {
-            $this->setFlash('danger', 'Le nom du joueur est requis.');
-            $this->redirect("/spaces/{$id}/players/create");
-        }
+        $data = $this->form(PlayerRequest::class)->validated();
 
         $createData = [
             'space_id' => (int) $id,
@@ -116,6 +123,7 @@ class PlayerController extends Controller
 
         if (!empty($data['user_id'])) {
             $userId = (int) $data['user_id'];
+            $this->requireSpaceMember((int) $id, $userId, "/spaces/{$id}/players/create");
             if ($this->playerModel->isUserLinkedInSpace((int) $id, $userId)) {
                 $this->setFlash('danger', 'Ce compte est déjà raccordé à un autre joueur dans cet espace.');
                 $this->redirect("/spaces/{$id}/players/create");
@@ -173,16 +181,12 @@ class PlayerController extends Controller
             return;
         }
 
-        $data = $this->getPostData(['name', 'user_id']);
-
-        if (empty($data['name'])) {
-            $this->setFlash('danger', 'Le nom est requis.');
-            $this->redirect("/spaces/{$id}/players/{$pid}/edit");
-        }
+        $data = $this->form(PlayerRequest::class)->validated();
 
         $updateData = ['name' => $data['name']];
         if (!empty($data['user_id'])) {
             $userId = (int) $data['user_id'];
+            $this->requireSpaceMember((int) $id, $userId, "/spaces/{$id}/players/{$pid}/edit");
             if ($this->playerModel->isUserLinkedInSpace((int) $id, $userId, (int) $pid)) {
                 $this->setFlash('danger', 'Ce compte est déjà raccordé à un autre joueur dans cet espace.');
                 $this->redirect("/spaces/{$id}/players/{$pid}/edit");

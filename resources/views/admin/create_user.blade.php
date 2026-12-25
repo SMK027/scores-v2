@@ -13,27 +13,30 @@
 
             <div class="form-group">
                 <label for="username" class="form-label">Nom d'utilisateur</label>
-                <input type="text" id="username" name="username" class="form-control" required
+                <input type="text" id="username" name="username" @error('username') aria-invalid="true" @enderror value="{{ old('username') }}" class="form-control" required
                        minlength="3" maxlength="50" pattern="[a-zA-Z0-9_-]+"
                        placeholder="ex : jean_dupont">
+                @error('username')<div class="form-error" role="alert">{{ $message }}</div>@enderror
                 <span class="form-hint">3 à 50 caractères : lettres, chiffres, tirets, underscores.</span>
             </div>
 
             <div class="form-group">
                 <label for="email" class="form-label">Adresse email</label>
-                <input type="email" id="email" name="email" class="form-control" required
+                <input type="email" id="email" name="email" @error('email') aria-invalid="true" @enderror value="{{ old('email') }}" class="form-control" required
                        placeholder="ex : jean@exemple.fr">
+                @error('email')<div class="form-error" role="alert">{{ $message }}</div>@enderror
             </div>
 
             <div class="form-group">
                 <label for="global_role" class="form-label">Rôle global</label>
-                <select id="global_role" name="global_role" class="form-control">
-                    <option value="user">Utilisateur</option>
-                    <option value="moderator">Modérateur</option>
+                <select id="global_role" name="global_role" @error('global_role') aria-invalid="true" @enderror class="form-control">
+                    <option value="user" @selected(old('global_role') === 'user')>Utilisateur</option>
+                    <option value="moderator" @selected(old('global_role') === 'moderator')>Modérateur</option>
                     @if (current_global_role() === 'superadmin')
-                        <option value="admin">Administrateur</option>
+                        <option value="admin" @selected(old('global_role') === 'admin')>Administrateur</option>
                     @endif
                 </select>
+                @error('global_role')<div class="form-error" role="alert">{{ $message }}</div>@enderror
             </div>
 
             <div class="form-group">

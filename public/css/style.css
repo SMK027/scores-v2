@@ -759,6 +759,10 @@ select.form-control {
     margin-top: 0.25rem;
 }
 
+.form-control[aria-invalid="true"] {
+    border-color: var(--danger);
+}
+
 .form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;

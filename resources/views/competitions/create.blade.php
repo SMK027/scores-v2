@@ -13,22 +13,26 @@
 
             <div class="form-group">
                 <label for="name" class="form-label">Nom de la compétition *</label>
-                <input type="text" id="name" name="name" class="form-control" required autofocus maxlength="200">
+                <input type="text" id="name" name="name" @error('name') aria-invalid="true" @enderror value="{{ old('name') }}" class="form-control" required autofocus maxlength="200">
+                @error('name')<div class="form-error" role="alert">{{ $message }}</div>@enderror
             </div>
 
             <div class="form-group">
                 <label for="description" class="form-label">Description</label>
-                <textarea id="description" name="description" class="form-control" rows="3" maxlength="1000"></textarea>
+                <textarea id="description" name="description" @error('description') aria-invalid="true" @enderror class="form-control" rows="3" maxlength="1000">{{ old('description') }}</textarea>
+                @error('description')<div class="form-error" role="alert">{{ $message }}</div>@enderror
             </div>
 
             <div class="d-flex gap-2">
                 <div class="form-group" style="flex:1;">
                     <label for="starts_at" class="form-label">Date de début *</label>
-                    <input type="datetime-local" id="starts_at" name="starts_at" class="form-control" required>
+                    <input type="datetime-local" id="starts_at" name="starts_at" @error('starts_at') aria-invalid="true" @enderror value="{{ old('starts_at') }}" class="form-control" required>
+                    @error('starts_at')<div class="form-error" role="alert">{{ $message }}</div>@enderror
                 </div>
                 <div class="form-group" style="flex:1;">
                     <label for="ends_at" class="form-label">Date de fin *</label>
-                    <input type="datetime-local" id="ends_at" name="ends_at" class="form-control" required>
+                    <input type="datetime-local" id="ends_at" name="ends_at" @error('ends_at') aria-invalid="true" @enderror value="{{ old('ends_at') }}" class="form-control" required>
+                    @error('ends_at')<div class="form-error" role="alert">{{ $message }}</div>@enderror
                 </div>
             </div>
 

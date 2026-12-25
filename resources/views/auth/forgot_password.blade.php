@@ -12,8 +12,9 @@
                 {!! csrf_field() !!}
                 <div class="form-group">
                     <label for="email" class="form-label">Adresse email</label>
-                    <input type="email" id="email" name="email" class="form-control"
+                    <input type="email" id="email" name="email" @error('email') aria-invalid="true" @enderror value="{{ old('email') }}" class="form-control"
                            placeholder="votre@email.com" required autofocus>
+                    @error('email')<div class="form-error" role="alert">{{ $message }}</div>@enderror
                 </div>
                 <div class="form-group">
                     <button type="submit" class="btn btn-primary btn-block">Envoyer le lien</button>

@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class GameType extends Model
 {
+    /** Conditions de victoire acceptées (ENUM game_types.win_condition). */
+    public const WIN_CONDITIONS = ['highest_score', 'lowest_score', 'win_loss', 'ranking'];
+
     protected $table = 'game_types';
 
     public function games(): HasMany

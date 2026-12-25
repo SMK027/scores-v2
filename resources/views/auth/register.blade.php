@@ -9,15 +9,17 @@
                 {!! csrf_field() !!}
                 <div class="form-group">
                     <label for="username" class="form-label">Nom d'utilisateur</label>
-                    <input type="text" id="username" name="username" class="form-control"
+                    <input type="text" id="username" name="username" @error('username') aria-invalid="true" @enderror value="{{ old('username') }}" class="form-control"
                            placeholder="MonPseudo" required autofocus
                            minlength="3" maxlength="50" pattern="[a-zA-Z0-9_-]+">
+                    @error('username')<div class="form-error" role="alert">{{ $message }}</div>@enderror
                     <span class="form-hint">3 à 50 caractères (lettres, chiffres, tirets, underscores)</span>
                 </div>
                 <div class="form-group">
                     <label for="email" class="form-label">Adresse email</label>
-                    <input type="email" id="email" name="email" class="form-control"
+                    <input type="email" id="email" name="email" @error('email') aria-invalid="true" @enderror value="{{ old('email') }}" class="form-control"
                            placeholder="votre@email.com" required>
+                    @error('email')<div class="form-error" role="alert">{{ $message }}</div>@enderror
                 </div>
                 <div class="form-group">
                     <label for="password" class="form-label">Mot de passe</label>

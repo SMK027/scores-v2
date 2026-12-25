@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\GameTypeRequest;
 use App\Support\SpaceAccess;
 use App\Models\GameType;
 use App\Models\Space;
@@ -82,21 +83,9 @@ class GameTypeController extends Controller
         $ctx = $this->checkAccess($id, ['admin', 'manager', 'member']);
         $this->checkSpaceRestriction((int) $id, 'game_types');
 
-        $data = $this->getPostData(['name', 'description', 'win_condition', 'min_players', 'max_players']);
+        $data = $this->form(GameTypeRequest::class)->values();
 
-        if (empty($data['name'])) {
-            $this->setFlash('danger', 'Le nom du type de jeu est requis.');
-            $this->redirect("/spaces/{$id}/game-types/create");
-        }
-
-        $this->gameTypeModel->insertRow([
-            'space_id'      => (int) $id,
-            'name'          => $data['name'],
-            'description'   => $data['description'],
-            'win_condition' => $data['win_condition'] ?: 'highest_score',
-            'min_players'   => (int) ($data['min_players'] ?: 2),
-            'max_players'   => !empty($data['max_players']) ? (int) $data['max_players'] : null,
-        ]);
+        $this->gameTypeModel->insertRow(['space_id' => (int) $id] + $data);
 
         ActivityLog::logSpace((int) $id, 'game_type.create', $this->getCurrentUserId(), 'game_type', null, ['name' => $data['name']]);
 
@@ -152,20 +141,9 @@ class GameTypeController extends Controller
             return;
         }
 
-        $data = $this->getPostData(['name', 'description', 'win_condition', 'min_players', 'max_players']);
+        $data = $this->form(GameTypeRequest::class)->values();
 
-        if (empty($data['name'])) {
-            $this->setFlash('danger', 'Le nom est requis.');
-            $this->redirect("/spaces/{$id}/game-types/{$gtid}/edit");
-        }
-
-        $this->gameTypeModel->updateRow((int) $gtid, [
-            'name'          => $data['name'],
-            'description'   => $data['description'],
-            'win_condition' => $data['win_condition'] ?: 'highest_score',
-            'min_players'   => (int) ($data['min_players'] ?: 2),
-            'max_players'   => !empty($data['max_players']) ? (int) $data['max_players'] : null,
-        ]);
+        $this->gameTypeModel->updateRow((int) $gtid, $data);
 
         ActivityLog::logSpace((int) $id, 'game_type.update', $this->getCurrentUserId(), 'game_type', (int) $gtid, ['name' => $data['name']]);
 

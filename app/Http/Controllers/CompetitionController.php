@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CompetitionRequest;
 use App\Services\Mailer;
 use App\Support\SpaceAccess;
 use App\Models\Competition;
@@ -124,23 +125,12 @@ class CompetitionController extends Controller
             $this->redirect('/spaces');
         }
 
-        $data = $this->getPostData(['name', 'description', 'starts_at', 'ends_at']);
-        $allowedGameTypeIds = array_values(array_unique(array_map('intval', (array) ($this->request()->post()['allowed_game_type_ids'] ?? []))));
+        $form = $this->form(CompetitionRequest::class);
+        $data = $form->validated();
+        $allowedGameTypeIds = $form->allowedGameTypeIds();
         $refereeNames  = $this->request()->post()['referee_names'] ?? [];
         $refereeEmails = $this->request()->post()['referee_emails'] ?? [];
         $refereeUserIds = $this->request()->post()['referee_user_ids'] ?? [];
-
-        if (empty($data['name']) || empty($data['starts_at']) || empty($data['ends_at'])) {
-            $this->setFlash('danger', 'Le nom, la date de début et la date de fin sont requis.');
-            $this->redirect("/spaces/{$id}/competitions/create");
-            return;
-        }
-
-        if (empty($allowedGameTypeIds)) {
-            $this->setFlash('danger', 'Vous devez sélectionner au moins un type de jeu autorisé.');
-            $this->redirect("/spaces/{$id}/competitions/create");
-            return;
-        }
 
         // Construire le tableau de sessions arbitres: membre lié OU nom/email libre
         $membersById = $this->getSpaceMembersById((int) $id);
@@ -192,7 +182,7 @@ class CompetitionController extends Controller
         $competitionId = $this->competition->insertRow([
             'space_id'    => (int) $id,
             'name'        => $data['name'],
-            'description' => $data['description'] ?: null,
+            'description' => $data['description'] ?? null,
             'status'      => 'planned',
             'starts_at'   => $data['starts_at'],
             'ends_at'     => $data['ends_at'],
@@ -355,24 +345,13 @@ class CompetitionController extends Controller
             return;
         }
 
-        $data = $this->getPostData(['name', 'description', 'starts_at', 'ends_at']);
-        $allowedGameTypeIds = array_values(array_unique(array_map('intval', (array) ($this->request()->post()['allowed_game_type_ids'] ?? []))));
-
-        if (empty($data['name']) || empty($data['starts_at']) || empty($data['ends_at'])) {
-            $this->setFlash('danger', 'Le nom, la date de début et la date de fin sont requis.');
-            $this->redirect("/spaces/{$id}/competitions/{$cid}/edit");
-            return;
-        }
-
-        if (empty($allowedGameTypeIds)) {
-            $this->setFlash('danger', 'Vous devez sélectionner au moins un type de jeu autorisé.');
-            $this->redirect("/spaces/{$id}/competitions/{$cid}/edit");
-            return;
-        }
+        $form = $this->form(CompetitionRequest::class);
+        $data = $form->validated();
+        $allowedGameTypeIds = $form->allowedGameTypeIds();
 
         $this->competition->updateRow((int) $cid, [
             'name'        => $data['name'],
-            'description' => $data['description'] ?: null,
+            'description' => $data['description'] ?? null,
             'starts_at'   => $data['starts_at'],
             'ends_at'     => $data['ends_at'],
         ]);

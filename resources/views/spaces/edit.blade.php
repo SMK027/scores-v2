@@ -14,19 +14,22 @@
             {!! csrf_field() !!}
             <div class="form-group">
                 <label for="name" class="form-label">Nom de l'espace</label>
-                <input type="text" id="name" name="name" class="form-control"
-                       value="{{ $currentSpace['name'] }}" required maxlength="100">
+                <input type="text" id="name" name="name" @error('name') aria-invalid="true" @enderror class="form-control"
+                       value="{{ old('name', $currentSpace['name']) }}" required maxlength="100">
+                @error('name')<div class="form-error" role="alert">{{ $message }}</div>@enderror
             </div>
             <div class="form-group">
                 <label for="description" class="form-label">Description</label>
-                <textarea id="description" name="description" class="form-control" rows="3">{{ $currentSpace['description'] ?? '' }}</textarea>
+                <textarea id="description" name="description" @error('description') aria-invalid="true" @enderror class="form-control" rows="3">{{ old('description', $currentSpace['description'] ?? '') }}</textarea>
+                @error('description')<div class="form-error" role="alert">{{ $message }}</div>@enderror
             </div>
             <div class="form-group">
                 <label for="color" class="form-label">Couleur de l'espace</label>
                 <div style="display:flex;align-items:center;gap:0.5rem;">
-                    <input type="color" id="color" name="color"
-                           value="{{ !empty($currentSpace['color']) ? $currentSpace['color'] : '#4361ee' }}"
+                    <input type="color" id="color" name="color" @error('color') aria-invalid="true" @enderror
+                           value="{{ old('color', !empty($currentSpace['color']) ? $currentSpace['color'] : '#4361ee') }}"
                            style="width:56px;height:36px;padding:2px 4px;border:1px solid var(--border-color);border-radius:var(--border-radius);cursor:pointer;">
+                    @error('color')<div class="form-error" role="alert">{{ $message }}</div>@enderror
                     <button type="button" class="btn btn-outline btn-sm"
                             onclick="document.getElementById('color').value='#4361ee'">Réinitialiser</button>
                 </div>

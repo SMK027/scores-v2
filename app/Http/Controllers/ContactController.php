@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ContactTicketRequest;
 use App\Support\SpaceAccess;
 use App\Models\ContactTicket;
 use App\Models\ContactMessage;
@@ -87,26 +88,7 @@ class ContactController extends Controller
         $ctx = $this->checkAccess($id);
         $this->checkSpaceRestriction((int) $id, 'contact');
 
-        $data = $this->getPostData(['category', 'subject', 'body']);
-        $category = $data['category'];
-        $subject  = $data['subject'];
-        $body     = $data['body'];
-
-        if (!array_key_exists($category, ContactTicket::CATEGORIES)) {
-            $this->setFlash('danger', 'Catégorie invalide.');
-            $this->redirect("/spaces/{$id}/contact/create");
-            return;
-        }
-        if ($subject === '' || mb_strlen($subject) > 255) {
-            $this->setFlash('danger', 'Le sujet est requis (255 caractères max.).');
-            $this->redirect("/spaces/{$id}/contact/create");
-            return;
-        }
-        if ($body === '') {
-            $this->setFlash('danger', 'Le message est requis.');
-            $this->redirect("/spaces/{$id}/contact/create");
-            return;
-        }
+        ['category' => $category, 'subject' => $subject, 'body' => $body] = $this->form(ContactTicketRequest::class)->validated();
 
         $ticketId = $this->ticketModel->insertRow([
             'space_id'  => (int) $id,

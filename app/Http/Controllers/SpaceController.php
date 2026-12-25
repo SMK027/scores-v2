@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SpaceRequest;
 use App\Services\ExpoPushNotifier;
 use App\Support\SpaceAccess;
 use App\Models\ActivityLog;
@@ -88,23 +89,13 @@ class SpaceController extends Controller
         $this->requireAuth();
         $this->checkUserRestriction('space_create', null, '/spaces');
 
-        $data = $this->getPostData(['name', 'description']);
+        $data = $this->form(SpaceRequest::class)->validated();
         $userId = $this->getCurrentUserId();
-
-        if (empty($data['name'])) {
-            $this->setFlash('danger', 'Le nom de l\'espace est requis.');
-            $this->redirect('/spaces/create');
-        }
-
-        if (strlen($data['name']) > 100) {
-            $this->setFlash('danger', 'Le nom de l\'espace ne peut pas dépasser 100 caractères.');
-            $this->redirect('/spaces/create');
-        }
 
         // Créer l'espace
         $spaceId = $this->spaceModel->insertRow([
             'name'        => $data['name'],
-            'description' => $data['description'],
+            'description' => $data['description'] ?? null,
             'created_by'  => $userId,
         ]);
 
@@ -206,23 +197,12 @@ class SpaceController extends Controller
             $this->redirect('/spaces/' . $id);
         }
 
-        $data = $this->getPostData(['name', 'description', 'color']);
-
-        if (empty($data['name'])) {
-            $this->setFlash('danger', 'Le nom de l\'espace est requis.');
-            $this->redirect('/spaces/' . $id . '/edit');
-        }
-
-        // Valider la couleur hex (optionnelle)
-        $color = null;
-        if (!empty($data['color']) && preg_match('/^#[0-9A-Fa-f]{6}$/', $data['color'])) {
-            $color = $data['color'];
-        }
+        $data = $this->form(SpaceRequest::class)->validated();
 
         $this->spaceModel->updateRow((int) $id, [
             'name'        => $data['name'],
-            'description' => $data['description'],
-            'color'       => $color,
+            'description' => $data['description'] ?? null,
+            'color'       => $data['color'] ?? null,
         ]);
 
         ActivityLog::logSpace((int) $id, 'space.update', $this->getCurrentUserId(), 'space', (int) $id, ['name' => $data['name']]);
