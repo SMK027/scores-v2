@@ -20,13 +20,13 @@
         <table class="table table-mobile-cards">
             <thead>
                 <tr>
-                    <th>Adresse IP</th>
-                    <th>Raison</th>
-                    <th>Banni par</th>
-                    <th>Date</th>
-                    <th>Expiration</th>
-                    <th>Statut</th>
-                    <th></th>
+                    <th scope="col">Adresse IP</th>
+                    <th scope="col">Raison</th>
+                    <th scope="col">Banni par</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Expiration</th>
+                    <th scope="col">Statut</th>
+                    <th scope="col"></th>
                 </tr>
             </thead>
             <tbody>

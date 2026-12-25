@@ -72,11 +72,11 @@
                     <table class="table table-sm">
                         <thead>
                             <tr>
-                                <th>#</th>
-                                <th>Joueur</th>
-                                <th class="text-right">Manches gagnées</th>
-                                <th class="text-right">Manches jouées</th>
-                                <th class="text-right">Taux</th>
+                                <th scope="col">#</th>
+                                <th scope="col">Joueur</th>
+                                <th scope="col" class="text-right">Manches gagnées</th>
+                                <th scope="col" class="text-right">Manches jouées</th>
+                                <th scope="col" class="text-right">Taux</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -122,11 +122,11 @@
                     <table class="table table-sm">
                         <thead>
                             <tr>
-                                <th>Jeu</th>
-                                <th>Statut</th>
-                                <th>Gagnant</th>
-                                <th class="text-right">Joueurs</th>
-                                <th class="text-right">Date</th>
+                                <th scope="col">Jeu</th>
+                                <th scope="col">Statut</th>
+                                <th scope="col">Gagnant</th>
+                                <th scope="col" class="text-right">Joueurs</th>
+                                <th scope="col" class="text-right">Date</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -171,11 +171,11 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Type de jeu</th>
-                            <th>Condition de victoire</th>
-                            <th class="text-right">Parties</th>
-                            <th class="text-right">Terminées</th>
-                            <th class="text-right">Manches moy.</th>
+                            <th scope="col">Type de jeu</th>
+                            <th scope="col">Condition de victoire</th>
+                            <th scope="col" class="text-right">Parties</th>
+                            <th scope="col" class="text-right">Terminées</th>
+                            <th scope="col" class="text-right">Manches moy.</th>
                         </tr>
                     </thead>
                     <tbody>

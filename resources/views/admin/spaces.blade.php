@@ -40,13 +40,13 @@
             <table class="table table-mobile-cards">
                 <thead>
                     <tr>
-                        <th>ID</th>
-                        <th>Espace</th>
-                        <th>Créateur</th>
-                        <th class="text-right">Membres</th>
-                        <th class="text-right">Parties</th>
-                        <th>Créé le</th>
-                        <th class="text-right">Actions</th>
+                        <th scope="col">ID</th>
+                        <th scope="col">Espace</th>
+                        <th scope="col">Créateur</th>
+                        <th scope="col" class="text-right">Membres</th>
+                        <th scope="col" class="text-right">Parties</th>
+                        <th scope="col">Créé le</th>
+                        <th scope="col" class="text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>

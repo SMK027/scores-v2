@@ -157,14 +157,14 @@ $queryBase = [
                 <table class="table table-sm">
                     <thead>
                         <tr>
-                            <th>Date</th>
-                            <th>Espace</th>
-                            <th>Type</th>
-                            <th>Statut</th>
-                            <th>Participants</th>
-                            <th>Mon résultat</th>
-                            <th>Gagnant(s)</th>
-                            <th></th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Espace</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Participants</th>
+                            <th scope="col">Mon résultat</th>
+                            <th scope="col">Gagnant(s)</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

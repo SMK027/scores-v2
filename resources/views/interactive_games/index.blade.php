@@ -37,8 +37,8 @@ foreach ($sessions as $s) {
                 <input type="hidden" name="game_key" value="{!! $key !!}">
                 @if ($game['min_players'] !== $game['max_players'])
                     <div style="margin-bottom:.5rem;">
-                        <label class="text-small">Nombre de joueurs :</label>
-                        <select name="max_players" style="padding:.25rem .5rem;border-radius:4px;border:1px solid var(--border,#e5e7eb);">
+                        <label for="f-max_players" class="text-small">Nombre de joueurs :</label>
+                        <select id="f-max_players" name="max_players" style="padding:.25rem .5rem;border-radius:4px;border:1px solid var(--border,#e5e7eb);">
                             @for ($p = $game['min_players']; $p <= $game['max_players']; $p++)
                                 <option value="{!! $p !!}"{!! $p === 2 ? ' selected' : '' !!}>{!! $p === 1 ? 'Solo' : "$p joueurs" !!}</option>
                             @endfor
@@ -49,16 +49,16 @@ foreach ($sessions as $s) {
                 @endif
                 @if ($key === 'morpion')
                     <div style="margin-bottom:.5rem;">
-                        <label class="text-small">Taille de grille :</label>
-                        <select name="grid_size" class="morpion-grid-select" style="padding:.25rem .5rem;border-radius:4px;border:1px solid var(--border,#e5e7eb);">
+                        <label for="f-grid_size" class="text-small">Taille de grille :</label>
+                        <select id="f-grid_size" name="grid_size" class="morpion-grid-select" style="padding:.25rem .5rem;border-radius:4px;border:1px solid var(--border,#e5e7eb);">
                             @foreach (\App\Models\InteractiveGameSession::MORPION_GRIDS as $sz => $info)
                                 <option value="{!! $sz !!}" data-aligns="{{ json_encode($info['aligns']) }}"{!! $sz === 3 ? ' selected' : '' !!}>{{ $info['label'] }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="morpion-align-row" style="margin-bottom:.5rem;display:none;">
-                        <label class="text-small">Alignement pour gagner :</label>
-                        <select name="align_count" class="morpion-align-select" style="padding:.25rem .5rem;border-radius:4px;border:1px solid var(--border,#e5e7eb);"></select>
+                        <label for="f-align_count" class="text-small">Alignement pour gagner :</label>
+                        <select id="f-align_count" name="align_count" class="morpion-align-select" style="padding:.25rem .5rem;border-radius:4px;border:1px solid var(--border,#e5e7eb);"></select>
                     </div>
                 @endif
                 <button type="submit" class="btn btn-primary btn-sm">Créer une partie</button>
@@ -73,8 +73,8 @@ foreach ($sessions as $s) {
                 <input type="hidden" name="align_count" class="bot-align-count" value="3">
                 @endif
                 <div style="display:flex;align-items:center;justify-content:center;gap:.5rem;margin-bottom:.5rem;">
-                    <label class="text-small">Difficulté :</label>
-                    <select name="bot_difficulty" style="padding:.25rem .5rem;border-radius:4px;border:1px solid var(--border,#e5e7eb);font-size:.85rem;">
+                    <label for="f-bot_difficulty" class="text-small">Difficulté :</label>
+                    <select id="f-bot_difficulty" name="bot_difficulty" style="padding:.25rem .5rem;border-radius:4px;border:1px solid var(--border,#e5e7eb);font-size:.85rem;">
                         <option value="easy">🟢 Facile</option>
                         <option value="medium" selected>🟡 Moyen</option>
                         <option value="hard">🔴 Difficile</option>
@@ -105,11 +105,11 @@ foreach ($sessions as $s) {
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Jeu</th>
-                            <th>Joueurs</th>
-                            <th>Statut</th>
-                            <th>Date</th>
-                            <th></th>
+                            <th scope="col">Jeu</th>
+                            <th scope="col">Joueurs</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Date</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -190,11 +190,11 @@ $completedSessions = array_filter($sessions, fn($s) => in_array($s['status'], ['
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Jeu</th>
-                        <th>Joueurs</th>
-                        <th>Résultat</th>
-                        <th>Date</th>
-                        <th></th>
+                        <th scope="col">Jeu</th>
+                        <th scope="col">Joueurs</th>
+                        <th scope="col">Résultat</th>
+                        <th scope="col">Date</th>
+                        <th scope="col"></th>
                     </tr>
                 </thead>
                 <tbody>

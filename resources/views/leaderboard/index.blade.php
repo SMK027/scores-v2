@@ -43,10 +43,10 @@
             <input type="hidden" id="period-input" name="period" value="custom">
             <div id="custom-range"
                  style="display:{!! $period === 'custom' ? 'flex' : 'none' !!};align-items:center;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap;">
-                <label class="text-small text-muted" style="white-space:nowrap;">Du</label>
+                <label for="date-from" class="text-small text-muted" style="white-space:nowrap;">Du</label>
                 <input type="date" name="from" id="date-from" class="form-control w-auto"
                        value="{{ $customFrom }}">
-                <label class="text-small text-muted" style="white-space:nowrap;">au</label>
+                <label for="date-to" class="text-small text-muted" style="white-space:nowrap;">au</label>
                 <input type="date" name="to" id="date-to" class="form-control w-auto"
                        value="{{ $customTo }}">
                 <button type="submit" class="btn btn-primary btn-sm">Appliquer</button>
@@ -78,11 +78,11 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>#</th>
-                            <th>Joueur</th>
-                            <th class="text-right">Taux global</th>
-                            <th class="text-right">Manches gagnées</th>
-                            <th class="text-right">Manches jouées</th>
+                            <th scope="col">#</th>
+                            <th scope="col">Joueur</th>
+                            <th scope="col" class="text-right">Taux global</th>
+                            <th scope="col" class="text-right">Manches gagnées</th>
+                            <th scope="col" class="text-right">Manches jouées</th>
                         </tr>
                     </thead>
                     <tbody>

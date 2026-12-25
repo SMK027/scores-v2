@@ -59,10 +59,10 @@
                     <table class="table table-sm">
                         <thead>
                             <tr>
-                                <th>Espace</th>
-                                <th class="text-right">Manches jouées</th>
-                                <th class="text-right">Manches gagnées</th>
-                                <th class="text-right">Taux</th>
+                                <th scope="col">Espace</th>
+                                <th scope="col" class="text-right">Manches jouées</th>
+                                <th scope="col" class="text-right">Manches gagnées</th>
+                                <th scope="col" class="text-right">Taux</th>
                             </tr>
                         </thead>
                         <tbody>

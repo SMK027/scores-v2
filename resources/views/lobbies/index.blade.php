@@ -48,11 +48,11 @@
             {!! csrf_field() !!}
             <div class="lobby-create-fields">
                 <div>
-                    <label class="text-small">Nom du salon</label>
-                    <input type="text" name="name" required maxlength="100" placeholder="Mon salon" class="form-control" style="padding:.35rem .5rem;">
+                    <label for="f-name" class="text-small">Nom du salon</label>
+                    <input id="f-name" type="text" name="name" required maxlength="100" placeholder="Mon salon" class="form-control" style="padding:.35rem .5rem;">
                 </div>
                 <div>
-                    <label class="text-small">Jeu</label>
+                    <label for="lobby-game-select" class="text-small">Jeu</label>
                     <select name="game_key" id="lobby-game-select" class="form-control" style="padding:.35rem .5rem;">
                         @foreach ($games as $key => $g)
                         <option value="{!! $key !!}" data-min="{!! $g['min_players'] !!}" data-max="{!! $g['max_players'] !!}">{{ $g['icon'] . ' ' . $g['name'] }}</option>
@@ -60,19 +60,19 @@
                     </select>
                 </div>
                 <div>
-                    <label class="text-small">Visibilité</label>
-                    <select name="visibility" class="form-control" style="padding:.35rem .5rem;">
+                    <label for="f-visibility" class="text-small">Visibilité</label>
+                    <select id="f-visibility" name="visibility" class="form-control" style="padding:.35rem .5rem;">
                         <option value="public">🌐 Public</option>
                         <option value="private">🔒 Privé</option>
                     </select>
                 </div>
                 <div id="lobby-max-players-wrap">
-                    <label class="text-small">Joueurs max</label>
+                    <label for="lobby-max-players" class="text-small">Joueurs max</label>
                     <select name="max_players" id="lobby-max-players" class="form-control" style="padding:.35rem .5rem;">
                     </select>
                 </div>
                 <div id="lobby-grid-wrap" style="display:none;">
-                    <label class="text-small">Grille</label>
+                    <label for="lobby-grid-size" class="text-small">Grille</label>
                     <select name="grid_size" id="lobby-grid-size" class="form-control" style="padding:.35rem .5rem;">
                         @foreach ($grids as $sz => $info)
                         <option value="{!! $sz !!}" data-aligns="{{ json_encode($info['aligns']) }}">{{ $info['label'] }}</option>
@@ -80,7 +80,7 @@
                     </select>
                 </div>
                 <div id="lobby-align-wrap" style="display:none;">
-                    <label class="text-small">Alignement</label>
+                    <label for="lobby-align-count" class="text-small">Alignement</label>
                     <select name="align_count" id="lobby-align-count" class="form-control" style="padding:.35rem .5rem;"></select>
                 </div>
                 <button type="submit" class="btn btn-primary btn-sm">Créer</button>
@@ -100,13 +100,13 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Salon</th>
-                        <th>Jeu</th>
-                        <th>Hôte</th>
-                        <th>Joueurs</th>
-                        <th>Visibilité</th>
-                        <th>Statut</th>
-                        <th></th>
+                        <th scope="col">Salon</th>
+                        <th scope="col">Jeu</th>
+                        <th scope="col">Hôte</th>
+                        <th scope="col">Joueurs</th>
+                        <th scope="col">Visibilité</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col"></th>
                     </tr>
                 </thead>
                 <tbody>

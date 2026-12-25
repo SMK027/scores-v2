@@ -35,11 +35,11 @@
             <table class="table table-mobile-cards">
                 <thead>
                     <tr>
-                        <th>Joueur</th>
-                        <th>Espace</th>
-                        <th>Compte lié</th>
-                        <th>Supprimé le</th>
-                        <th class="text-right">Restauration</th>
+                        <th scope="col">Joueur</th>
+                        <th scope="col">Espace</th>
+                        <th scope="col">Compte lié</th>
+                        <th scope="col">Supprimé le</th>
+                        <th scope="col" class="text-right">Restauration</th>
                     </tr>
                 </thead>
                 <tbody>

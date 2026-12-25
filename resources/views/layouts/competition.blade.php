@@ -8,8 +8,9 @@
     @include('partials.assets')
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Aller au contenu</a>
     <!-- Barre de navigation minimale -->
-    <nav class="navbar">
+    <nav class="navbar" aria-label="Navigation principale">
         <div class="container navbar-container">
             <a href="/competition/login" class="navbar-brand">🏆 Compétition</a>
             <div class="navbar-menu">
@@ -26,7 +27,7 @@
         </div>
     </nav>
 
-    <main class="main-content">
+    <main class="main-content" id="main-content" tabindex="-1">
         <div class="container">
             @include('partials.flash')
             @yield('content')

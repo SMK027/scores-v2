@@ -237,7 +237,7 @@ $alignCount = $config['align_count'] ?? null;
                         data.results.forEach(function(u) {
                             html += '<div class="invite-result" style="padding:.5rem .75rem;cursor:pointer;display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--border,#e5e7eb);" data-user-id="' + u.id + '">';
                             if (u.avatar) {
-                                html += '<img src="' + escapeHtml(u.avatar) + '" style="width:24px;height:24px;border-radius:50%;object-fit:cover;">';
+                                html += '<img src="' + escapeHtml(u.avatar) + '" alt="" style="width:24px;height:24px;border-radius:50%;object-fit:cover;">';
                             } else {
                                 html += '<span style="width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--primary-light);color:var(--white);font-size:0.7rem;font-weight:600;flex-shrink:0;">' + escapeHtml(u.username.charAt(0).toUpperCase()) + '</span>';
                             }

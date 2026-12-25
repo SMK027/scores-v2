@@ -29,14 +29,14 @@
                 <table class="table table-mobile-cards">
                     <thead>
                         <tr>
-                            <th>Utilisateur</th>
-                            <th>Raison</th>
-                            <th>Banni par</th>
-                            <th>Date</th>
-                            <th>Expiration</th>
-                            <th>Statut</th>
+                            <th scope="col">Utilisateur</th>
+                            <th scope="col">Raison</th>
+                            <th scope="col">Banni par</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Expiration</th>
+                            <th scope="col">Statut</th>
                             @if (in_array(current_global_role(), ['admin', 'superadmin']))
-                                <th class="text-right">Actions</th>
+                                <th scope="col" class="text-right">Actions</th>
                             @endif
                         </tr>
                     </thead>

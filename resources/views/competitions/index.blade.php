@@ -19,13 +19,13 @@
         <table class="table">
             <thead>
                 <tr>
-                    <th>Nom</th>
-                    <th>Statut</th>
-                    <th>Sessions</th>
-                    <th>Début</th>
-                    <th>Fin</th>
-                    <th>Créateur</th>
-                    <th></th>
+                    <th scope="col">Nom</th>
+                    <th scope="col">Statut</th>
+                    <th scope="col">Sessions</th>
+                    <th scope="col">Début</th>
+                    <th scope="col">Fin</th>
+                    <th scope="col">Créateur</th>
+                    <th scope="col"></th>
                 </tr>
             </thead>
             <tbody>

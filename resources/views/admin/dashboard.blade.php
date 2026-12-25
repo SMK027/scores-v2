@@ -116,9 +116,9 @@
                 <table class="table table-sm">
                     <thead>
                         <tr>
-                            <th>Utilisateur</th>
-                            <th>Rôle</th>
-                            <th>Date</th>
+                            <th scope="col">Utilisateur</th>
+                            <th scope="col">Rôle</th>
+                            <th scope="col">Date</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -150,9 +150,9 @@
                 <table class="table table-sm">
                     <thead>
                         <tr>
-                            <th>Espace</th>
-                            <th>Créateur</th>
-                            <th>Date</th>
+                            <th scope="col">Espace</th>
+                            <th scope="col">Créateur</th>
+                            <th scope="col">Date</th>
                         </tr>
                     </thead>
                     <tbody>

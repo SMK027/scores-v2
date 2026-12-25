@@ -48,12 +48,12 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Type de jeu</th>
-                            <th>Statut</th>
-                            <th>Joueurs</th>
-                            <th>Créée par</th>
-                            <th>Date</th>
-                            <th class="text-right">Actions</th>
+                            <th scope="col">Type de jeu</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Joueurs</th>
+                            <th scope="col">Créée par</th>
+                            <th scope="col">Date</th>
+                            <th scope="col" class="text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody>

@@ -148,11 +148,11 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Type de jeu</th>
-                            <th>Joueurs</th>
-                            <th>Manches</th>
-                            <th>Statut</th>
-                            <th></th>
+                            <th scope="col">Type de jeu</th>
+                            <th scope="col">Joueurs</th>
+                            <th scope="col">Manches</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

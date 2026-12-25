@@ -105,13 +105,13 @@
                                         <form class="d-inline" method="POST" action="/competition/games/{!! $game['id'] !!}/rounds/{!! $rid !!}/status">
                                             {!! csrf_field() !!}
                                             <input type="hidden" name="status" value="paused">
-                                            <button type="submit" class="btn btn-sm btn-warning" data-confirm="Mettre cette manche en pause ?" title="Pause">⏸</button>
+                                            <button type="submit" class="btn btn-sm btn-warning" data-confirm="Mettre cette manche en pause ?" title="Pause" aria-label="Pause">⏸</button>
                                         </form>
                                     @elseif (($round['status'] ?? '') === 'paused')
                                         <form class="d-inline" method="POST" action="/competition/games/{!! $game['id'] !!}/rounds/{!! $rid !!}/status">
                                             {!! csrf_field() !!}
                                             <input type="hidden" name="status" value="in_progress">
-                                            <button type="submit" class="btn btn-sm btn-success" data-confirm="Reprendre cette manche ?" title="Reprendre">▶</button>
+                                            <button type="submit" class="btn btn-sm btn-success" data-confirm="Reprendre cette manche ?" title="Reprendre" aria-label="Reprendre">▶</button>
                                         </form>
                                     @endif
                                 @endif

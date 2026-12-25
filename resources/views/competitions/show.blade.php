@@ -133,10 +133,10 @@
                 <table class="table table-sm">
                     <thead>
                         <tr>
-                            <th>Joueur</th>
-                            <th>Compte lié</th>
-                            <th>Inscription</th>
-                            @if ($isStaff)<th></th>@endif
+                            <th scope="col">Joueur</th>
+                            <th scope="col">Compte lié</th>
+                            <th scope="col">Inscription</th>
+                            @if ($isStaff)<th scope="col"></th>@endif
                         </tr>
                     </thead>
                     <tbody>
@@ -294,12 +294,12 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>#</th>
-                            <th>Arbitre</th>
-                            <th>Parties</th>
-                            <th>Statut</th>
+                            <th scope="col">#</th>
+                            <th scope="col">Arbitre</th>
+                            <th scope="col">Parties</th>
+                            <th scope="col">Statut</th>
                             @if ($isStaff)
-                                <th>Actions</th>
+                                <th scope="col">Actions</th>
                             @endif
                         </tr>
                     </thead>
@@ -330,17 +330,17 @@
                                 <td class="d-flex gap-1 flex-wrap">
                                     <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/sessions/{!! $s['id'] !!}/reset-password">
                                         {!! csrf_field() !!}
-                                        <button type="submit" class="btn btn-sm btn-outline" data-confirm="Réinitialiser le mot de passe de cette session ?" title="Réinitialiser MDP">🔑</button>
+                                        <button type="submit" class="btn btn-sm btn-outline" data-confirm="Réinitialiser le mot de passe de cette session ?" title="Réinitialiser MDP" aria-label="Réinitialiser MDP">🔑</button>
                                     </form>
                                     @if ($s['is_active'])
                                         <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/sessions/{!! $s['id'] !!}/deactivate">
                                             {!! csrf_field() !!}
-                                            <button type="submit" class="btn btn-sm btn-warning" data-confirm="Interrompre cette session ? L'arbitre sera déconnecté." title="Interrompre">⏹</button>
+                                            <button type="submit" class="btn btn-sm btn-warning" data-confirm="Interrompre cette session ? L'arbitre sera déconnecté." title="Interrompre" aria-label="Interrompre">⏹</button>
                                         </form>
                                     @else
                                         <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/sessions/{!! $s['id'] !!}/reactivate">
                                             {!! csrf_field() !!}
-                                            <button type="submit" class="btn btn-sm btn-success" data-confirm="Réactiver cette session ?" title="Réactiver">▶</button>
+                                            <button type="submit" class="btn btn-sm btn-success" data-confirm="Réactiver cette session ?" title="Réactiver" aria-label="Réactiver">▶</button>
                                         </form>
                                     @endif
                                 </td>
@@ -539,11 +539,11 @@ $formatDuration = static function (int $seconds): string {
             <table class="table">
                 <thead>
                     <tr>
-                        <th>#</th>
-                        <th>Joueur</th>
-                        <th>Manches jouées</th>
-                        <th>Manches gagnées</th>
-                        <th>Taux de victoire</th>
+                        <th scope="col">#</th>
+                        <th scope="col">Joueur</th>
+                        <th scope="col">Manches jouées</th>
+                        <th scope="col">Manches gagnées</th>
+                        <th scope="col">Taux de victoire</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -582,12 +582,12 @@ $formatDuration = static function (int $seconds): string {
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Type</th>
-                            <th>Session</th>
-                            <th>Joueurs</th>
-                            <th>Statut</th>
-                            <th>Date</th>
-                            <th></th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Session</th>
+                            <th scope="col">Joueurs</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Date</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

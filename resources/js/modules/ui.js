@@ -12,17 +12,27 @@ document.addEventListener('DOMContentLoaded', function () {
     const navbarMenu = document.getElementById('navbarMenu');
 
     if (navbarToggle && navbarMenu) {
-        navbarToggle.addEventListener('click', function () {
-            navbarMenu.classList.toggle('open');
+        const setMenu = function (open) {
+            navbarMenu.classList.toggle('open', open);
             // Animation du bouton hamburger
-            navbarToggle.classList.toggle('active');
+            navbarToggle.classList.toggle('active', open);
+            navbarToggle.setAttribute('aria-expanded', String(open));
+        };
+
+        navbarToggle.addEventListener('click', function () {
+            setMenu(!navbarMenu.classList.contains('open'));
         });
 
-        // Fermer le menu en cliquant en dehors
+        // Fermer le menu en cliquant en dehors ou avec Échap
         document.addEventListener('click', function (e) {
             if (!navbarToggle.contains(e.target) && !navbarMenu.contains(e.target)) {
-                navbarMenu.classList.remove('open');
-                navbarToggle.classList.remove('active');
+                setMenu(false);
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && navbarMenu.classList.contains('open')) {
+                setMenu(false);
+                navbarToggle.focus();
             }
         });
     }
@@ -34,8 +44,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (sidebar) {
         // Créer le bouton de toggle pour la sidebar sur mobile
         const sidebarToggle = document.createElement('button');
+        sidebarToggle.type = 'button';
         sidebarToggle.className = 'sidebar-toggle-btn';
-        sidebarToggle.innerHTML = '☰ Menu';
+        sidebarToggle.innerHTML = '<span aria-hidden="true">☰</span> Menu';
+        sidebarToggle.setAttribute('aria-controls', 'sidebar');
+        sidebarToggle.setAttribute('aria-expanded', 'false');
         sidebarToggle.style.cssText = `
             display: none;
             position: fixed;
@@ -68,6 +81,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         sidebarToggle.addEventListener('click', function () {
             sidebar.classList.toggle('open');
+            sidebarToggle.setAttribute('aria-expanded', String(sidebar.classList.contains('open')));
         });
 
         // Fermer sidebar en cliquant en dehors
@@ -76,6 +90,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 !sidebar.contains(e.target) &&
                 !sidebarToggle.contains(e.target)) {
                 sidebar.classList.remove('open');
+                sidebarToggle.setAttribute('aria-expanded', 'false');
             }
         });
     }
@@ -239,9 +254,11 @@ document.addEventListener('DOMContentLoaded', function () {
             container.className = 'toast-container';
             document.body.appendChild(container);
         }
+        container.setAttribute('aria-live', 'polite');
 
         const toast = document.createElement('div');
         toast.className = 'toast toast-' + type;
+        toast.setAttribute('role', type === 'danger' ? 'alert' : 'status');
         toast.textContent = message;
         container.appendChild(toast);
 

@@ -58,10 +58,10 @@
                 <table class="table table-sm">
                     <thead>
                         <tr>
-                            <th>Créé par</th>
-                            <th>Créé le</th>
-                            <th>Expire le</th>
-                            <th class="text-right">Actions</th>
+                            <th scope="col">Créé par</th>
+                            <th scope="col">Créé le</th>
+                            <th scope="col">Expire le</th>
+                            <th scope="col" class="text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -114,11 +114,11 @@
             <table class="table table-sm">
                 <thead>
                     <tr>
-                        <th>Utilisateur</th>
-                        <th>Rôle proposé</th>
-                        <th>Invité par</th>
-                        <th>Date</th>
-                        <th class="text-right">Actions</th>
+                        <th scope="col">Utilisateur</th>
+                        <th scope="col">Rôle proposé</th>
+                        <th scope="col">Invité par</th>
+                        <th scope="col">Date</th>
+                        <th scope="col" class="text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -153,11 +153,11 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Utilisateur</th>
-                        <th>Email</th>
-                        <th>Rôle</th>
-                        <th>Membre depuis</th>
-                        <th class="text-right">Actions</th>
+                        <th scope="col">Utilisateur</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Rôle</th>
+                        <th scope="col">Membre depuis</th>
+                        <th scope="col" class="text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>

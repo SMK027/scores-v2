@@ -2,6 +2,7 @@
 @import './base/variables.css';
 @import './base/reset.css';
 @import './base/typography.css';
+@import './base/accessibility.css';
 @import './layout/container.css';
 @import './layout/navbar.css';
 @import './components/notifications.css';

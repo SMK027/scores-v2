@@ -93,10 +93,10 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Type de jeu</th>
-                            <th>Statut</th>
-                            <th>Joueurs</th>
-                            <th>Date</th>
+                            <th scope="col">Type de jeu</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Joueurs</th>
+                            <th scope="col">Date</th>
                         </tr>
                     </thead>
                     <tbody>

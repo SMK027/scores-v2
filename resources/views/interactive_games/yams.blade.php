@@ -166,7 +166,7 @@ $categories = [
             <button id="btn-dev-set" class="btn btn-warning btn-sm">Appliquer dés</button>
         </div>
         <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;justify-content:center;margin-top:.5rem;">
-            <label class="text-small">Lancers restants :</label>
+            <label for="dev-rolls-input" class="text-small">Lancers restants :</label>
             <input id="dev-rolls-input" type="number" min="0" max="3" value="{!! $state['rolls_left'] ?? 3 !!}" style="width:55px;padding:.25rem;border-radius:4px;border:1px solid var(--border,#e5e7eb);text-align:center;">
             <button id="btn-dev-set-rolls" class="btn btn-warning btn-sm">Appliquer lancers</button>
             <span class="text-small text-muted" style="margin-left:.5rem;">|  Lancers illimités pour vous</span>
@@ -185,9 +185,9 @@ $categories = [
             <table class="table" id="yams-scoresheet">
                 <thead>
                     <tr>
-                        <th>Catégorie</th>
+                        <th scope="col">Catégorie</th>
                         @foreach ($players as $p)
-                            <th class="text-center-i">{{ $p['username'] }}</th>
+                            <th scope="col" class="text-center-i">{{ $p['username'] }}</th>
                         @endforeach
                     </tr>
                 </thead>

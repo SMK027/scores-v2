@@ -100,9 +100,9 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
             <table class="table">
                 <thead>
                     <tr>
-                        <th>#</th>
-                        <th>Joueur</th>
-                        <th class="text-right">
+                        <th scope="col">#</th>
+                        <th scope="col">Joueur</th>
+                        <th scope="col" class="text-right">
                             @if ($game['win_condition'] === 'ranking')
                                 Total positions
                             @elseif ($game['win_condition'] === 'win_loss')
@@ -185,25 +185,25 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
                                     <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/status">
                                         {!! csrf_field() !!}
                                         <input type="hidden" name="status" value="paused">
-                                        <button type="submit" class="btn btn-sm btn-warning" data-confirm="Mettre cette manche en pause ?" title="Pause">⏸</button>
+                                        <button type="submit" class="btn btn-sm btn-warning" data-confirm="Mettre cette manche en pause ?" title="Pause" aria-label="Pause">⏸</button>
                                     </form>
                                 @elseif ($round['status'] === 'paused')
                                     <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/status">
                                         {!! csrf_field() !!}
                                         <input type="hidden" name="status" value="in_progress">
-                                        <button type="submit" class="btn btn-sm btn-success" data-confirm="Reprendre cette manche ?" title="Reprendre">▶</button>
+                                        <button type="submit" class="btn btn-sm btn-success" data-confirm="Reprendre cette manche ?" title="Reprendre" aria-label="Reprendre">▶</button>
                                     </form>
                                 @endif
                                 <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/status">
                                     {!! csrf_field() !!}
                                     <input type="hidden" name="status" value="completed">
-                                    <button type="submit" class="btn btn-sm btn-success" data-confirm="Terminer cette manche ?" title="Terminer">✓</button>
+                                    <button type="submit" class="btn btn-sm btn-success" data-confirm="Terminer cette manche ?" title="Terminer" aria-label="Terminer">✓</button>
                                 </form>
                             @endif
                             @if ($canDeleteGame)
                                 <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/delete">
                                     {!! csrf_field() !!}
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-undo="Manche supprimée." title="Supprimer">🗑</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-undo="Manche supprimée." title="Supprimer" aria-label="Supprimer">🗑</button>
                                 </form>
                             @endif
                         </div>
@@ -233,8 +233,8 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
                             <table class="table table-sm">
                                 <thead>
                                     <tr>
-                                        <th>Joueur</th>
-                                        <th class="text-right">
+                                        <th scope="col">Joueur</th>
+                                        <th scope="col" class="text-right">
                                             @if ($game['win_condition'] === 'ranking')
                                                 Position
                                             @elseif ($game['win_condition'] === 'win_loss')
@@ -315,7 +315,7 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
                             </div>
                         </form>
                     @elseif ($canCorrectScores)
-                        <button type="button" class="btn btn-sm btn-outline mt-1" onclick="this.style.display='none';this.nextElementSibling.style.display='block';" title="Corriger les scores">
+                        <button type="button" class="btn btn-sm btn-outline mt-1" onclick="this.style.display='none';this.nextElementSibling.style.display='block';" title="Corriger les scores" aria-label="Corriger les scores">
                             ✏️
                         </button>
                         <div style="display:none;">
@@ -393,7 +393,7 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
                                 @if ($comment['user_id'] == current_user_id() || in_array($spaceRole, ['admin', 'manager']))
                                     <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/comments/{!! $comment['id'] !!}/delete">
                                         {!! csrf_field() !!}
-                                        <button type="submit" class="btn btn-sm btn-danger" data-undo="Commentaire supprimé." style="padding:0.1rem 0.4rem;font-size:0.7rem;">×</button>
+                                        <button type="submit" class="btn btn-sm btn-danger" data-undo="Commentaire supprimé." aria-label="Supprimer le commentaire" title="Supprimer le commentaire" style="padding:0.1rem 0.4rem;font-size:0.7rem;">×</button>
                                     </form>
                                 @endif
                             </div>

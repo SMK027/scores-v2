@@ -46,13 +46,13 @@
             <table class="table table-mobile-cards">
                 <thead>
                     <tr>
-                        <th>ID</th>
-                        <th>Utilisateur</th>
-                        <th>Email</th>
-                        <th>Rôle global</th>
-                        <th>Inscrit le</th>
+                        <th scope="col">ID</th>
+                        <th scope="col">Utilisateur</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Rôle global</th>
+                        <th scope="col">Inscrit le</th>
                         @if (in_array(current_global_role(), ['admin', 'superadmin'], true))
-                            <th class="text-right">Actions</th>
+                            <th scope="col" class="text-right">Actions</th>
                         @endif
                     </tr>
                 </thead>

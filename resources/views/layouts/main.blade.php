@@ -9,11 +9,12 @@
     @include('partials.assets')
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Aller au contenu</a>
     <!-- Barre de navigation -->
-    <nav class="navbar">
+    <nav class="navbar" aria-label="Navigation principale">
         <div class="container navbar-container">
             <a href="/" class="navbar-brand">🎲 Scores</a>
-            <button class="navbar-toggle" id="navbarToggle" aria-label="Menu">
+            <button type="button" class="navbar-toggle" id="navbarToggle" aria-label="Menu" aria-expanded="false" aria-controls="navbarMenu">
                 <span></span><span></span><span></span>
             </button>
             <div class="navbar-menu" id="navbarMenu">
@@ -75,44 +76,44 @@
     @if (isset($currentSpace))
     <!-- Layout avec sidebar pour les espaces -->
     <div class="layout-with-sidebar">
-        <aside class="sidebar" id="sidebar">
+        <aside class="sidebar" id="sidebar" aria-label="Menu de l'espace">
             <div class="sidebar-header">
                 <h3>{{ $currentSpace['name'] }}</h3>
             </div>
-            <nav class="sidebar-nav">
-                <a href="/spaces/{!! $currentSpace['id'] !!}" class="sidebar-link {!! ($activeMenu ?? '') === 'dashboard' ? 'active' : '' !!}">
-                    📊 Tableau de bord
+            <nav class="sidebar-nav" aria-label="Sections de l'espace">
+                <a href="/spaces/{!! $currentSpace['id'] !!}" class="sidebar-link {!! ($activeMenu ?? '') === 'dashboard' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'dashboard') aria-current="page"@endif>
+                    <span aria-hidden="true">📊</span> Tableau de bord
                 </a>
-                <a href="/spaces/{!! $currentSpace['id'] !!}/games" class="sidebar-link {!! ($activeMenu ?? '') === 'games' ? 'active' : '' !!}">
-                    🎮 Parties
+                <a href="/spaces/{!! $currentSpace['id'] !!}/games" class="sidebar-link {!! ($activeMenu ?? '') === 'games' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'games') aria-current="page"@endif>
+                    <span aria-hidden="true">🎮</span> Parties
                 </a>
-                <a href="/spaces/{!! $currentSpace['id'] !!}/players" class="sidebar-link {!! ($activeMenu ?? '') === 'players' ? 'active' : '' !!}">
-                    👥 Joueurs
+                <a href="/spaces/{!! $currentSpace['id'] !!}/players" class="sidebar-link {!! ($activeMenu ?? '') === 'players' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'players') aria-current="page"@endif>
+                    <span aria-hidden="true">👥</span> Joueurs
                 </a>
-                <a href="/spaces/{!! $currentSpace['id'] !!}/game-types" class="sidebar-link {!! ($activeMenu ?? '') === 'game-types' ? 'active' : '' !!}">
-                    🃏 Types de jeux
+                <a href="/spaces/{!! $currentSpace['id'] !!}/game-types" class="sidebar-link {!! ($activeMenu ?? '') === 'game-types' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'game-types') aria-current="page"@endif>
+                    <span aria-hidden="true">🃏</span> Types de jeux
                 </a>
-                <a href="/spaces/{!! $currentSpace['id'] !!}/play" class="sidebar-link {!! ($activeMenu ?? '') === 'play' ? 'active' : '' !!}">
-                    🕹️ Jouer en ligne
+                <a href="/spaces/{!! $currentSpace['id'] !!}/play" class="sidebar-link {!! ($activeMenu ?? '') === 'play' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'play') aria-current="page"@endif>
+                    <span aria-hidden="true">🕹️</span> Jouer en ligne
                 </a>
-                <a href="/spaces/{!! $currentSpace['id'] !!}/stats" class="sidebar-link {!! ($activeMenu ?? '') === 'stats' ? 'active' : '' !!}">
-                    📈 Statistiques
+                <a href="/spaces/{!! $currentSpace['id'] !!}/stats" class="sidebar-link {!! ($activeMenu ?? '') === 'stats' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'stats') aria-current="page"@endif>
+                    <span aria-hidden="true">📈</span> Statistiques
                 </a>
-                <a href="/spaces/{!! $currentSpace['id'] !!}/search" class="sidebar-link {!! ($activeMenu ?? '') === 'search' ? 'active' : '' !!}">
-                    🔍 Rechercher
+                <a href="/spaces/{!! $currentSpace['id'] !!}/search" class="sidebar-link {!! ($activeMenu ?? '') === 'search' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'search') aria-current="page"@endif>
+                    <span aria-hidden="true">🔍</span> Rechercher
                 </a>
-                <a href="/spaces/{!! $currentSpace['id'] !!}/competitions" class="sidebar-link {!! ($activeMenu ?? '') === 'competitions' ? 'active' : '' !!}">
-                    🏆 Compétitions
+                <a href="/spaces/{!! $currentSpace['id'] !!}/competitions" class="sidebar-link {!! ($activeMenu ?? '') === 'competitions' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'competitions') aria-current="page"@endif>
+                    <span aria-hidden="true">🏆</span> Compétitions
                 </a>
                 @if (isset($spaceRole) && in_array($spaceRole, ['admin', 'manager']))
-                <a href="/spaces/{!! $currentSpace['id'] !!}/contact" class="sidebar-link {!! ($activeMenu ?? '') === 'contact' ? 'active' : '' !!}">
-                    📬 Contact
+                <a href="/spaces/{!! $currentSpace['id'] !!}/contact" class="sidebar-link {!! ($activeMenu ?? '') === 'contact' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'contact') aria-current="page"@endif>
+                    <span aria-hidden="true">📬</span> Contact
                 </a>
-                <a href="/spaces/{!! $currentSpace['id'] !!}/members" class="sidebar-link {!! ($activeMenu ?? '') === 'members' ? 'active' : '' !!}">
-                    ⚙️ Membres
+                <a href="/spaces/{!! $currentSpace['id'] !!}/members" class="sidebar-link {!! ($activeMenu ?? '') === 'members' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'members') aria-current="page"@endif>
+                    <span aria-hidden="true">⚙️</span> Membres
                 </a>
-                <a href="/spaces/{!! $currentSpace['id'] !!}/edit" class="sidebar-link {!! ($activeMenu ?? '') === 'settings' ? 'active' : '' !!}">
-                    🔧 Paramètres
+                <a href="/spaces/{!! $currentSpace['id'] !!}/edit" class="sidebar-link {!! ($activeMenu ?? '') === 'settings' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'settings') aria-current="page"@endif>
+                    <span aria-hidden="true">🔧</span> Paramètres
                 </a>
                 @endif
             </nav>
@@ -120,7 +121,7 @@
                 <a href="/spaces" class="sidebar-link">← Retour aux espaces</a>
             </div>
         </aside>
-        <main class="main-content with-sidebar">
+        <main class="main-content with-sidebar" id="main-content" tabindex="-1">
             @include('partials.flash')
             @if (!empty($layoutUserRestrictionLabels))
             <div class="alert alert-warning alert-persistent" style="border-left:4px solid var(--warning,#f59e0b);margin-bottom:1rem;">
@@ -187,7 +188,7 @@
     </div>
     @else
     <!-- Layout standard sans sidebar -->
-    <main class="main-content">
+    <main class="main-content" id="main-content" tabindex="-1">
         <div class="container">
             @include('partials.flash')
             @if (!empty($layoutUserRestrictionLabels))

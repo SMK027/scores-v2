@@ -219,8 +219,8 @@ $detailKeyLabels = [
     <div class="card-body">
         <div class="d-flex gap-1 flex-wrap align-items-end admin-filters">
             <div>
-                <label class="form-label">Portée</label>
-                <select name="scope" class="form-control" style="min-width:140px;">
+                <label for="f-scope" class="form-label">Portée</label>
+                <select id="f-scope" name="scope" class="form-control" style="min-width:140px;">
                     <option value="">Tous</option>
                     <option value="space" {!! ($filters['scope'] ?? '') === 'space' ? 'selected' : '' !!}>🎮 Espace</option>
                     <option value="competition" {!! ($filters['scope'] ?? '') === 'competition' ? 'selected' : '' !!}>⚽ Compétition</option>
@@ -229,12 +229,12 @@ $detailKeyLabels = [
                 </select>
             </div>
             <div>
-                <label class="form-label">Action</label>
-                <input type="text" name="action" class="form-control" placeholder="ex: game.create" value="{{ $filters['action'] ?? '' }}" style="min-width:160px;">
+                <label for="f-action" class="form-label">Action</label>
+                <input id="f-action" type="text" name="action" class="form-control" placeholder="ex: game.create" value="{{ $filters['action'] ?? '' }}" style="min-width:160px;">
             </div>
             <div>
-                <label class="form-label">Utilisateur</label>
-                <input type="text" name="user" class="form-control" placeholder="Nom d'utilisateur" value="{{ $filters['user'] ?? '' }}" style="min-width:160px;">
+                <label for="f-user" class="form-label">Utilisateur</label>
+                <input id="f-user" type="text" name="user" class="form-control" placeholder="Nom d'utilisateur" value="{{ $filters['user'] ?? '' }}" style="min-width:160px;">
             </div>
             <div>
                 <button type="submit" class="btn btn-primary">Filtrer</button>
@@ -256,13 +256,13 @@ $detailKeyLabels = [
                 <table class="table table-mobile-cards">
                     <thead>
                         <tr>
-                            <th>Date</th>
-                            <th>Portée</th>
-                            <th>Action</th>
-                            <th>Utilisateur</th>
-                            <th>Entité</th>
-                            <th>IP</th>
-                            <th>Détails</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Portée</th>
+                            <th scope="col">Action</th>
+                            <th scope="col">Utilisateur</th>
+                            <th scope="col">Entité</th>
+                            <th scope="col">IP</th>
+                            <th scope="col">Détails</th>
                         </tr>
                     </thead>
                     <tbody>

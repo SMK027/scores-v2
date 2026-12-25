@@ -30,11 +30,11 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Espace</th>
-                            <th>Invité par</th>
-                            <th>Rôle proposé</th>
-                            <th>Date</th>
-                            <th class="text-right">Actions</th>
+                            <th scope="col">Espace</th>
+                            <th scope="col">Invité par</th>
+                            <th scope="col">Rôle proposé</th>
+                            <th scope="col">Date</th>
+                            <th scope="col" class="text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody>

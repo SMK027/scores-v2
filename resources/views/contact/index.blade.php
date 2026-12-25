@@ -19,12 +19,12 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>#</th>
-                            <th>Catégorie</th>
-                            <th>Sujet</th>
-                            <th>Statut</th>
-                            <th>Messages</th>
-                            <th>Date</th>
+                            <th scope="col">#</th>
+                            <th scope="col">Catégorie</th>
+                            <th scope="col">Sujet</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Messages</th>
+                            <th scope="col">Date</th>
                         </tr>
                     </thead>
                     <tbody>

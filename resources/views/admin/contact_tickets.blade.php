@@ -41,14 +41,14 @@
                 <table class="table table-mobile-cards">
                     <thead>
                         <tr>
-                            <th>#</th>
-                            <th>Espace</th>
-                            <th>Auteur</th>
-                            <th>Catégorie</th>
-                            <th>Sujet</th>
-                            <th>Statut</th>
-                            <th>Messages</th>
-                            <th>Mis à jour</th>
+                            <th scope="col">#</th>
+                            <th scope="col">Espace</th>
+                            <th scope="col">Auteur</th>
+                            <th scope="col">Catégorie</th>
+                            <th scope="col">Sujet</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Messages</th>
+                            <th scope="col">Mis à jour</th>
                         </tr>
                     </thead>
                     <tbody>

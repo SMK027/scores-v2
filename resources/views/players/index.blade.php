@@ -23,12 +23,12 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Nom</th>
-                            <th>Compte lié</th>
-                            <th>Manches jouées</th>
-                            <th>Manches gagnées</th>
-                            <th>Taux</th>
-                            <th class="text-right">Actions</th>
+                            <th scope="col">Nom</th>
+                            <th scope="col">Compte lié</th>
+                            <th scope="col">Manches jouées</th>
+                            <th scope="col">Manches gagnées</th>
+                            <th scope="col">Taux</th>
+                            <th scope="col" class="text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
