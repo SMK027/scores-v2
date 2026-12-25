@@ -9,7 +9,19 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Space;
 use App\Models\User;
 use App\Models\ActivityLog;
+use App\Models\Comment;
+use App\Models\Competition;
 use App\Models\CompetitionSession;
+use App\Models\Game;
+use App\Models\GamePlayer;
+use App\Models\GameType;
+use App\Models\MemberCard;
+use App\Models\Player;
+use App\Models\Round;
+use App\Models\RoundPause;
+use App\Models\RoundScore;
+use App\Models\SpaceInvitation;
+use App\Models\SpaceInvite;
 
 /**
  * Export / import complet d'un espace.
@@ -19,12 +31,10 @@ class SpaceTransferController extends Controller
     private const CHECKSUM_FAIL_LIMIT = 3;
     private const CHECKSUM_FAIL_WINDOW_MINUTES = 60;
 
-    private \PDO $pdo;
     private Space $spaceModel;
 
     public function __construct()
     {
-        $this->pdo = DB::connection()->getPdo();
         $this->spaceModel = new Space();
     }
 
@@ -211,21 +221,7 @@ class SpaceTransferController extends Controller
 
         $scheduledDeletionAt = $this->normalizeDateTime($spaceData['scheduled_deletion_at'] ?? null);
 
-        $stmt = $this->pdo->prepare(
-            'UPDATE spaces
-             SET name = :name,
-                 description = :description,
-                 restrictions = :restrictions,
-                 restriction_reason = :restriction_reason,
-                 restricted_by = :restricted_by,
-                 restricted_at = :restricted_at,
-                 scheduled_deletion_at = :scheduled_deletion_at,
-                 deletion_reason = :deletion_reason,
-                 deletion_scheduled_by = :deletion_scheduled_by
-             WHERE id = :id'
-        );
-
-        $stmt->execute([
+        $this->spaceModel->updateRow($spaceId, [
             'name'                  => (string) ($spaceData['name'] ?? 'Espace importé'),
             'description'           => (string) ($spaceData['description'] ?? ''),
             'restrictions'          => empty($restrictions) ? null : json_encode($restrictions, JSON_UNESCAPED_UNICODE),
@@ -235,21 +231,15 @@ class SpaceTransferController extends Controller
             'scheduled_deletion_at' => $scheduledDeletionAt,
             'deletion_reason'       => $scheduledDeletionAt ? ($spaceData['deletion_reason'] ?? null) : null,
             'deletion_scheduled_by' => $scheduledDeletionAt ? $currentUserId : null,
-            'id'                    => $spaceId,
         ]);
     }
 
     private function wipeSpaceData(int $spaceId): void
     {
         // Les membres (space_members) ne sont pas touches volontairement.
-        $this->pdo->prepare('DELETE FROM space_invitations WHERE space_id = :space_id')->execute(['space_id' => $spaceId]);
-        $this->pdo->prepare('DELETE FROM space_invites WHERE space_id = :space_id')->execute(['space_id' => $spaceId]);
-
-        $this->pdo->prepare('DELETE FROM member_cards WHERE space_id = :space_id')->execute(['space_id' => $spaceId]);
-        $this->pdo->prepare('DELETE FROM games WHERE space_id = :space_id')->execute(['space_id' => $spaceId]);
-        $this->pdo->prepare('DELETE FROM competitions WHERE space_id = :space_id')->execute(['space_id' => $spaceId]);
-        $this->pdo->prepare('DELETE FROM game_types WHERE space_id = :space_id')->execute(['space_id' => $spaceId]);
-        $this->pdo->prepare('DELETE FROM players WHERE space_id = :space_id')->execute(['space_id' => $spaceId]);
+        foreach ([SpaceInvitation::class, SpaceInvite::class, MemberCard::class, Game::class, Competition::class, GameType::class, Player::class] as $model) {
+            $model::query()->where('space_id', $spaceId)->delete();
+        }
     }
 
     private function importAllData(int $spaceId, array $data, int $currentUserId): void
@@ -275,13 +265,7 @@ class SpaceTransferController extends Controller
         $map = [];
 
         // Charger les types globaux existants pour le remapping
-        $globalStmt = $this->pdo->query('SELECT id, name, win_condition FROM game_types WHERE is_global = 1');
-        $existingGlobals = $globalStmt->fetchAll(\PDO::FETCH_ASSOC);
-
-        $localStmt = $this->pdo->prepare(
-            'INSERT INTO game_types (space_id, name, description, win_condition, min_players, max_players, created_at, updated_at)
-             VALUES (:space_id, :name, :description, :win_condition, :min_players, :max_players, :created_at, :updated_at)'
-        );
+        $existingGlobals = GameType::rows(GameType::query()->where('is_global', 1)->select('id', 'name', 'win_condition'));
 
         foreach ($rows as $row) {
             if (!is_array($row)) {
@@ -309,7 +293,7 @@ class SpaceTransferController extends Controller
             }
 
             // Type local : créer dans l'espace
-            $localStmt->execute([
+            $map[$oldId] = (int) GameType::query()->insertGetId([
                 'space_id'      => $spaceId,
                 'name'          => (string) ($row['name'] ?? 'Type importé'),
                 'description'   => $row['description'] ?? null,
@@ -319,8 +303,6 @@ class SpaceTransferController extends Controller
                 'created_at'    => $this->normalizeDateTime($row['created_at'] ?? null) ?? date('Y-m-d H:i:s'),
                 'updated_at'    => $this->normalizeDateTime($row['updated_at'] ?? null) ?? date('Y-m-d H:i:s'),
             ]);
-
-            $map[$oldId] = (int) $this->pdo->lastInsertId();
         }
 
         return $map;
@@ -329,10 +311,6 @@ class SpaceTransferController extends Controller
     private function importPlayers(int $spaceId, array $rows): array
     {
         $map = [];
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO players (space_id, name, user_id, created_at, updated_at)
-             VALUES (:space_id, :name, NULL, :created_at, :updated_at)'
-        );
 
         foreach ($rows as $row) {
             if (!is_array($row)) {
@@ -343,14 +321,13 @@ class SpaceTransferController extends Controller
                 continue;
             }
 
-            $stmt->execute([
+            $map[$oldId] = (int) Player::query()->insertGetId([
                 'space_id'   => $spaceId,
                 'name'       => (string) ($row['name'] ?? 'Joueur importé'),
+                'user_id'    => null,
                 'created_at' => $this->normalizeDateTime($row['created_at'] ?? null) ?? date('Y-m-d H:i:s'),
                 'updated_at' => $this->normalizeDateTime($row['updated_at'] ?? null) ?? date('Y-m-d H:i:s'),
             ]);
-
-            $map[$oldId] = (int) $this->pdo->lastInsertId();
         }
 
         return $map;
@@ -361,16 +338,6 @@ class SpaceTransferController extends Controller
         $competitionMap = [];
         $sessionMap = [];
 
-        $competitionStmt = $this->pdo->prepare(
-            'INSERT INTO competitions (space_id, name, description, status, starts_at, ends_at, created_by, created_at, updated_at)
-             VALUES (:space_id, :name, :description, :status, :starts_at, :ends_at, :created_by, :created_at, :updated_at)'
-        );
-
-        $sessionStmt = $this->pdo->prepare(
-            'INSERT INTO competition_sessions (competition_id, session_number, referee_name, referee_email, password, is_active, is_locked, created_at)
-             VALUES (:competition_id, :session_number, :referee_name, :referee_email, :password, :is_active, :is_locked, :created_at)'
-        );
-
         foreach ($rows as $competition) {
             if (!is_array($competition)) {
                 continue;
@@ -380,7 +347,7 @@ class SpaceTransferController extends Controller
                 continue;
             }
 
-            $competitionStmt->execute([
+            $newCompetitionId = (int) Competition::query()->insertGetId([
                 'space_id'    => $spaceId,
                 'name'        => (string) ($competition['name'] ?? 'Compétition importée'),
                 'description' => $competition['description'] ?? null,
@@ -391,8 +358,6 @@ class SpaceTransferController extends Controller
                 'created_at'  => $this->normalizeDateTime($competition['created_at'] ?? null) ?? date('Y-m-d H:i:s'),
                 'updated_at'  => $this->normalizeDateTime($competition['updated_at'] ?? null) ?? date('Y-m-d H:i:s'),
             ]);
-
-            $newCompetitionId = (int) $this->pdo->lastInsertId();
             $competitionMap[$oldCompetitionId] = $newCompetitionId;
 
             $sessions = $competition['sessions'] ?? [];
@@ -405,7 +370,7 @@ class SpaceTransferController extends Controller
                     continue;
                 }
 
-                $sessionStmt->execute([
+                $sessionMap[$oldSessionId] = (int) CompetitionSession::query()->insertGetId([
                     'competition_id' => $newCompetitionId,
                     'session_number' => (int) ($session['session_number'] ?? 1),
                     'referee_name'   => (string) ($session['referee_name'] ?? 'Arbitre'),
@@ -416,8 +381,6 @@ class SpaceTransferController extends Controller
                     'is_locked'      => isset($session['is_locked']) ? (int) $session['is_locked'] : 0,
                     'created_at'     => $this->normalizeDateTime($session['created_at'] ?? null) ?? date('Y-m-d H:i:s'),
                 ]);
-
-                $sessionMap[$oldSessionId] = (int) $this->pdo->lastInsertId();
             }
         }
 
@@ -433,36 +396,6 @@ class SpaceTransferController extends Controller
         array $competitionMap,
         array $sessionMap
     ): void {
-        $gameStmt = $this->pdo->prepare(
-            'INSERT INTO games (space_id, competition_id, session_id, game_type_id, status, started_at, ended_at, notes, created_by, created_at, updated_at)
-             VALUES (:space_id, :competition_id, :session_id, :game_type_id, :status, :started_at, :ended_at, :notes, :created_by, :created_at, :updated_at)'
-        );
-
-        $gamePlayerStmt = $this->pdo->prepare(
-            'INSERT INTO game_players (game_id, player_id, total_score, `rank`, is_winner)
-             VALUES (:game_id, :player_id, :total_score, :rank, :is_winner)'
-        );
-
-        $roundStmt = $this->pdo->prepare(
-            'INSERT INTO rounds (game_id, round_number, status, started_at, ended_at, created_at, updated_at)
-             VALUES (:game_id, :round_number, :status, :started_at, :ended_at, :created_at, :updated_at)'
-        );
-
-        $roundScoreStmt = $this->pdo->prepare(
-            'INSERT INTO round_scores (round_id, player_id, score)
-             VALUES (:round_id, :player_id, :score)'
-        );
-
-        $pauseStmt = $this->pdo->prepare(
-            'INSERT INTO round_pauses (round_id, paused_at, resumed_at, duration_seconds)
-             VALUES (:round_id, :paused_at, :resumed_at, :duration_seconds)'
-        );
-
-        $commentStmt = $this->pdo->prepare(
-            'INSERT INTO comments (game_id, user_id, content, created_at, updated_at)
-             VALUES (:game_id, :user_id, :content, :created_at, :updated_at)'
-        );
-
         $userModel = new User();
 
         foreach ($rows as $game) {
@@ -478,7 +411,7 @@ class SpaceTransferController extends Controller
             $oldCompetitionId = isset($game['competition_id']) ? (int) $game['competition_id'] : 0;
             $oldSessionId = isset($game['session_id']) ? (int) $game['session_id'] : 0;
 
-            $gameStmt->execute([
+            $newGameId = (int) Game::query()->insertGetId([
                 'space_id'       => $spaceId,
                 'competition_id' => $oldCompetitionId > 0 && isset($competitionMap[$oldCompetitionId]) ? $competitionMap[$oldCompetitionId] : null,
                 'session_id'     => $oldSessionId > 0 && isset($sessionMap[$oldSessionId]) ? $sessionMap[$oldSessionId] : null,
@@ -492,8 +425,6 @@ class SpaceTransferController extends Controller
                 'updated_at'     => $this->normalizeDateTime($game['updated_at'] ?? null) ?? date('Y-m-d H:i:s'),
             ]);
 
-            $newGameId = (int) $this->pdo->lastInsertId();
-
             // Joueurs de la partie
             foreach (($game['players'] ?? []) as $gp) {
                 if (!is_array($gp)) {
@@ -504,7 +435,7 @@ class SpaceTransferController extends Controller
                     continue;
                 }
 
-                $gamePlayerStmt->execute([
+                GamePlayer::query()->insert([
                     'game_id'      => $newGameId,
                     'player_id'    => $playerMap[$oldPlayerId],
                     'total_score'  => (float) ($gp['total_score'] ?? 0),
@@ -519,7 +450,7 @@ class SpaceTransferController extends Controller
                     continue;
                 }
 
-                $roundStmt->execute([
+                $newRoundId = (int) Round::query()->insertGetId([
                     'game_id'       => $newGameId,
                     'round_number'  => (int) ($round['round_number'] ?? 1),
                     'status'        => (string) ($round['status'] ?? 'in_progress'),
@@ -528,7 +459,6 @@ class SpaceTransferController extends Controller
                     'created_at'    => $this->normalizeDateTime($round['created_at'] ?? null) ?? date('Y-m-d H:i:s'),
                     'updated_at'    => $this->normalizeDateTime($round['updated_at'] ?? null) ?? date('Y-m-d H:i:s'),
                 ]);
-                $newRoundId = (int) $this->pdo->lastInsertId();
 
                 foreach (($round['scores'] ?? []) as $score) {
                     if (!is_array($score)) {
@@ -539,7 +469,7 @@ class SpaceTransferController extends Controller
                         continue;
                     }
 
-                    $roundScoreStmt->execute([
+                    RoundScore::query()->insert([
                         'round_id'  => $newRoundId,
                         'player_id' => $playerMap[$oldPlayerId],
                         'score'     => (float) ($score['score'] ?? 0),
@@ -550,7 +480,7 @@ class SpaceTransferController extends Controller
                     if (!is_array($pause)) {
                         continue;
                     }
-                    $pauseStmt->execute([
+                    RoundPause::query()->insert([
                         'round_id'         => $newRoundId,
                         'paused_at'        => $this->normalizeDateTime($pause['paused_at'] ?? null) ?? date('Y-m-d H:i:s'),
                         'resumed_at'       => $this->normalizeDateTime($pause['resumed_at'] ?? null),
@@ -567,10 +497,12 @@ class SpaceTransferController extends Controller
 
                 $username = trim((string) ($comment['author_username'] ?? ''));
                 $userId = $currentUserId;
+                $authorFound = false;
                 if ($username !== '') {
                     $found = $userModel->findByUsername($username);
                     if ($found && !empty($found['id'])) {
                         $userId = (int) $found['id'];
+                        $authorFound = true;
                     }
                 }
 
@@ -579,11 +511,12 @@ class SpaceTransferController extends Controller
                     continue;
                 }
 
-                if ($username !== '' && $userId === $currentUserId) {
+                // Auteur inconnu sur cette instance : le commentaire est attribué à l'importateur, avec mention.
+                if ($username !== '' && !$authorFound) {
                     $content = '[Importé - ' . $username . '] ' . $content;
                 }
 
-                $commentStmt->execute([
+                Comment::query()->insert([
                     'game_id'     => $newGameId,
                     'user_id'     => $userId,
                     'content'     => $content,
@@ -596,81 +529,89 @@ class SpaceTransferController extends Controller
 
     private function buildExportData(int $spaceId): array
     {
-        // Types locaux de l'espace
-        $gameTypes = $this->pdo->prepare(
-            'SELECT id, name, description, win_condition, min_players, max_players, is_global, created_at, updated_at
-             FROM game_types WHERE space_id = :space_id ORDER BY id ASC'
-        );
-        $gameTypes->execute(['space_id' => $spaceId]);
-        $localTypes = $gameTypes->fetchAll(\PDO::FETCH_ASSOC);
-
-        // Types globaux utilisés par les parties de l'espace
-        $globalTypesStmt = $this->pdo->prepare(
-            'SELECT DISTINCT gt.id, gt.name, gt.description, gt.win_condition, gt.min_players, gt.max_players, gt.is_global, gt.created_at, gt.updated_at
-             FROM game_types gt
-             INNER JOIN games g ON g.game_type_id = gt.id
-             WHERE g.space_id = :space_id AND gt.is_global = 1
-             ORDER BY gt.id ASC'
-        );
-        $globalTypesStmt->execute(['space_id' => $spaceId]);
-        $globalTypes = $globalTypesStmt->fetchAll(\PDO::FETCH_ASSOC);
-
-        // Fusion : locaux + globaux (sans doublons)
-        $allGameTypes = $localTypes;
-        $existingIds = array_column($localTypes, 'id');
+        // Types locaux de l'espace, puis types globaux utilisés par ses parties (sans doublons)
+        $typeColumns = ['id', 'name', 'description', 'win_condition', 'min_players', 'max_players', 'is_global', 'created_at', 'updated_at'];
+        $allGameTypes = GameType::rows(GameType::query()->where('space_id', $spaceId)->orderBy('id')->select($typeColumns));
+        $existingIds = array_column($allGameTypes, 'id');
+        $globalTypes = GameType::rows(GameType::query()
+            ->from('game_types as gt')
+            ->join('games as g', 'g.game_type_id', '=', 'gt.id')
+            ->where('g.space_id', $spaceId)
+            ->where('gt.is_global', 1)
+            ->distinct()
+            ->orderBy('gt.id')
+            ->select(array_map(static fn (string $c): string => 'gt.' . $c, $typeColumns)));
         foreach ($globalTypes as $gt) {
             if (!in_array((int) $gt['id'], $existingIds, true)) {
                 $allGameTypes[] = $gt;
             }
         }
 
-        $players = $this->pdo->prepare('SELECT id, name, created_at, updated_at FROM players WHERE space_id = :space_id ORDER BY id ASC');
-        $players->execute(['space_id' => $spaceId]);
+        $players = Player::rows(Player::query()->where('space_id', $spaceId)->orderBy('id')->select('id', 'name', 'created_at', 'updated_at'));
 
-        $competitionsStmt = $this->pdo->prepare('SELECT * FROM competitions WHERE space_id = :space_id ORDER BY id ASC');
-        $competitionsStmt->execute(['space_id' => $spaceId]);
-        $competitions = $competitionsStmt->fetchAll(\PDO::FETCH_ASSOC);
-
-        $sessionStmt = $this->pdo->prepare('SELECT * FROM competition_sessions WHERE competition_id = :competition_id ORDER BY session_number ASC, id ASC');
+        $competitions = Competition::rows(Competition::query()->where('space_id', $spaceId)->orderBy('id'));
+        $sessionsByCompetition = collect(CompetitionSession::rows(CompetitionSession::query()
+            ->whereIn('competition_id', array_column($competitions, 'id'))
+            ->orderBy('session_number')
+            ->orderBy('id')))
+            ->groupBy('competition_id');
         foreach ($competitions as &$competition) {
-            $sessionStmt->execute(['competition_id' => (int) $competition['id']]);
-            $competition['sessions'] = array_map(static function (array $session): array {
-                unset($session['password']);
-                return $session;
-            }, $sessionStmt->fetchAll(\PDO::FETCH_ASSOC));
+            $competition['sessions'] = $sessionsByCompetition->get($competition['id'], collect())
+                ->map(static function (array $session): array {
+                    unset($session['password']);
+                    return $session;
+                })
+                ->values()
+                ->all();
         }
         unset($competition);
 
-        $gamesStmt = $this->pdo->prepare('SELECT g.*, gt.name AS game_type_name, gt.win_condition, (SELECT COUNT(*) FROM game_players gp WHERE gp.game_id = g.id) AS player_count FROM games g JOIN game_types gt ON gt.id = g.game_type_id WHERE g.space_id = :space_id ORDER BY g.id ASC');
-        $gamesStmt->execute(['space_id' => $spaceId]);
-        $games = $gamesStmt->fetchAll(\PDO::FETCH_ASSOC);
+        $games = Game::rows(Game::query()
+            ->from('games as g')
+            ->join('game_types as gt', 'gt.id', '=', 'g.game_type_id')
+            ->where('g.space_id', $spaceId)
+            ->orderBy('g.id')
+            ->select('g.*', 'gt.name as game_type_name', 'gt.win_condition')
+            ->selectSub(GamePlayer::query()->from('game_players as gp')->selectRaw('COUNT(*)')->whereColumn('gp.game_id', 'g.id'), 'player_count'));
+        $gameIds = array_column($games, 'id');
 
-        $gamePlayersStmt = $this->pdo->prepare('SELECT gp.*, p.name AS player_name FROM game_players gp JOIN players p ON p.id = gp.player_id WHERE gp.game_id = :game_id ORDER BY gp.id ASC');
-        $roundsStmt = $this->pdo->prepare('SELECT * FROM rounds WHERE game_id = :game_id ORDER BY round_number ASC, id ASC');
-        $scoresStmt = $this->pdo->prepare('SELECT rs.*, p.name AS player_name FROM round_scores rs JOIN players p ON p.id = rs.player_id WHERE rs.round_id = :round_id ORDER BY rs.id ASC');
-        $pausesStmt = $this->pdo->prepare('SELECT * FROM round_pauses WHERE round_id = :round_id ORDER BY paused_at ASC, id ASC');
-        $commentsStmt = $this->pdo->prepare('SELECT c.id, c.content, c.created_at, c.updated_at, u.username AS author_username FROM comments c LEFT JOIN users u ON u.id = c.user_id WHERE c.game_id = :game_id ORDER BY c.id ASC');
+        $playersByGame = collect(GamePlayer::rows(GamePlayer::query()
+            ->from('game_players as gp')
+            ->join('players as p', 'p.id', '=', 'gp.player_id')
+            ->whereIn('gp.game_id', $gameIds)
+            ->orderBy('gp.id')
+            ->select('gp.*', 'p.name as player_name')))
+            ->groupBy('game_id');
+        $rounds = Round::rows(Round::query()->whereIn('game_id', $gameIds)->orderBy('round_number')->orderBy('id'));
+        $roundIds = array_column($rounds, 'id');
+        $roundsByGame = collect($rounds)->groupBy('game_id');
+        $scoresByRound = collect(RoundScore::rows(RoundScore::query()
+            ->from('round_scores as rs')
+            ->join('players as p', 'p.id', '=', 'rs.player_id')
+            ->whereIn('rs.round_id', $roundIds)
+            ->orderBy('rs.id')
+            ->select('rs.*', 'p.name as player_name')))
+            ->groupBy('round_id');
+        $pausesByRound = collect(RoundPause::rows(RoundPause::query()->whereIn('round_id', $roundIds)->orderBy('paused_at')->orderBy('id')))
+            ->groupBy('round_id');
+        $commentsByGame = collect(Comment::rows(Comment::query()
+            ->from('comments as c')
+            ->leftJoin('users as u', 'u.id', '=', 'c.user_id')
+            ->whereIn('c.game_id', $gameIds)
+            ->orderBy('c.id')
+            ->select('c.id', 'c.game_id', 'c.content', 'c.created_at', 'c.updated_at', 'u.username as author_username')))
+            ->groupBy('game_id');
 
         foreach ($games as &$game) {
-            $gameId = (int) $game['id'];
-
-            $gamePlayersStmt->execute(['game_id' => $gameId]);
-            $playersInGame = $gamePlayersStmt->fetchAll(\PDO::FETCH_ASSOC);
+            $gameId = $game['id'];
+            $playersInGame = $playersByGame->get($gameId, collect())->values()->all();
             $game['players'] = $playersInGame;
 
-            $roundsStmt->execute(['game_id' => $gameId]);
-            $rounds = $roundsStmt->fetchAll(\PDO::FETCH_ASSOC);
-
-            foreach ($rounds as &$round) {
-                $roundId = (int) $round['id'];
-
-                $scoresStmt->execute(['round_id' => $roundId]);
-                $scores = $scoresStmt->fetchAll(\PDO::FETCH_ASSOC);
+            $gameRounds = $roundsByGame->get($gameId, collect())->values()->all();
+            foreach ($gameRounds as &$round) {
+                $scores = $scoresByRound->get($round['id'], collect())->values()->all();
                 $round['scores'] = $scores;
-
-                $pausesStmt->execute(['round_id' => $roundId]);
-                $round['pauses'] = $pausesStmt->fetchAll(\PDO::FETCH_ASSOC);
-
+                $round['pauses'] = $pausesByRound->get($round['id'], collect())->values()->all();
                 $round['participants'] = array_map(
                     static fn(array $p): array => [
                         'player_id'   => (int) $p['player_id'],
@@ -678,21 +619,21 @@ class SpaceTransferController extends Controller
                     ],
                     $playersInGame
                 );
-
                 $round['ranking'] = $this->computeRoundRanking($scores, (string) $game['win_condition']);
             }
             unset($round);
+            $game['rounds'] = $gameRounds;
 
-            $game['rounds'] = $rounds;
-
-            $commentsStmt->execute(['game_id' => $gameId]);
-            $game['comments'] = $commentsStmt->fetchAll(\PDO::FETCH_ASSOC);
+            $game['comments'] = array_map(static function (array $comment): array {
+                unset($comment['game_id']);
+                return $comment;
+            }, $commentsByGame->get($gameId, collect())->values()->all());
         }
         unset($game);
 
         return [
             'game_types'   => $allGameTypes,
-            'players'      => $players->fetchAll(\PDO::FETCH_ASSOC),
+            'players'      => $players,
             'competitions' => $competitions,
             'games'        => $games,
         ];
@@ -764,21 +705,12 @@ class SpaceTransferController extends Controller
             ['window_minutes' => self::CHECKSUM_FAIL_WINDOW_MINUTES]
         );
 
-        $stmt = $this->pdo->prepare(
-            'SELECT COUNT(*)
-             FROM activity_logs
-             WHERE scope = :scope
-               AND scope_id = :space_id
-               AND action = :action
-               AND created_at >= DATE_SUB(NOW(), INTERVAL :minutes MINUTE)'
-        );
-        $stmt->bindValue(':scope', 'space');
-        $stmt->bindValue(':space_id', $spaceId, \PDO::PARAM_INT);
-        $stmt->bindValue(':action', 'space.import.checksum_invalid');
-        $stmt->bindValue(':minutes', self::CHECKSUM_FAIL_WINDOW_MINUTES, \PDO::PARAM_INT);
-        $stmt->execute();
-
-        $recentFailures = (int) $stmt->fetchColumn();
+        $recentFailures = ActivityLog::query()
+            ->where('scope', 'space')
+            ->where('scope_id', $spaceId)
+            ->where('action', 'space.import.checksum_invalid')
+            ->where('created_at', '>=', now()->subMinutes(self::CHECKSUM_FAIL_WINDOW_MINUTES))
+            ->count();
         $restrictedNow = false;
 
         if ($recentFailures >= self::CHECKSUM_FAIL_LIMIT) {
