@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
 use Illuminate\Support\Facades\DB;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
@@ -21,6 +25,26 @@ class User extends Model implements AuthenticatableContract
     protected $hidden = ['password_hash'];
 
     /** Pas de colonne remember_token : « se souvenir de moi » via la table remember_tokens. */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(SpaceMember::class);
+    }
+
+    public function players(): HasMany
+    {
+        return $this->hasMany(Player::class);
+    }
+
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
+    }
+
+    public function winRate(): HasOne
+    {
+        return $this->hasOne(UserWinRate::class);
+    }
+
     public function getRememberTokenName(): string
     {
         return '';
@@ -36,8 +60,6 @@ class User extends Model implements AuthenticatableContract
         return in_array($this->global_role, ['superadmin', 'admin', 'moderator'], true);
     }
 
-    private ?bool $hasEmailNormalizedColumn = null;
-    private ?bool $hasAccountDeletionColumns = null;
 
     /**
      * Normalise un email pour les contrôles d'unicité.
@@ -95,11 +117,8 @@ class User extends Model implements AuthenticatableContract
             'password_hash'               => password_hash($password, PASSWORD_DEFAULT),
             'global_role'                 => 'user',
             'email_verification_required' => 1,
+            'email_normalized'            => self::normalizeEmail($email),
         ];
-
-        if ($this->supportsEmailNormalizedColumn()) {
-            $payload['email_normalized'] = self::normalizeEmail($email);
-        }
 
         return $this->insertRow($payload);
     }
@@ -147,44 +166,10 @@ class User extends Model implements AuthenticatableContract
         $email = trim($email);
         $normalized = self::normalizeEmail($email);
 
-        if (!$this->supportsEmailNormalizedColumn()) {
-            $stmt = $this->sql(
-                "SELECT *
-                 FROM {$this->table}
-                 WHERE (
-                     CASE
-                         WHEN LOWER(SUBSTRING_INDEX(email, '@', -1)) IN ('gmail.com', 'googlemail.com')
-                             THEN CONCAT(
-                                 REPLACE(SUBSTRING_INDEX(SUBSTRING_INDEX(LOWER(email), '@', 1), '+', 1), '.', ''),
-                                 '@gmail.com'
-                             )
-                         ELSE LOWER(email)
-                     END
-                 ) = :normalized
-                 ORDER BY id ASC
-                 LIMIT 1",
-                ['normalized' => $normalized]
-            );
-
-            $user = $stmt->fetch();
-            return $user ?: null;
-        }
-
-        $stmt = $this->sql(
-            "SELECT *
-             FROM {$this->table}
-             WHERE email_normalized = :normalized
-                OR (email_normalized IS NULL AND email = :email)
-             ORDER BY id ASC
-             LIMIT 1",
-            [
-                'normalized' => $normalized,
-                'email' => $email,
-            ]
-        );
-
-        $user = $stmt->fetch();
-        return $user ?: null;
+        return static::row($this->q()
+            ->where(fn (Builder $q) => $q->where('email_normalized', $normalized)
+                ->orWhere(fn (Builder $q) => $q->whereNull('email_normalized')->where('email', $email)))
+            ->orderBy('id'));
     }
 
     /**
@@ -200,42 +185,10 @@ class User extends Model implements AuthenticatableContract
 
         if (isset($filtered['email'])) {
             $filtered['email'] = trim((string) $filtered['email']);
-            if ($this->supportsEmailNormalizedColumn()) {
-                $filtered['email_normalized'] = self::normalizeEmail($filtered['email']);
-            }
+            $filtered['email_normalized'] = self::normalizeEmail($filtered['email']);
         }
 
         return $this->updateRow($id, $filtered);
-    }
-
-    /**
-     * Indique si la colonne email_normalized est disponible en base.
-     */
-    private function supportsEmailNormalizedColumn(): bool
-    {
-        if ($this->hasEmailNormalizedColumn !== null) {
-            return $this->hasEmailNormalizedColumn;
-        }
-
-        $stmt = $this->sql("SHOW COLUMNS FROM {$this->table} LIKE 'email_normalized'");
-        $this->hasEmailNormalizedColumn = (bool) $stmt->fetch();
-
-        return $this->hasEmailNormalizedColumn;
-    }
-
-    /**
-     * Indique si les colonnes liées au droit à l'oubli sont disponibles.
-     */
-    private function supportsAccountDeletionColumns(): bool
-    {
-        if ($this->hasAccountDeletionColumns !== null) {
-            return $this->hasAccountDeletionColumns;
-        }
-
-        $stmt = $this->sql("SHOW COLUMNS FROM {$this->table} LIKE 'account_status'");
-        $this->hasAccountDeletionColumns = (bool) $stmt->fetch();
-
-        return $this->hasAccountDeletionColumns;
     }
 
     /**
@@ -245,23 +198,17 @@ class User extends Model implements AuthenticatableContract
     public function getGlobalStats(int $userId): array
     {
         // Nombre d'espaces dont l'utilisateur est membre actuel avec un profil joueur
-        $stmtSpaces = $this->sql(
-            "SELECT COUNT(DISTINCT p.space_id) AS total_spaces
-             FROM players p
-             INNER JOIN space_members sm ON sm.space_id = p.space_id AND sm.user_id = :member_user_id
-             WHERE p.user_id = :player_user_id",
-            ['member_user_id' => $userId, 'player_user_id' => $userId]
-        );
-        $totalSpaces = (int) ($stmtSpaces->fetchColumn() ?? 0);
+        $totalSpaces = Player::query()
+            ->from('players as p')
+            ->join('space_members as sm', fn ($join) => $join->on('sm.space_id', '=', 'p.space_id')->where('sm.user_id', '=', $userId))
+            ->where('p.user_id', $userId)
+            ->distinct()
+            ->count('p.space_id');
 
         // Taux de victoire calculé via la vue v_user_win_rate
-        $stmt = $this->sql(
-            "SELECT total_rounds_played, rounds_won, win_rate_percent
-             FROM v_user_win_rate
-             WHERE user_id = :user_id",
-            ['user_id' => $userId]
-        );
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $row = static::row(UserWinRate::query()
+            ->where('user_id', $userId)
+            ->select('total_rounds_played', 'rounds_won', 'win_rate_percent'));
 
         if (!$row || (int) $row['total_rounds_played'] === 0) {
             return ['total_rounds' => 0, 'rounds_won' => 0, 'win_rate' => 0.0, 'total_spaces' => $totalSpaces];
@@ -340,14 +287,10 @@ class User extends Model implements AuthenticatableContract
      */
     public function getUsersRestrictedBy(string $key): array
     {
-        $stmt = $this->sql(
-            "SELECT id, username, email, restriction_reason, restrictions
-             FROM {$this->table}
-             WHERE restrictions IS NOT NULL
-             ORDER BY username ASC"
-        );
-
-        $rows = $stmt->fetchAll();
+        $rows = static::rows($this->q()
+            ->whereNotNull('restrictions')
+            ->orderBy('username')
+            ->select('id', 'username', 'email', 'restriction_reason', 'restrictions'));
         $result = [];
         foreach ($rows as $row) {
             $restrictions = json_decode((string) ($row['restrictions'] ?? ''), true);
@@ -372,27 +315,19 @@ class User extends Model implements AuthenticatableContract
     public function searchForBan(string $term, bool $includeStaff = false, int $limit = 15): array
     {
         $term = '%' . $term . '%';
-        $params = ['t1' => $term, 't2' => $term];
 
-        $roleFilter = '';
-        if (!$includeStaff) {
-            $roleFilter = "AND global_role = 'user'";
-        } else {
-            // Même un superadmin ne peut pas se bannir lui-même via la recherche,
-            // mais on laisse admin/moderator apparaître
-            $roleFilter = "AND global_role != 'superadmin'";
-        }
-
-        $sql = "SELECT id, username, email, global_role
-                FROM {$this->table}
-                WHERE (username LIKE :t1 OR email LIKE :t2)
-                {$roleFilter}
-                ORDER BY username ASC
-                LIMIT {$limit}";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll();
+        return static::rows($this->q()
+            ->where(fn (Builder $q) => $q->where('username', 'like', $term)->orWhere('email', 'like', $term))
+            // Sans le personnel : seuls les comptes « user ». Avec : tout sauf les superadmins
+            // (même un superadmin ne peut pas se bannir lui-même via la recherche).
+            ->when(
+                !$includeStaff,
+                fn (Builder $q) => $q->where('global_role', 'user'),
+                fn (Builder $q) => $q->where('global_role', '!=', 'superadmin')
+            )
+            ->orderBy('username')
+            ->limit($limit)
+            ->select('id', 'username', 'email', 'global_role'));
     }
 
     /**
@@ -400,61 +335,30 @@ class User extends Model implements AuthenticatableContract
      */
     public function paginate(int $page = 1, int $perPage = 20, array $filters = []): array
     {
-        $offset = ($page - 1) * $perPage;
-        $params = [];
-        $whereParts = [];
-
         $username = trim((string) ($filters['username'] ?? ''));
         $email = trim((string) ($filters['email'] ?? ''));
         $role = trim((string) ($filters['global_role'] ?? ''));
         $createdDate = trim((string) ($filters['created_date'] ?? ''));
 
-        if ($username !== '') {
-            $whereParts[] = 'username LIKE :username';
-            $params['username'] = '%' . $username . '%';
-        }
+        $query = $this->q()
+            ->when($username !== '', fn (Builder $q) => $q->where('username', 'like', '%' . $username . '%'))
+            ->when($email !== '', fn (Builder $q) => $q->where('email', 'like', '%' . $email . '%'))
+            ->when(
+                $role !== '' && in_array($role, ['user', 'moderator', 'admin', 'superadmin'], true),
+                fn (Builder $q) => $q->where('global_role', $role)
+            )
+            ->when(
+                $createdDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $createdDate) === 1,
+                fn (Builder $q) => $q->whereDate('created_at', $createdDate)
+            )
+            ->select(
+                'id', 'username', 'email', 'avatar', 'global_role', 'restrictions', 'restricted_at',
+                'email_verification_required', 'email_verified_at', 'is_anonymized', 'created_at'
+            )
+            ->orderByDesc('created_at');
 
-        if ($email !== '') {
-            $whereParts[] = 'email LIKE :email';
-            $params['email'] = '%' . $email . '%';
-        }
-
-        if ($role !== '' && in_array($role, ['user', 'moderator', 'admin', 'superadmin'], true)) {
-            $whereParts[] = 'global_role = :global_role';
-            $params['global_role'] = $role;
-        }
-
-        if ($createdDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $createdDate) === 1) {
-            $whereParts[] = 'DATE(created_at) = :created_date';
-            $params['created_date'] = $createdDate;
-        }
-
-        $where = empty($whereParts) ? '' : 'WHERE ' . implode(' AND ', $whereParts);
-
-        // Nombre total
-        $countStmt = $this->sql("SELECT COUNT(*) FROM {$this->table} {$where}", $params);
-        $total = (int) $countStmt->fetchColumn();
-
-        // Données
-        $params['limit'] = $perPage;
-        $params['offset'] = $offset;
-        $stmt = $this->sql(
-            "SELECT id, username, email, avatar, global_role, restrictions, restricted_at,
-                    email_verification_required, email_verified_at, is_anonymized, created_at
-             FROM {$this->table} {$where}
-             ORDER BY created_at DESC
-             LIMIT :limit OFFSET :offset",
-            $params
-        );
-        $users = $stmt->fetchAll();
-
-        return [
-            'data'     => $users,
-            'total'    => $total,
-            'page'     => $page,
-            'perPage'  => $perPage,
-            'lastPage' => (int) ceil($total / $perPage),
-            'filters'  => [
+        return static::paginateRows($query, $page, $perPage) + [
+            'filters' => [
                 'username' => $username,
                 'email' => $email,
                 'global_role' => $role,
@@ -470,26 +374,18 @@ class User extends Model implements AuthenticatableContract
      */
     public function requestDeletion(int $id): ?string
     {
-        if (!$this->supportsAccountDeletionColumns()) {
-            return null;
-        }
+        $graceDays = (int) config('scores.account_deletion_grace_days', 15);
+        $updated = $this->q()
+            ->whereKey($id)
+            ->where('account_status', self::ACCOUNT_STATUS_ACTIVE)
+            ->update([
+                'account_status'         => self::ACCOUNT_STATUS_PENDING_DELETION,
+                'deletion_requested_at'  => DB::raw('NOW()'),
+                'deletion_effective_at'  => DB::raw('DATE_ADD(NOW(), INTERVAL ' . $graceDays . ' DAY)'),
+                'deletion_contact_email' => DB::raw('email'),
+            ]);
 
-        $stmt = $this->db->prepare(
-            "UPDATE {$this->table}
-             SET account_status = :status,
-                 deletion_requested_at = NOW(),
-                 deletion_effective_at = DATE_ADD(NOW(), INTERVAL 15 DAY),
-                 deletion_contact_email = email
-             WHERE id = :id
-               AND account_status = :active"
-        );
-        $stmt->execute([
-            'status' => self::ACCOUNT_STATUS_PENDING_DELETION,
-            'active' => self::ACCOUNT_STATUS_ACTIVE,
-            'id' => $id,
-        ]);
-
-        if ($stmt->rowCount() <= 0) {
+        if ($updated <= 0) {
             return null;
         }
 
@@ -502,28 +398,17 @@ class User extends Model implements AuthenticatableContract
      */
     public function cancelDeletionRequest(int $id): bool
     {
-        if (!$this->supportsAccountDeletionColumns()) {
-            return false;
-        }
-
-        $stmt = $this->db->prepare(
-            "UPDATE {$this->table}
-             SET account_status = :active,
-                 deletion_requested_at = NULL,
-                 deletion_effective_at = NULL,
-                 deletion_contact_email = NULL
-             WHERE id = :id
-               AND account_status = :pending
-               AND deletion_effective_at IS NOT NULL
-               AND deletion_effective_at > NOW()"
-        );
-        $stmt->execute([
-            'active' => self::ACCOUNT_STATUS_ACTIVE,
-            'pending' => self::ACCOUNT_STATUS_PENDING_DELETION,
-            'id' => $id,
-        ]);
-
-        return $stmt->rowCount() > 0;
+        return $this->q()
+            ->whereKey($id)
+            ->where('account_status', self::ACCOUNT_STATUS_PENDING_DELETION)
+            ->whereNotNull('deletion_effective_at')
+            ->where('deletion_effective_at', '>', now())
+            ->update([
+                'account_status'         => self::ACCOUNT_STATUS_ACTIVE,
+                'deletion_requested_at'  => null,
+                'deletion_effective_at'  => null,
+                'deletion_contact_email' => null,
+            ]) > 0;
     }
 
     /**
@@ -531,22 +416,12 @@ class User extends Model implements AuthenticatableContract
      */
     public function findDueDeletionRequests(int $limit = 100): array
     {
-        if (!$this->supportsAccountDeletionColumns()) {
-            return [];
-        }
-
-        $limit = max(1, $limit);
-        $stmt = $this->db->query(
-            "SELECT *
-             FROM {$this->table}
-             WHERE account_status = 'pending_deletion'
-               AND deletion_effective_at IS NOT NULL
-               AND deletion_effective_at <= NOW()
-             ORDER BY deletion_effective_at ASC
-             LIMIT {$limit}"
-        );
-
-        return $stmt->fetchAll();
+        return static::rows($this->q()
+            ->where('account_status', self::ACCOUNT_STATUS_PENDING_DELETION)
+            ->whereNotNull('deletion_effective_at')
+            ->where('deletion_effective_at', '<=', now())
+            ->orderBy('deletion_effective_at')
+            ->limit(max(1, $limit)));
     }
 
     /**
@@ -554,16 +429,10 @@ class User extends Model implements AuthenticatableContract
      */
     public function finalizeDeletion(int $id): bool
     {
-        if (!$this->supportsAccountDeletionColumns()) {
-            return false;
-        }
-
         try {
             DB::beginTransaction();
 
-            $stmt = $this->db->prepare("SELECT * FROM {$this->table} WHERE id = :id FOR UPDATE");
-            $stmt->execute(['id' => $id]);
-            $user = $stmt->fetch();
+            $user = static::row($this->q()->whereKey($id)->lockForUpdate());
 
             if (!$user || ($user['account_status'] ?? '') !== self::ACCOUNT_STATUS_PENDING_DELETION) {
                 DB::rollBack();
@@ -589,25 +458,19 @@ class User extends Model implements AuthenticatableContract
                 'restriction_reason' => null,
                 'restricted_by' => null,
                 'restricted_at' => null,
+                'email_normalized' => self::normalizeEmail($anonymizedEmail),
             ];
-
-            if ($this->supportsEmailNormalizedColumn()) {
-                $payload['email_normalized'] = self::normalizeEmail($anonymizedEmail);
-            }
 
             $this->updateRow($id, $payload);
 
             // Le compte n'apparaît plus dans les membres d'espaces.
-            $unlinkMembers = $this->db->prepare("DELETE FROM space_members WHERE user_id = :uid");
-            $unlinkMembers->execute(['uid' => $id]);
+            SpaceMember::query()->where('user_id', $id)->delete();
 
             // Les joueurs liés au compte sont conservés mais dissociés.
-            $unlinkPlayers = $this->db->prepare("UPDATE players SET user_id = NULL WHERE user_id = :uid");
-            $unlinkPlayers->execute(['uid' => $id]);
+            Player::query()->where('user_id', $id)->update(['user_id' => null]);
 
             // Révoquer les sessions persistantes.
-            $revokeRemember = $this->db->prepare("DELETE FROM remember_tokens WHERE user_id = :uid");
-            $revokeRemember->execute(['uid' => $id]);
+            RememberToken::query()->where('user_id', $id)->delete();
 
             DB::commit();
             return true;

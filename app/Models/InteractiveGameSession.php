@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
 
 /**
  * Modèle InteractiveGameSession — sessions de jeux en ligne (morpion, yams…).
@@ -11,6 +14,33 @@ namespace App\Models;
 class InteractiveGameSession extends Model
 {
     protected $table = 'interactive_game_sessions';
+
+    public function space(): BelongsTo
+    {
+        return $this->belongsTo(Space::class);
+    }
+
+    public function players(): HasMany
+    {
+        return $this->hasMany(InteractiveGamePlayer::class, 'session_id');
+    }
+
+    private function addPlayer(int $sessionId, int $userId, int $playerNumber): void
+    {
+        InteractiveGamePlayer::query()->insert(['session_id' => $sessionId, 'user_id' => $userId, 'player_number' => $playerNumber]);
+    }
+
+    /**
+     * Change le statut d'une session créée par $userId si elle est dans l'un des statuts attendus.
+     */
+    private function transitionOwned(int $id, int $userId, array $fromStatuses, array $values): bool
+    {
+        return $this->q()
+            ->whereKey($id)
+            ->where('created_by', $userId)
+            ->whereIn('status', $fromStatuses)
+            ->update($values + ['updated_at' => now()]) > 0;
+    }
 
     /** Tailles de grille disponibles pour le morpion. */
     /** Tailles de grille disponibles pour le morpion avec alignements possibles. */
@@ -88,9 +118,8 @@ class InteractiveGameSession extends Model
      */
     public function getBotUserId(): ?int
     {
-        $stmt = $this->sql("SELECT id FROM users WHERE is_bot = 1 LIMIT 1");
-        $row = $stmt->fetch();
-        return $row ? (int) $row['id'] : null;
+        $id = User::query()->where('is_bot', 1)->value('id');
+        return $id !== null ? (int) $id : null;
     }
 
     /**
@@ -113,38 +142,26 @@ class InteractiveGameSession extends Model
         $isSolo = (!$vsBot && $maxPlayers <= 1);
         $status = ($isSolo || $vsBot) ? 'in_progress' : 'waiting';
 
-        $this->sql(
-            "INSERT INTO {$this->table} (space_id, lobby_id, game_key, max_players, status, created_by, player1_id, current_turn, game_state)
-             VALUES (:space_id, :lobby_id, :game_key, :max_players, :status, :created_by, :player1_id, :current_turn, :game_state)",
-            [
-                'space_id'     => $spaceId,
-                'lobby_id'     => $lobbyId,
-                'game_key'     => $gameKey,
-                'max_players'  => $maxPlayers,
-                'status'       => $status,
-                'created_by'   => $userId,
-                'player1_id'   => $userId,
-                'current_turn' => $userId,
-                'game_state'   => json_encode($state),
-            ]
-        );
-
-        $sessionId = (int) $this->db->lastInsertId();
+        $sessionId = $this->insertRow([
+            'space_id'     => $spaceId,
+            'lobby_id'     => $lobbyId,
+            'game_key'     => $gameKey,
+            'max_players'  => $maxPlayers,
+            'status'       => $status,
+            'created_by'   => $userId,
+            'player1_id'   => $userId,
+            'current_turn' => $userId,
+            'game_state'   => json_encode($state),
+        ]);
 
         // Inscrire le créateur comme joueur 1
-        $this->sql(
-            "INSERT INTO interactive_game_players (session_id, user_id, player_number) VALUES (:sid, :uid, 1)",
-            ['sid' => $sessionId, 'uid' => $userId]
-        );
+        $this->addPlayer($sessionId, $userId, 1);
 
         // Ajouter le robot comme joueur 2
         if ($vsBot) {
             $botUserId = $this->getBotUserId();
             if ($botUserId) {
-                $this->sql(
-                    "INSERT INTO interactive_game_players (session_id, user_id, player_number) VALUES (:sid, :uid, 2)",
-                    ['sid' => $sessionId, 'uid' => $botUserId]
-                );
+                $this->addPlayer($sessionId, $botUserId, 2);
             }
         }
 
@@ -162,20 +179,12 @@ class InteractiveGameSession extends Model
         }
 
         // Vérifier si déjà inscrit
-        $stmt = $this->sql(
-            "SELECT COUNT(*) AS cnt FROM interactive_game_players WHERE session_id = :sid AND user_id = :uid",
-            ['sid' => $sessionId, 'uid' => $userId]
-        );
-        if ((int) $stmt->fetch()['cnt'] > 0) {
+        if (InteractiveGamePlayer::query()->where(['session_id' => $sessionId, 'user_id' => $userId])->exists()) {
             return false;
         }
 
         // Compter les joueurs actuels
-        $stmt = $this->sql(
-            "SELECT COUNT(*) AS cnt FROM interactive_game_players WHERE session_id = :sid",
-            ['sid' => $sessionId]
-        );
-        $currentCount = (int) $stmt->fetch()['cnt'];
+        $currentCount = InteractiveGamePlayer::query()->where('session_id', $sessionId)->count();
         $maxPlayers = (int) $session['max_players'];
 
         if ($currentCount >= $maxPlayers) {
@@ -184,10 +193,7 @@ class InteractiveGameSession extends Model
 
         $playerNumber = $currentCount + 1;
 
-        $this->sql(
-            "INSERT INTO interactive_game_players (session_id, user_id, player_number) VALUES (:sid, :uid, :pn)",
-            ['sid' => $sessionId, 'uid' => $userId, 'pn' => $playerNumber]
-        );
+        $this->addPlayer($sessionId, $userId, $playerNumber);
 
         // Mettre à jour game_state si nécessaire (YAMS : ajouter les scores)
         $state = json_decode($session['game_state'], true);
@@ -197,17 +203,11 @@ class InteractiveGameSession extends Model
         }
 
         // Si la session est pleine, la démarrer
+        $values = ['game_state' => json_encode($state), 'updated_at' => now()];
         if ($currentCount + 1 >= $maxPlayers) {
-            $this->sql(
-                "UPDATE {$this->table} SET player2_id = :p2, status = 'in_progress', game_state = :state, updated_at = NOW() WHERE id = :id",
-                ['p2' => $userId, 'state' => json_encode($state), 'id' => $sessionId]
-            );
-        } else {
-            $this->sql(
-                "UPDATE {$this->table} SET game_state = :state, updated_at = NOW() WHERE id = :id",
-                ['state' => json_encode($state), 'id' => $sessionId]
-            );
+            $values += ['player2_id' => $userId, 'status' => 'in_progress'];
         }
+        $this->updateRow($sessionId, $values);
 
         return true;
     }
@@ -217,14 +217,10 @@ class InteractiveGameSession extends Model
      */
     public function findWithPlayers(int $id): ?array
     {
-        $stmt = $this->sql(
-            "SELECT s.*, uw.username AS winner_name
-             FROM {$this->table} s
-             LEFT JOIN users uw ON uw.id = s.winner_id
-             WHERE s.id = :id",
-            ['id' => $id]
-        );
-        $row = $stmt->fetch();
+        $row = static::row($this->q('s')
+            ->leftJoin('users as uw', 'uw.id', '=', 's.winner_id')
+            ->where('s.id', $id)
+            ->select('s.*', 'uw.username as winner_name'));
         if (!$row) {
             return null;
         }
@@ -232,15 +228,12 @@ class InteractiveGameSession extends Model
         $row['game_state'] = json_decode($row['game_state'], true);
 
         // Charger les joueurs
-        $stmt = $this->sql(
-            "SELECT igp.player_number, igp.user_id, u.username, u.is_bot
-             FROM interactive_game_players igp
-             JOIN users u ON u.id = igp.user_id
-             WHERE igp.session_id = :sid
-             ORDER BY igp.player_number",
-            ['sid' => $id]
-        );
-        $row['players'] = $stmt->fetchAll();
+        $row['players'] = static::rows(InteractiveGamePlayer::query()
+            ->from('interactive_game_players as igp')
+            ->join('users as u', 'u.id', '=', 'igp.user_id')
+            ->where('igp.session_id', $id)
+            ->orderBy('igp.player_number')
+            ->select('igp.player_number', 'igp.user_id', 'u.username', 'u.is_bot'));
 
         return $row;
     }
@@ -250,34 +243,21 @@ class InteractiveGameSession extends Model
      */
     public function findBySpace(int $spaceId, ?string $gameKey = null): array
     {
-        $params = ['space_id' => $spaceId];
-        $where = "s.space_id = :space_id";
-
-        if ($gameKey !== null) {
-            $where .= " AND s.game_key = :game_key";
-            $params['game_key'] = $gameKey;
-        }
-
-        $stmt = $this->sql(
-            "SELECT s.*,
-                    uc.username AS creator_name,
-                    uw.username AS winner_name,
-                    GROUP_CONCAT(u.username ORDER BY igp.player_number SEPARATOR ', ') AS player_names,
-                    GROUP_CONCAT(igp.user_id ORDER BY igp.player_number) AS player_user_ids,
-                    COUNT(igp.id) AS player_count
-             FROM {$this->table} s
-             JOIN users uc ON uc.id = s.created_by
-             LEFT JOIN users uw ON uw.id = s.winner_id
-             LEFT JOIN interactive_game_players igp ON igp.session_id = s.id
-             LEFT JOIN users u ON u.id = igp.user_id
-             WHERE {$where}
-             GROUP BY s.id
-             ORDER BY FIELD(s.status, 'waiting', 'in_progress', 'paused', 'completed', 'cancelled'),
-                      s.updated_at DESC
-             LIMIT 50",
-            $params
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('s')
+            ->join('users as uc', 'uc.id', '=', 's.created_by')
+            ->leftJoin('users as uw', 'uw.id', '=', 's.winner_id')
+            ->leftJoin('interactive_game_players as igp', 'igp.session_id', '=', 's.id')
+            ->leftJoin('users as u', 'u.id', '=', 'igp.user_id')
+            ->where('s.space_id', $spaceId)
+            ->when($gameKey !== null, fn ($q) => $q->where('s.game_key', $gameKey))
+            ->groupBy('s.id')
+            ->select('s.*', 'uc.username as creator_name', 'uw.username as winner_name')
+            ->selectRaw("GROUP_CONCAT(u.username ORDER BY igp.player_number SEPARATOR ', ') AS player_names")
+            ->selectRaw('GROUP_CONCAT(igp.user_id ORDER BY igp.player_number) AS player_user_ids')
+            ->selectRaw('COUNT(igp.id) AS player_count')
+            ->orderByRaw("FIELD(s.status, 'waiting', 'in_progress', 'paused', 'completed', 'cancelled')")
+            ->orderByDesc('s.updated_at')
+            ->limit(50));
     }
 
     /**
@@ -285,16 +265,7 @@ class InteractiveGameSession extends Model
      */
     public function updateState(int $id, array $state, ?int $currentTurn = null): void
     {
-        $this->sql(
-            "UPDATE {$this->table}
-             SET game_state = :state, current_turn = :turn, updated_at = NOW()
-             WHERE id = :id",
-            [
-                'state' => json_encode($state),
-                'turn'  => $currentTurn,
-                'id'    => $id,
-            ]
-        );
+        $this->updateRow($id, ['game_state' => json_encode($state), 'current_turn' => $currentTurn, 'updated_at' => now()]);
     }
 
     /**
@@ -302,16 +273,7 @@ class InteractiveGameSession extends Model
      */
     public function endSession(int $id, ?int $winnerId, string $status = 'completed'): void
     {
-        $this->sql(
-            "UPDATE {$this->table}
-             SET status = :status, winner_id = :winner_id, ended_at = NOW(), updated_at = NOW()
-             WHERE id = :id",
-            [
-                'status'    => $status,
-                'winner_id' => $winnerId,
-                'id'        => $id,
-            ]
-        );
+        $this->updateRow($id, ['status' => $status, 'winner_id' => $winnerId, 'ended_at' => now(), 'updated_at' => now()]);
     }
 
     /**
@@ -319,13 +281,7 @@ class InteractiveGameSession extends Model
      */
     public function cancelSession(int $id, int $userId): bool
     {
-        $stmt = $this->sql(
-            "UPDATE {$this->table}
-             SET status = 'cancelled', ended_at = NOW(), updated_at = NOW()
-             WHERE id = :id AND created_by = :uid AND status IN ('waiting', 'in_progress', 'paused')",
-            ['id' => $id, 'uid' => $userId]
-        );
-        return $stmt->rowCount() > 0;
+        return $this->transitionOwned($id, $userId, ['waiting', 'in_progress', 'paused'], ['status' => 'cancelled', 'ended_at' => now()]);
     }
 
     /**
@@ -333,18 +289,12 @@ class InteractiveGameSession extends Model
      */
     public function hasActiveSession(int $spaceId, int $userId): ?array
     {
-        $stmt = $this->sql(
-            "SELECT s.id, s.game_key, s.status
-             FROM {$this->table} s
-             INNER JOIN interactive_game_players igp ON igp.session_id = s.id
-             WHERE s.space_id = :space_id
-               AND igp.user_id = :user_id
-               AND s.status IN ('waiting', 'in_progress', 'paused')
-             LIMIT 1",
-            ['space_id' => $spaceId, 'user_id' => $userId]
-        );
-        $row = $stmt->fetch();
-        return $row ?: null;
+        return static::row($this->q('s')
+            ->join('interactive_game_players as igp', 'igp.session_id', '=', 's.id')
+            ->where('s.space_id', $spaceId)
+            ->where('igp.user_id', $userId)
+            ->whereIn('s.status', ['waiting', 'in_progress', 'paused'])
+            ->select('s.id', 's.game_key', 's.status'));
     }
 
     /**
@@ -352,13 +302,7 @@ class InteractiveGameSession extends Model
      */
     public function pauseSession(int $id, int $userId): bool
     {
-        $stmt = $this->sql(
-            "UPDATE {$this->table}
-             SET status = 'paused', updated_at = NOW()
-             WHERE id = :id AND created_by = :uid AND status = 'in_progress'",
-            ['id' => $id, 'uid' => $userId]
-        );
-        return $stmt->rowCount() > 0;
+        return $this->transitionOwned($id, $userId, ['in_progress'], ['status' => 'paused']);
     }
 
     /**
@@ -366,12 +310,6 @@ class InteractiveGameSession extends Model
      */
     public function resumeSession(int $id, int $userId): bool
     {
-        $stmt = $this->sql(
-            "UPDATE {$this->table}
-             SET status = 'in_progress', updated_at = NOW()
-             WHERE id = :id AND created_by = :uid AND status = 'paused'",
-            ['id' => $id, 'uid' => $userId]
-        );
-        return $stmt->rowCount() > 0;
+        return $this->transitionOwned($id, $userId, ['paused'], ['status' => 'in_progress']);
     }
 }

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
 
 /**
  * Modèle Lobby — salons persistants pour jeux interactifs.
@@ -12,24 +15,34 @@ class Lobby extends Model
 {
     protected $table = 'lobbies';
 
+    public function space(): BelongsTo
+    {
+        return $this->belongsTo(Space::class);
+    }
+
+    public function members(): HasMany
+    {
+        return $this->hasMany(LobbyMember::class);
+    }
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(LobbyInvitation::class);
+    }
+
     /**
      * Crée un lobby.
      */
     public function createLobby(int $spaceId, int $userId, string $name, string $gameKey, array $gameConfig, string $visibility = 'public'): int
     {
-        $this->sql(
-            "INSERT INTO {$this->table} (space_id, created_by, name, game_key, game_config, visibility)
-             VALUES (:space_id, :created_by, :name, :game_key, :game_config, :visibility)",
-            [
-                'space_id'    => $spaceId,
-                'created_by'  => $userId,
-                'name'        => $name,
-                'game_key'    => $gameKey,
-                'game_config' => json_encode($gameConfig),
-                'visibility'  => $visibility,
-            ]
-        );
-        $lobbyId = (int) $this->db->lastInsertId();
+        $lobbyId = $this->insertRow([
+            'space_id'    => $spaceId,
+            'created_by'  => $userId,
+            'name'        => $name,
+            'game_key'    => $gameKey,
+            'game_config' => json_encode($gameConfig),
+            'visibility'  => $visibility,
+        ]);
 
         // L'hôte est automatiquement membre
         $this->addMember($lobbyId, $userId);
@@ -42,14 +55,10 @@ class Lobby extends Model
      */
     public function findWithMembers(int $id): ?array
     {
-        $stmt = $this->sql(
-            "SELECT l.*, u.username AS creator_name
-             FROM {$this->table} l
-             JOIN users u ON u.id = l.created_by
-             WHERE l.id = :id",
-            ['id' => $id]
-        );
-        $row = $stmt->fetch();
+        $row = static::row($this->q('l')
+            ->join('users as u', 'u.id', '=', 'l.created_by')
+            ->where('l.id', $id)
+            ->select('l.*', 'u.username as creator_name'));
         if (!$row) {
             return null;
         }
@@ -64,19 +73,15 @@ class Lobby extends Model
      */
     public function findBySpace(int $spaceId): array
     {
-        $stmt = $this->sql(
-            "SELECT l.*, u.username AS creator_name,
-                    COUNT(lm.id) AS member_count
-             FROM {$this->table} l
-             JOIN users u ON u.id = l.created_by
-             LEFT JOIN lobby_members lm ON lm.lobby_id = l.id
-             WHERE l.space_id = :space_id AND l.status != 'closed'
-             GROUP BY l.id
-             ORDER BY FIELD(l.status, 'open', 'in_game', 'closed'), l.updated_at DESC
-             LIMIT 50",
-            ['space_id' => $spaceId]
-        );
-        $rows = $stmt->fetchAll();
+        $rows = static::rows($this->q('l')
+            ->join('users as u', 'u.id', '=', 'l.created_by')
+            ->where('l.space_id', $spaceId)
+            ->where('l.status', '!=', 'closed')
+            ->select('l.*', 'u.username as creator_name')
+            ->selectSub(LobbyMember::query()->selectRaw('COUNT(*)')->whereColumn('lobby_members.lobby_id', 'l.id'), 'member_count')
+            ->orderByRaw("FIELD(l.status, 'open', 'in_game', 'closed')")
+            ->orderByDesc('l.updated_at')
+            ->limit(50));
         foreach ($rows as &$row) {
             $row['game_config'] = json_decode($row['game_config'], true);
         }
@@ -88,15 +93,12 @@ class Lobby extends Model
      */
     public function getMembers(int $lobbyId): array
     {
-        $stmt = $this->sql(
-            "SELECT lm.*, u.username, u.avatar
-             FROM lobby_members lm
-             JOIN users u ON u.id = lm.user_id
-             WHERE lm.lobby_id = :lobby_id
-             ORDER BY lm.joined_at ASC",
-            ['lobby_id' => $lobbyId]
-        );
-        return $stmt->fetchAll();
+        return static::rows(LobbyMember::query()
+            ->from('lobby_members as lm')
+            ->join('users as u', 'u.id', '=', 'lm.user_id')
+            ->where('lm.lobby_id', $lobbyId)
+            ->orderBy('lm.joined_at')
+            ->select('lm.*', 'u.username', 'u.avatar'));
     }
 
     /**
@@ -104,18 +106,10 @@ class Lobby extends Model
      */
     public function addMember(int $lobbyId, int $userId): bool
     {
-        // Vérifier doublon
-        $stmt = $this->sql(
-            "SELECT COUNT(*) AS cnt FROM lobby_members WHERE lobby_id = :lid AND user_id = :uid",
-            ['lid' => $lobbyId, 'uid' => $userId]
-        );
-        if ((int) $stmt->fetch()['cnt'] > 0) {
+        if ($this->isMember($lobbyId, $userId)) {
             return false;
         }
-        $this->sql(
-            "INSERT INTO lobby_members (lobby_id, user_id) VALUES (:lid, :uid)",
-            ['lid' => $lobbyId, 'uid' => $userId]
-        );
+        LobbyMember::query()->insert(['lobby_id' => $lobbyId, 'user_id' => $userId]);
         return true;
     }
 
@@ -124,11 +118,7 @@ class Lobby extends Model
      */
     public function removeMember(int $lobbyId, int $userId): bool
     {
-        $stmt = $this->sql(
-            "DELETE FROM lobby_members WHERE lobby_id = :lid AND user_id = :uid",
-            ['lid' => $lobbyId, 'uid' => $userId]
-        );
-        return $stmt->rowCount() > 0;
+        return LobbyMember::query()->where(['lobby_id' => $lobbyId, 'user_id' => $userId])->delete() > 0;
     }
 
     /**
@@ -136,11 +126,7 @@ class Lobby extends Model
      */
     public function isMember(int $lobbyId, int $userId): bool
     {
-        $stmt = $this->sql(
-            "SELECT COUNT(*) AS cnt FROM lobby_members WHERE lobby_id = :lid AND user_id = :uid",
-            ['lid' => $lobbyId, 'uid' => $userId]
-        );
-        return (int) $stmt->fetch()['cnt'] > 0;
+        return LobbyMember::query()->where(['lobby_id' => $lobbyId, 'user_id' => $userId])->exists();
     }
 
     /**
@@ -149,18 +135,14 @@ class Lobby extends Model
     public function invite(int $lobbyId, int $invitedUserId, int $invitedBy): bool
     {
         // Vérifier doublon
-        $stmt = $this->sql(
-            "SELECT COUNT(*) AS cnt FROM lobby_invitations WHERE lobby_id = :lid AND invited_user_id = :uid",
-            ['lid' => $lobbyId, 'uid' => $invitedUserId]
-        );
-        if ((int) $stmt->fetch()['cnt'] > 0) {
+        if (LobbyInvitation::query()->where(['lobby_id' => $lobbyId, 'invited_user_id' => $invitedUserId])->exists()) {
             return false;
         }
-        $this->sql(
-            "INSERT INTO lobby_invitations (lobby_id, invited_user_id, invited_by)
-             VALUES (:lid, :uid, :by)",
-            ['lid' => $lobbyId, 'uid' => $invitedUserId, 'by' => $invitedBy]
-        );
+        LobbyInvitation::query()->insert([
+            'lobby_id'        => $lobbyId,
+            'invited_user_id' => $invitedUserId,
+            'invited_by'      => $invitedBy,
+        ]);
         return true;
     }
 
@@ -169,15 +151,13 @@ class Lobby extends Model
      */
     public function getPendingInvitations(int $lobbyId): array
     {
-        $stmt = $this->sql(
-            "SELECT li.*, u.username AS invited_username
-             FROM lobby_invitations li
-             JOIN users u ON u.id = li.invited_user_id
-             WHERE li.lobby_id = :lid AND li.status = 'pending'
-             ORDER BY li.created_at DESC",
-            ['lid' => $lobbyId]
-        );
-        return $stmt->fetchAll();
+        return static::rows(LobbyInvitation::query()
+            ->from('lobby_invitations as li')
+            ->join('users as u', 'u.id', '=', 'li.invited_user_id')
+            ->where('li.lobby_id', $lobbyId)
+            ->where('li.status', 'pending')
+            ->orderByDesc('li.created_at')
+            ->select('li.*', 'u.username as invited_username'));
     }
 
     /**
@@ -185,16 +165,16 @@ class Lobby extends Model
      */
     public function getInvitationsForUser(int $spaceId, int $userId): array
     {
-        $stmt = $this->sql(
-            "SELECT li.*, l.name AS lobby_name, l.game_key, u.username AS invited_by_name
-             FROM lobby_invitations li
-             JOIN lobbies l ON l.id = li.lobby_id
-             JOIN users u ON u.id = li.invited_by
-             WHERE li.invited_user_id = :uid AND l.space_id = :sid AND li.status = 'pending' AND l.status = 'open'
-             ORDER BY li.created_at DESC",
-            ['uid' => $userId, 'sid' => $spaceId]
-        );
-        return $stmt->fetchAll();
+        return static::rows(LobbyInvitation::query()
+            ->from('lobby_invitations as li')
+            ->join('lobbies as l', 'l.id', '=', 'li.lobby_id')
+            ->join('users as u', 'u.id', '=', 'li.invited_by')
+            ->where('li.invited_user_id', $userId)
+            ->where('l.space_id', $spaceId)
+            ->where('li.status', 'pending')
+            ->where('l.status', 'open')
+            ->orderByDesc('li.created_at')
+            ->select('li.*', 'l.name as lobby_name', 'l.game_key', 'u.username as invited_by_name'));
     }
 
     /**
@@ -202,18 +182,11 @@ class Lobby extends Model
      */
     public function acceptInvitation(int $invitationId, int $userId): bool
     {
-        $stmt = $this->sql(
-            "SELECT * FROM lobby_invitations WHERE id = :id AND invited_user_id = :uid AND status = 'pending'",
-            ['id' => $invitationId, 'uid' => $userId]
-        );
-        $inv = $stmt->fetch();
+        $inv = static::row(LobbyInvitation::query()->pending()->whereKey($invitationId)->where('invited_user_id', $userId));
         if (!$inv) {
             return false;
         }
-        $this->sql(
-            "UPDATE lobby_invitations SET status = 'accepted' WHERE id = :id",
-            ['id' => $invitationId]
-        );
+        LobbyInvitation::query()->whereKey($invitationId)->update(['status' => 'accepted']);
         $this->addMember((int) $inv['lobby_id'], $userId);
         return true;
     }
@@ -223,12 +196,10 @@ class Lobby extends Model
      */
     public function declineInvitation(int $invitationId, int $userId): bool
     {
-        $stmt = $this->sql(
-            "UPDATE lobby_invitations SET status = 'declined'
-             WHERE id = :id AND invited_user_id = :uid AND status = 'pending'",
-            ['id' => $invitationId, 'uid' => $userId]
-        );
-        return $stmt->rowCount() > 0;
+        return LobbyInvitation::query()->pending()
+            ->whereKey($invitationId)
+            ->where('invited_user_id', $userId)
+            ->update(['status' => 'declined']) > 0;
     }
 
     /**
@@ -236,10 +207,7 @@ class Lobby extends Model
      */
     public function setInGame(int $lobbyId, int $sessionId): void
     {
-        $this->sql(
-            "UPDATE {$this->table} SET status = 'in_game', current_session_id = :sid, updated_at = NOW() WHERE id = :id",
-            ['sid' => $sessionId, 'id' => $lobbyId]
-        );
+        $this->updateRow($lobbyId, ['status' => 'in_game', 'current_session_id' => $sessionId, 'updated_at' => now()]);
     }
 
     /**
@@ -247,10 +215,7 @@ class Lobby extends Model
      */
     public function setOpen(int $lobbyId): void
     {
-        $this->sql(
-            "UPDATE {$this->table} SET status = 'open', current_session_id = NULL, updated_at = NOW() WHERE id = :id",
-            ['id' => $lobbyId]
-        );
+        $this->updateRow($lobbyId, ['status' => 'open', 'current_session_id' => null, 'updated_at' => now()]);
     }
 
     /**
@@ -258,12 +223,11 @@ class Lobby extends Model
      */
     public function closeLobby(int $lobbyId, int $userId): bool
     {
-        $stmt = $this->sql(
-            "UPDATE {$this->table} SET status = 'closed', updated_at = NOW()
-             WHERE id = :id AND created_by = :uid AND status IN ('open', 'in_game')",
-            ['id' => $lobbyId, 'uid' => $userId]
-        );
-        return $stmt->rowCount() > 0;
+        return $this->q()
+            ->whereKey($lobbyId)
+            ->where('created_by', $userId)
+            ->whereIn('status', ['open', 'in_game'])
+            ->update(['status' => 'closed', 'updated_at' => now()]) > 0;
     }
 
     /**
@@ -271,20 +235,17 @@ class Lobby extends Model
      */
     public function searchInvitableMembers(int $lobbyId, int $spaceId, string $search): array
     {
-        $stmt = $this->sql(
-            "SELECT u.id, u.username, u.avatar
-             FROM space_members sm
-             JOIN users u ON u.id = sm.user_id
-             WHERE sm.space_id = :sid
-               AND u.username LIKE :search
-               AND u.id NOT IN (SELECT user_id FROM lobby_members WHERE lobby_id = :lid)
-               AND u.id NOT IN (SELECT invited_user_id FROM lobby_invitations WHERE lobby_id = :lid2 AND status = 'pending')
-               AND u.is_bot = 0
-             ORDER BY u.username ASC
-             LIMIT 10",
-            ['sid' => $spaceId, 'search' => '%' . $search . '%', 'lid' => $lobbyId, 'lid2' => $lobbyId]
-        );
-        return $stmt->fetchAll();
+        return static::rows(SpaceMember::query()
+            ->from('space_members as sm')
+            ->join('users as u', 'u.id', '=', 'sm.user_id')
+            ->where('sm.space_id', $spaceId)
+            ->where('u.username', 'like', '%' . $search . '%')
+            ->whereNotIn('u.id', LobbyMember::query()->select('user_id')->where('lobby_id', $lobbyId))
+            ->whereNotIn('u.id', LobbyInvitation::query()->pending()->select('invited_user_id')->where('lobby_id', $lobbyId))
+            ->where('u.is_bot', 0)
+            ->orderBy('u.username')
+            ->limit(10)
+            ->select('u.id', 'u.username', 'u.avatar'));
     }
 
     /**
@@ -292,11 +253,7 @@ class Lobby extends Model
      */
     public function getMemberCount(int $lobbyId): int
     {
-        $stmt = $this->sql(
-            "SELECT COUNT(*) AS cnt FROM lobby_members WHERE lobby_id = :lid",
-            ['lid' => $lobbyId]
-        );
-        return (int) $stmt->fetch()['cnt'];
+        return LobbyMember::query()->where('lobby_id', $lobbyId)->count();
     }
 
     /**
@@ -305,14 +262,10 @@ class Lobby extends Model
      */
     public function findInvitationById(int $invId): ?array
     {
-        $stmt = $this->sql(
-            "SELECT li.*, l.name AS lobby_name, l.space_id, l.created_by AS lobby_host_id
-             FROM lobby_invitations li
-             JOIN lobbies l ON l.id = li.lobby_id
-             WHERE li.id = :id",
-            ['id' => $invId]
-        );
-        $row = $stmt->fetch();
-        return $row ?: null;
+        return static::row(LobbyInvitation::query()
+            ->from('lobby_invitations as li')
+            ->join('lobbies as l', 'l.id', '=', 'li.lobby_id')
+            ->where('li.id', $invId)
+            ->select('li.*', 'l.name as lobby_name', 'l.space_id', 'l.created_by as lobby_host_id'));
     }
 }
