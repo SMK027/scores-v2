@@ -141,7 +141,12 @@ class GameTypeController extends Controller
         $this->checkSpaceRestriction((int) $id, 'game_types');
 
         $existing = $this->gameTypeModel->findRow((int) $gtid);
-        if ($existing && !empty($existing['is_global'])) {
+        if (!$existing || (empty($existing['is_global']) && (int) $existing['space_id'] !== (int) $id)) {
+            $this->setFlash('danger', 'Type de jeu introuvable.');
+            $this->redirect("/spaces/{$id}/game-types");
+            return;
+        }
+        if (!empty($existing['is_global'])) {
             $this->setFlash('danger', 'Les types de jeux globaux ne peuvent être modifiés que depuis l\'administration.');
             $this->redirect("/spaces/{$id}/game-types");
             return;
@@ -177,7 +182,12 @@ class GameTypeController extends Controller
         $this->checkSpaceRestriction((int) $id, 'game_types');
 
         $existing = $this->gameTypeModel->findRow((int) $gtid);
-        if ($existing && !empty($existing['is_global'])) {
+        if (!$existing || (empty($existing['is_global']) && (int) $existing['space_id'] !== (int) $id)) {
+            $this->setFlash('danger', 'Type de jeu introuvable.');
+            $this->redirect("/spaces/{$id}/game-types");
+            return;
+        }
+        if (!empty($existing['is_global'])) {
             $this->setFlash('danger', 'Les types de jeux globaux ne peuvent être supprimés que depuis l\'administration.');
             $this->redirect("/spaces/{$id}/game-types");
             return;
