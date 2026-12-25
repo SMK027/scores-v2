@@ -10,7 +10,7 @@ if [ ! -f vendor/autoload.php ]; then
 fi
 
 # Répertoires inscriptibles par Apache
-mkdir -p public/uploads storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
+mkdir -p public/uploads storage/framework/{cache,sessions,views} storage/logs storage/app/{public,private} bootstrap/cache
 chown -R www-data:www-data public/uploads storage bootstrap/cache
 chmod -R 777 public/uploads
 chmod -R 775 storage bootstrap/cache
@@ -44,7 +44,7 @@ fi
 # Planificateur Laravel (purge des espaces, archivage des logs, suppressions de comptes)
 # Les variables d'environnement sont exportées pour cron.
 {
-    printenv | grep -E '^(APP_|DB_|MAIL_|SMTP_|JWT_|EXPO_|SESSION_|CACHE_|QUEUE_|LOG_)' | sed 's/^\(.*\)$/\1/'
+    printenv | grep -E '^(APP_|DB_|MAIL_|SMTP_|JWT_|CARD_|EXPO_|SESSION_|CACHE_|QUEUE_|LOG_|BROADCAST_|REVERB_)' | sed 's/^\(.*\)$/\1/'
     echo ""
     echo "* * * * * cd /var/www/html && /usr/local/bin/php artisan schedule:run >> /var/log/scores-scheduler.log 2>&1"
 } > /tmp/scores-cron

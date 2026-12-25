@@ -1,6 +1,33 @@
-FROM php:8.4-apache
+# =============================================================================
+# Image de l'application Scores (PHP 8.4 + Apache), en plusieurs étapes.
+#
+#   target dev  : docker-compose.dev.yml — code monté depuis l'hôte, php.ini de développement,
+#                 OPcache revalide les fichiers modifiés.
+#   target prod : docker-compose.yml (VPS) — code, dépendances Composer sans paquets de dev et
+#                 assets Vite compilés dans l'image ; php.ini de production, OPcache sans
+#                 revalidation (un déploiement = une nouvelle image).
+# =============================================================================
 
-# Install system dependencies
+# --- Assets front (Vite) ------------------------------------------------------
+FROM node:24-alpine AS assets
+WORKDIR /build
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY vite.config.js ./
+COPY resources ./resources
+RUN npm run build
+
+# --- Dépendances PHP de production ---------------------------------------------
+FROM composer:2 AS vendor
+WORKDIR /build
+COPY composer.json composer.lock ./
+# Les scripts (package:discover) ont besoin de l'application : lancés plus bas, après la copie du code.
+RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader \
+        --ignore-platform-req=ext-gd --ignore-platform-req=ext-pcntl --ignore-platform-req=ext-bcmath
+
+# --- Base commune ---------------------------------------------------------------
+FROM php:8.4-apache AS base
+
 RUN apt-get update && apt-get install -y \
     libpng-dev \
     libjpeg-dev \
@@ -28,7 +55,7 @@ RUN echo '<IfModule remoteip_module>\n\
     && a2enconf remoteip
 
 # Install Composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Set document root to public/
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
@@ -39,33 +66,45 @@ RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf
 RUN printf '<Directory /var/www/html/public/uploads>\n    php_admin_flag engine off\n    Options -ExecCGI -Indexes\n    AllowOverride None\n    <FilesMatch "\\.(php[0-9]?|phtml|phar|pht|phps)$">\n        Require all denied\n    </FilesMatch>\n</Directory>\n' > /etc/apache2/conf-available/uploads-noexec.conf \
     && a2enconf uploads-noexec
 
-# Configure PHP
-RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+# Réglages PHP communs
 RUN echo "upload_max_filesize = 10M" >> "$PHP_INI_DIR/conf.d/custom.ini" \
     && echo "post_max_size = 12M" >> "$PHP_INI_DIR/conf.d/custom.ini" \
     && echo "memory_limit = 256M" >> "$PHP_INI_DIR/conf.d/custom.ini"
 
-# Set working directory
 WORKDIR /var/www/html
 
-# Copy application files
-COPY . .
-
-# Install PHP dependencies
-RUN composer install --no-dev --optimize-autoloader 2>/dev/null || true
-
-# Create uploads directory
-RUN mkdir -p public/uploads && chown -R www-data:www-data public/uploads && chmod -R 777 public/uploads
-
-# Set permissions (storage et bootstrap/cache doivent être inscriptibles par Laravel)
-RUN chown -R www-data:www-data /var/www/html \
-    && chmod -R 755 /var/www/html \
-    && chmod -R 777 /var/www/html/public/uploads \
-    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
-
-# Entrypoint to fix bind-mount permissions at startup
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 ENTRYPOINT ["docker-entrypoint.sh"]
 
 EXPOSE 80
+
+# --- Développement : le code est monté par docker-compose.dev.yml ----------------
+FROM base AS dev
+RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+
+# --- Production -------------------------------------------------------------------
+FROM base AS prod
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && { \
+        echo "opcache.enable=1"; \
+        echo "opcache.enable_cli=0"; \
+        echo "opcache.memory_consumption=192"; \
+        echo "opcache.interned_strings_buffer=16"; \
+        echo "opcache.max_accelerated_files=20000"; \
+        echo "opcache.validate_timestamps=0"; \
+        echo "expose_php=Off"; \
+    } > "$PHP_INI_DIR/conf.d/opcache-prod.ini" \
+    && echo "ServerTokens Prod\nServerSignature Off" > /etc/apache2/conf-available/zz-hardening.conf \
+    && a2enconf zz-hardening
+
+COPY --from=vendor /build/vendor ./vendor
+COPY . .
+COPY --from=assets /build/public/build ./public/build
+
+# Autoloader optimisé (classmap) et découverte des paquets ; une erreur ici fait échouer la construction.
+RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-interaction \
+    && php artisan package:discover --ansi \
+    && mkdir -p public/uploads storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache public/uploads \
+    && chmod -R 775 storage bootstrap/cache

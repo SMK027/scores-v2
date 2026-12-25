@@ -43,6 +43,23 @@ Au démarrage, le conteneur `app` installe les dépendances Composer si besoin, 
 
 Le fichier `docker-compose.yml` est celui du **VPS** (Traefik, réseau `proxy` externe).
 
+### Image de production
+
+Le `Dockerfile` a deux cibles. `dev` (docker-compose.dev.yml) : code monté depuis l'hôte, php.ini de
+développement. `prod` (docker-compose.yml) : code, dépendances Composer sans paquets de dev
+(autoloader optimisé) et assets Vite compilés dans l'image ; php.ini de production, OPcache sans
+revalidation des fichiers. Seuls `data/uploads` et `storage/` sont montés ; la configuration vient de
+`env_file: .env`.
+
+Déploiement sur le VPS :
+
+```bash
+git pull
+docker compose up -d --build   # reconstruit l'image : chaque déploiement repart d'une image neuve
+```
+
+Une erreur Composer ou Vite fait désormais échouer la construction (plus de `|| true`).
+
 ### Assets front (Vite)
 
 Les styles (`resources/css/`, découpés par composant et importés par `resources/css/app.css`) et le
@@ -50,7 +67,7 @@ JavaScript (`resources/js/`) sont compilés par Vite dans `public/build/` (non v
 
 ```bash
 npm install
-npm run build   # compilation unique (à relancer après chaque modification, et à chaque déploiement)
+npm run build   # compilation unique, à relancer après chaque modification (l'image de prod le fait seule)
 npm run dev     # ou : serveur de dev avec rechargement à chaud sur http://localhost:5173
 ```
 
