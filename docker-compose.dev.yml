@@ -29,6 +29,7 @@ services:
       - "${DB_HOST_PORT:-3307}:3306"
     volumes:
       - ./data/mysql:/var/lib/mysql
+      - ./docker/mariadb/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 10s

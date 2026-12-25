@@ -19,107 +19,71 @@ Application web PHP complète pour enregistrer et suivre vos parties de jeux de 
 ## Prérequis
 
 - Docker & Docker Compose
-- ou PHP 8.0+, MySQL 8.0+, Apache/Nginx, Composer
+- ou PHP 8.4+, MariaDB 10.11+, Apache/Nginx, Composer
 
-## Installation avec Docker
+## Installation avec Docker (développement)
 
 ```bash
-# Cloner le projet
-git clone <url-du-repo> scores
-cd scores
-
-# Copier la configuration
 cp .env.example .env
+# Générer APP_KEY (ou : docker compose -f docker-compose.dev.yml run --rm app php artisan key:generate)
+php artisan key:generate
 
-# Lancer les conteneurs
-docker-compose up -d
-
-# Installer les dépendances PHP
-docker-compose exec app composer install
-
-# Importer la base de données
-docker-compose exec db mysql -u root -proot_password scores_db < database/migrations/001_initial.sql
+docker compose -f docker-compose.dev.yml up -d --build
 ```
 
-L'application sera accessible sur :
-- **Application** : http://localhost:8089
-- **phpMyAdmin** : http://localhost:8090 (accessible uniquement en local)
+Au démarrage, le conteneur `app` installe les dépendances Composer si besoin, applique les migrations
+(`php artisan migrate`) puis lance Apache et le planificateur Laravel (cron).
 
-### Configuration selon l'environnement
+| Service | URL (ports réglables dans `.env`) |
+|---------|-----------------------------------|
+| Application | http://localhost:8082 (`APP_HOST_PORT`) |
+| phpMyAdmin | http://localhost:8081 (`PMA_HOST_PORT`) |
+| Mailpit (emails capturés) | http://localhost:8025 (`MAILPIT_UI_PORT`) |
+| MariaDB | `localhost:3307` (`DB_HOST_PORT`) |
 
-Le fichier `docker-compose.yml` actuel est configuré pour le **déploiement VPS** avec Traefik. Après un `git pull`, il faut ajuster les éléments suivants selon l'environnement cible :
+Le fichier `docker-compose.yml` est celui du **VPS** (Traefik, réseau `proxy` externe).
 
-#### Éléments à vérifier / modifier
+### Variables d'environnement
 
-| Élément | VPS (production) | Local (développement) |
-|---------|-------------------|-----------------------|
-| **Port de l'app** (`services.app.ports`) | `8089:80` | `8080:80` (ou autre port libre) |
-| **Labels Traefik** (`services.app.labels`) | Présents — routage vers `scores.leofranz.fr` avec SSL | **À supprimer** (pas de Traefik en local) |
-| **Réseau proxy** (`services.app.networks`) | `proxy` + `scores_network` | `scores_network` uniquement |
-| **Réseau externe** (`networks.proxy`) | `external: true` | **À supprimer** |
-| **Timezone MySQL** (`services.db.command`) | `--default-time-zone='+02:00'` | Ajuster selon le fuseau local (ex : `'+01:00'` pour CET) |
-| **Port phpMyAdmin** (`services.phpmyadmin.ports`) | `127.0.0.1:8090:80` (local uniquement) | `8081:80` (accessible depuis le réseau) |
+| Variable | Rôle |
+|----------|------|
+| `APP_KEY` | Clé Laravel (sessions, cookies chiffrés) — `php artisan key:generate` |
+| `APP_URL`, `APP_DEBUG`, `APP_ENV` | URL publique (liens des emails), mode debug, `local`/`production` |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Connexion MariaDB |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_*` | SMTP |
+| `JWT_SECRET` | Secret de signature des jetons de l'API mobile et des cartes de membre |
+| `EXPO_ACCESS_TOKEN` | Optionnel, authentifie les appels à l'API Expo Push |
 
-#### Fichier `.env`
+Les anciens noms (`DB_NAME`, `DB_USER`, `DB_PASS`, `SMTP_*`) restent acceptés en repli.
 
-| Variable | VPS | Local |
-|----------|-----|-------|
-| `APP_URL` | `https://scores.leofranz.fr` | `http://localhost:8080` |
-| `APP_DEBUG` | `false` | `true` |
-| `APP_KEY` | Chaîne aléatoire sécurisée | Peut rester la valeur par défaut |
-| `SMTP_*` | Identifiants du serveur mail de production | Identifiants de test ou désactivé |
-| `EXPO_ACCESS_TOKEN` | Optionnel, token Expo serveur pour sécuriser l'API push | Optionnel |
+### Migration d'une installation existante (avant Laravel)
+
+1. Dans `.env` : **renommer** `APP_KEY` en `JWT_SECRET` (même valeur : les jetons mobiles et signatures
+   de cartes déjà émis restent valides), puis générer un nouveau `APP_KEY` avec `php artisan key:generate`.
+2. Passer `APP_ENV=production` et `APP_DEBUG=false`.
+3. Redéployer : `php artisan migrate` détecte les migrations SQL historiques déjà appliquées
+   (table `migrations`) et n'applique que celles qui manquent. Laravel suit ses propres migrations
+   dans `laravel_migrations`.
+4. Les tâches cron `bin/*.php` sont remplacées par le planificateur (voir plus bas).
+
+Les sessions en cours sont perdues (nouveau gestionnaire de sessions) ; les cookies « Se souvenir de moi »
+restent valides.
 
 #### Notifications push mobiles
 
-- Appliquer la migration [database/migrations/025_push_device_tokens.sql](database/migrations/025_push_device_tokens.sql)
 - Définir `EXPO_PROJECT_ID` côté application Expo pour permettre la génération du token push
-- Définir `EXPO_ACCESS_TOKEN` côté backend si vous souhaitez authentifier les appels vers l'API Expo Push
-- Les invitations d'espace déclenchent alors une notification push vers les terminaux mobiles enregistrés du destinataire
-
-#### Exemple : passer en mode local après un pull
-
-```yaml
-# docker-compose.yml — supprimer les labels Traefik du service app :
-    # labels:
-    #   - "traefik.enable=true"
-    #   - ...
-
-# Modifier le port de l'app :
-    ports:
-      - "8080:80"
-
-# Retirer le réseau proxy du service app :
-    networks:
-      - scores_network
-
-# Supprimer le réseau proxy en fin de fichier :
-# networks:
-#   proxy:
-#     external: true
-```
-
-> ⚠️ Le réseau externe `proxy` doit **exister au préalable** sur le VPS (`docker network create proxy`) pour que Traefik puisse router le trafic.
+- Définir `EXPO_ACCESS_TOKEN` côté backend pour authentifier les appels vers l'API Expo Push
+- Les invitations d'espace déclenchent une notification push vers les terminaux mobiles du destinataire
 
 ## Installation manuelle
 
 ```bash
-# Installer les dépendances
 composer install
-
-# Configurer la base de données
-# Éditer les variables d'environnement ou créer un fichier .env
-export DB_HOST=localhost
-export DB_PORT=3306
-export DB_DATABASE=scores_db
-export DB_USERNAME=votre_user
-export DB_PASSWORD=votre_password
-
-# Importer le schéma
-mysql -u root -p scores_db < database/migrations/001_initial.sql
-
-# Lancer le serveur de développement PHP
-php -S localhost:8080 -t public/
+cp .env.example .env && php artisan key:generate
+# Renseigner DB_* puis :
+php artisan migrate
+php artisan serve --port=8080
+# Planificateur : * * * * * cd /chemin/du/projet && php artisan schedule:run
 ```
 
 ## Compte administrateur par défaut
@@ -133,63 +97,60 @@ php -S localhost:8080 -t public/
 
 ## Architecture
 
+Application **Laravel 13** (PHP 8.4).
+
 ```
 scores/
 ├── app/
-│   ├── Config/          # Configuration (Database singleton PDO)
-│   ├── Controllers/     # Contrôleurs MVC
-│   ├── Core/            # Framework (Router, Controller, Model, Session, CSRF, Middleware)
-│   ├── Helpers/         # Fonctions utilitaires
-│   ├── Models/          # Modèles de données
-│   └── Views/           # Vues PHP
-│       ├── admin/       # Panneau d'administration
-│       ├── auth/        # Connexion, inscription
-│       ├── errors/      # Pages d'erreur
-│       ├── game_types/  # Types de jeu
-│       ├── games/       # Parties
-│       ├── home/        # Page d'accueil
-│       ├── layouts/     # Layout principal
-│       ├── partials/    # Composants réutilisables
-│       ├── players/     # Joueurs
-│       ├── profile/     # Profil utilisateur
-│       ├── search/      # Recherche
-│       ├── spaces/      # Espaces
-│       └── stats/       # Statistiques
+│   ├── Console/Commands/      # Commandes planifiées (purge, archivage, suppressions de comptes)
+│   ├── Http/
+│   │   ├── Controllers/       # Contrôleurs web
+│   │   ├── Controllers/Api/   # API REST mobile (JWT)
+│   │   └── Middleware/        # Remember-me, bannissements, CSRF
+│   ├── Models/                # Modèles Eloquent (+ requêtes SQL métier)
+│   ├── Services/              # Mailer, notifications Expo, JWT, IA des jeux
+│   ├── Support/               # Contrôle d'accès aux espaces, migration SQL historique
+│   └── helpers.php            # Fonctions d'affichage (labels, dates, durées)
+├── bootstrap/app.php          # Routage, middlewares, gestion des exceptions
+├── config/scores.php          # Configuration propre à l'application
 ├── database/
-│   └── migrations/      # Scripts SQL
-├── public/
-│   ├── css/             # Feuilles de style
-│   ├── js/              # JavaScript
-│   ├── uploads/         # Fichiers uploadés (avatars)
-│   ├── index.php        # Front controller + routes
-│   └── .htaccess        # Réécriture Apache
-├── tests/
-│   └── Unit/            # Tests unitaires PHPUnit
-├── docker-compose.yml
-├── Dockerfile
-├── composer.json
-└── phpunit.xml
+│   ├── legacy/                # Migrations SQL historiques (schéma de départ)
+│   └── migrations/            # Migrations Laravel
+├── resources/views/           # Vues Blade
+├── routes/                    # web.php, api.php, console.php (planificateur)
+├── public/                    # Front controller, CSS, JS, uploads
+└── tests/                     # Tests PHPUnit (Unit, Feature)
 ```
 
 ## Stack technique
 
 | Composant | Technologie |
 |-----------|-------------|
-| Backend | PHP 8.2, architecture MVC custom |
-| Base de données | MySQL 8.0 avec PDO (requêtes préparées) |
-| Frontend | HTML5, CSS3 (mobile-first, variables CSS, Flexbox/Grid), JavaScript vanilla |
+| Backend | PHP 8.4, Laravel 13 |
+| Base de données | MariaDB 10.11 (requêtes préparées) |
+| Frontend | Blade, CSS3, JavaScript vanilla |
 | Serveur | Apache avec mod_rewrite |
 | Conteneurisation | Docker / Docker Compose |
-| Tests | PHPUnit 9.6 |
-| Autoloading | Composer PSR-4 |
+| Tests | PHPUnit 12 |
+
+## Tâches planifiées
+
+Le conteneur exécute `php artisan schedule:run` chaque minute (`routes/console.php`) :
+
+| Commande | Fréquence |
+|----------|-----------|
+| `scores:purge-spaces` | chaque minute — supprime les espaces dont la suppression programmée est échue |
+| `scores:archive-logs` | chaque jour à minuit — archive les logs d'activité (> 3 mois) |
+| `scores:process-account-deletions` | chaque jour à 00:10 — anonymise les comptes arrivés à échéance |
 
 ## Sécurité
 
-- **Injection SQL** : toutes les requêtes utilisent des requêtes préparées PDO
-- **XSS** : échappement systématique via la fonction `e()` (htmlspecialchars)
-- **CSRF** : token unique par session, validé sur chaque formulaire POST
-- **Mots de passe** : hashés avec `password_hash()` (bcrypt)
-- **Sessions** : régénération d'ID après connexion
+- **Injection SQL** : requêtes préparées partout
+- **XSS** : échappement automatique Blade (`{{ }}`)
+- **CSRF** : middleware Laravel sur toutes les routes web (champ `csrf_token`/`_token` ou en-tête `X-CSRF-TOKEN`)
+- **Mots de passe** : `password_hash()` (bcrypt), politique configurable, verrouillage après échecs
+- **Sessions** : gestionnaire Laravel, régénération d'ID à la connexion
+- **API** : JWT HS256, bannissements IP/compte vérifiés à chaque requête
 
 ## Rôles
 
@@ -211,15 +172,12 @@ scores/
 
 ## Tests
 
+Les tests utilisent une base MariaDB dédiée `scores_test` (créée automatiquement au premier démarrage
+de MariaDB par `docker/mariadb/init`, sinon : `CREATE DATABASE scores_test;` + droits pour `scores_user`).
+Un garde-fou interrompt les tests si la base configurée n'est pas `scores_test`.
+
 ```bash
-# Lancer tous les tests
-./vendor/bin/phpunit
-
-# Lancer uniquement les tests unitaires
-./vendor/bin/phpunit --testsuite Unit
-
-# Avec couverture de code
-./vendor/bin/phpunit --coverage-html coverage/
+docker compose -f docker-compose.dev.yml exec app php artisan test
 ```
 
 ## Licence
