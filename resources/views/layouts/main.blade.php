@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
     <title>{{ $title ?? 'Accueil' }} - Scores</title>
+    @include('partials.meta')
     <meta name="csrf-token" content="{!! csrf_token() !!}">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
     @include('partials.assets')
@@ -14,7 +15,7 @@
     <!-- Barre de navigation -->
     <nav class="navbar" aria-label="Navigation principale">
         <div class="container navbar-container">
-            <a href="/" class="navbar-brand">🎲 Scores</a>
+            <a href="/" class="navbar-brand"><img src="/icon.svg" alt="" width="28" height="28" class="navbar-logo"> Scores</a>
             <button type="button" class="navbar-toggle" id="navbarToggle" aria-label="Menu" aria-expanded="false" aria-controls="navbarMenu">
                 <span></span><span></span><span></span>
             </button>

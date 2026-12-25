@@ -102,3 +102,9 @@
     font-size: 0.8rem;
     font-weight: 600;
 }
+
+.navbar-logo {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+}

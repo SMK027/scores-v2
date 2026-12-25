@@ -1,0 +1,17 @@
+{
+    "name": "Scores",
+    "short_name": "Scores",
+    "description": "Parties, manches et classements de vos jeux entre amis.",
+    "lang": "fr",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#f8f9fa",
+    "theme_color": "#4361ee",
+    "icons": [
+        { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+        { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    ]
+}

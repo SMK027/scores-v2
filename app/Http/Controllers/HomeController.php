@@ -20,14 +20,16 @@ class HomeController extends Controller
         }
 
         return $this->render('home/index', [
-            'title' => 'Accueil',
+            'title'           => 'Accueil',
+            'metaDescription' => 'Scores : enregistrez vos parties de jeux entre amis, saisissez les scores manche par manche et suivez classements, statistiques et compétitions.',
         ]);
     }
 
     public function legal()
     {
         return $this->render('home/legal', [
-            'title' => 'Conditions Générales d\'Utilisation',
+            'title'           => 'Conditions Générales d\'Utilisation',
+            'metaDescription' => 'Conditions générales d\'utilisation du service Scores.',
         ]);
     }
 }

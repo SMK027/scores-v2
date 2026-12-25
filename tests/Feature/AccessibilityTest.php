@@ -37,4 +37,23 @@ class AccessibilityTest extends TestCase
         $this->withSession(['flash' => ['type' => 'success', 'message' => 'Bravo']])->get('/login')
             ->assertSee('role="status"', false);
     }
+
+    public function test_meta_tags_for_sharing_and_indexing(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee('<meta name="description" content="Scores : enregistrez vos parties', false)
+            ->assertSee('<meta property="og:title" content="Accueil - Scores">', false)
+            ->assertSee('og-image.jpg', false)
+            ->assertSee('<link rel="manifest" href="/site.webmanifest">', false)
+            ->assertSee('<link rel="canonical"', false)
+            ->assertDontSee('noindex', false);
+
+        $user = $this->createUser();
+        $this->actingAs($user)->get('/spaces')->assertOk()->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+
+        foreach (['/favicon.ico', '/icon.svg', '/icon-192.png', '/og-image.jpg', '/site.webmanifest'] as $file) {
+            $this->assertFileExists(public_path($file));
+        }
+        $this->assertIsArray(json_decode((string) file_get_contents(public_path('site.webmanifest')), true));
+    }
 }
