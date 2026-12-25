@@ -8,6 +8,9 @@ return [
     */
     'jwt_secret' => env('JWT_SECRET', 'default_insecure_key'),
 
+    // Secret HMAC des cartes de membre (ancien APP_KEY par défaut via JWT_SECRET).
+    'card_secret' => env('CARD_SECRET', env('JWT_SECRET', 'scores-default-insecure-key')),
+
     // Token serveur Expo (optionnel) pour authentifier les appels à l'API Expo Push.
     'expo_access_token' => env('EXPO_ACCESS_TOKEN'),
 

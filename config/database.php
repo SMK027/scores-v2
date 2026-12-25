@@ -83,7 +83,11 @@ return [
             'timezone' => (new DateTime('now', new DateTimeZone(env('APP_TIMEZONE', 'Europe/Paris'))))->format('P'),
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            ]) + [
+                // Le SQL métier (PDO brut) attend des tableaux associatifs ;
+                // le query builder/Eloquent impose son propre mode par requête.
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            ] : [],
         ],
 
         'pgsql' => [
