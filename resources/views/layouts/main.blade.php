@@ -25,7 +25,7 @@
                         <a href="/admin" class="navbar-link">Administration</a>
                     @endif
                     <!-- Cloche de notifications -->
-                    <div class="notif-bell" id="notifBell">
+                    <div class="notif-bell" id="notifBell" data-user-id="{!! (int) current_user_id() !!}">
                         <button class="notif-bell-btn" id="notifBellBtn"
                                 aria-label="Notifications" aria-expanded="false"
                                 title="Notifications">

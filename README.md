@@ -56,6 +56,21 @@ npm run dev     # ou : serveur de dev avec rechargement à chaud sur http://loca
 
 Sans `public/build/manifest.json` (ni serveur de dev), les pages s'affichent sans mise en forme.
 
+### Temps réel (Laravel Reverb)
+
+Le service `reverb` (port hôte `REVERB_HOST_PORT`, 8083 par défaut) diffuse des signaux sur des canaux
+privés : notifications d'un compte (`user.{id}`), salons (`lobby.{id}`) et parties en ligne
+(`play.{id}`). Un signal ne contient pas l'état : la page relit l'endpoint JSON habituel. Sans Reverb
+(`BROADCAST_CONNECTION=null`) ou si la connexion tombe, les pages reviennent au polling ; une fois
+connectées, le polling ralentit et ne sert plus que de filet de sécurité.
+
+Variables : `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` ; `REVERB_HOST/PORT/SCHEME` pour
+l'application PHP (réseau Docker : `reverb`, `8080`, `http`) ; `REVERB_CLIENT_HOST/PORT/SCHEME` pour le
+navigateur ; `REVERB_ALLOWED_ORIGINS` (noms d'hôte). L'origine WebSocket est ajoutée à la CSP. En
+production, Traefik route `/app/` du domaine principal vers le conteneur `reverb`.
+Après modification de ces variables : `docker compose up -d --force-recreate app reverb`
+(`env_file` n'est relu qu'à la création des conteneurs).
+
 ### Variables d'environnement
 
 | Variable | Rôle |

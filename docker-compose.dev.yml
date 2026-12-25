@@ -16,6 +16,23 @@ services:
       - scores_network
     restart: unless-stopped
 
+  # Serveur WebSocket (Laravel Reverb) : signaux temps réel des notifications, salons et parties.
+  reverb:
+    build: .
+    container_name: scores_reverb
+    working_dir: /var/www/html
+    entrypoint: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    ports:
+      - "${REVERB_HOST_PORT:-8083}:8080"
+    volumes:
+      - .:/var/www/html
+    env_file: .env
+    depends_on:
+      - app
+    networks:
+      - scores_network
+    restart: unless-stopped
+
   db:
     image: mariadb:10.11
     container_name: scores_db

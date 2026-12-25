@@ -170,6 +170,12 @@
     }
 
     // --- Démarrage ---
+    // Relevé en arrière-plan : signal temps réel quand Reverb est disponible, polling sinon.
     setTimeout(pollBackground, 1200);
-    setInterval(pollBackground, 15000);
+    var userId = bell.getAttribute('data-user-id');
+    if (userId) {
+        window.ScoresLive.poll('user.' + userId, pollBackground, 15000);
+    } else {
+        setInterval(pollBackground, 15000);
+    }
 })();

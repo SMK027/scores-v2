@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Realtime\Realtime;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -35,11 +36,27 @@ class InteractiveGameSession extends Model
      */
     private function transitionOwned(int $id, int $userId, array $fromStatuses, array $values): bool
     {
-        return $this->q()
+        $changed = $this->q()
             ->whereKey($id)
             ->where('created_by', $userId)
             ->whereIn('status', $fromStatuses)
             ->update($values + ['updated_at' => now()]) > 0;
+        if ($changed) {
+            Realtime::play($id);
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Toute mise à jour de la session (coup joué, arrivée d'un joueur, fin) est signalée aux joueurs.
+     */
+    public function updateRow(int $id, array $data): bool
+    {
+        parent::updateRow($id, $data);
+        Realtime::play($id);
+
+        return true;
     }
 
     /** Tailles de grille disponibles pour le morpion. */

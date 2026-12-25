@@ -8,5 +8,9 @@
     "devDependencies": {
         "laravel-vite-plugin": "^3.2.2",
         "vite": "^8.4.6"
+    },
+    "dependencies": {
+        "laravel-echo": "^2.6.5",
+        "pusher-js": "^8.6.0"
     }
 }

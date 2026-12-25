@@ -48,6 +48,11 @@ class SecurityHeaders
         $connect = array_filter(["'self'", ...config('scores.csp_connect_src', [])]);
         $assets = self::CDN;
 
+        // WebSocket du serveur Reverb (temps réel), quand il est configuré.
+        if ($socket = \App\Realtime\Realtime::socketOrigin()) {
+            $connect[] = $socket;
+        }
+
         // Serveur de dev Vite (npm run dev) : scripts, styles et HMR servis depuis une autre origine.
         if (Vite::isRunningHot()) {
             $hot = rtrim((string) file_get_contents(Vite::hotFile()));

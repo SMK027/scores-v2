@@ -3,3 +3,8 @@
 import './modules/ui.js';
 import './modules/password-toggle.js';
 import './modules/notifications.js';
+
+// Temps réel : bibliothèques WebSocket chargées à la demande, uniquement si Reverb est configuré.
+if (window.ScoresLiveConfig) {
+    import('./modules/realtime.js');
+}

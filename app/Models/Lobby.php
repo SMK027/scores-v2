@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Realtime\Realtime;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -110,6 +111,7 @@ class Lobby extends Model
             return false;
         }
         LobbyMember::query()->insert(['lobby_id' => $lobbyId, 'user_id' => $userId]);
+        Realtime::lobby($lobbyId, 'members');
         return true;
     }
 
@@ -118,7 +120,11 @@ class Lobby extends Model
      */
     public function removeMember(int $lobbyId, int $userId): bool
     {
-        return LobbyMember::query()->where(['lobby_id' => $lobbyId, 'user_id' => $userId])->delete() > 0;
+        $removed = LobbyMember::query()->where(['lobby_id' => $lobbyId, 'user_id' => $userId])->delete() > 0;
+        if ($removed) {
+            Realtime::lobby($lobbyId, 'members');
+        }
+        return $removed;
     }
 
     /**
@@ -223,11 +229,26 @@ class Lobby extends Model
      */
     public function closeLobby(int $lobbyId, int $userId): bool
     {
-        return $this->q()
+        $closed = $this->q()
             ->whereKey($lobbyId)
             ->where('created_by', $userId)
             ->whereIn('status', ['open', 'in_game'])
             ->update(['status' => 'closed', 'updated_at' => now()]) > 0;
+        if ($closed) {
+            Realtime::lobby($lobbyId, 'status');
+        }
+        return $closed;
+    }
+
+    /**
+     * Toute mise à jour du salon (statut, partie en cours) est signalée à ses membres.
+     */
+    public function updateRow(int $id, array $data): bool
+    {
+        parent::updateRow($id, $data);
+        Realtime::lobby($id, 'status');
+
+        return true;
     }
 
     /**

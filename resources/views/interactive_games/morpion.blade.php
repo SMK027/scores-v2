@@ -220,9 +220,9 @@ $gridLabel = \App\Models\InteractiveGameSession::MORPION_GRIDS[$gridSize]['label
     });
 
     // Polling pour l'état adverse
-    let pollInterval = setInterval(async () => {
+    const pollInterval = ScoresLive.poll('play.{!! (int) $session['id'] !!}', async () => {
         if (gameStatus === 'completed' || gameStatus === 'cancelled') {
-            clearInterval(pollInterval);
+            pollInterval.stop();
             return;
         }
         try {
@@ -237,7 +237,7 @@ $gridLabel = \App\Models\InteractiveGameSession::MORPION_GRIDS[$gridSize]['label
             updateTurnIndicator();
             if (data.status === 'completed') {
                 showEndStatus(data);
-                clearInterval(pollInterval);
+                pollInterval.stop();
             }
         } catch(e) {}
     }, 2000);
@@ -253,12 +253,12 @@ $gridLabel = \App\Models\InteractiveGameSession::MORPION_GRIDS[$gridSize]['label
 <script>
 (function() {
     const stateUrl = `/spaces/{!! (int)$currentSpace['id'] !!}/play/{!! (int)$session['id'] !!}/state`;
-    let poll = setInterval(async () => {
+    const poll = ScoresLive.poll('play.{!! (int) $session['id'] !!}', async () => {
         try {
             const resp = await fetch(stateUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
             const data = await resp.json();
             if (data.status !== 'waiting') {
-                clearInterval(poll);
+                poll.stop();
                 location.reload();
             }
         } catch(e) {}

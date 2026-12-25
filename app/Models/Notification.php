@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 
+use App\Realtime\Realtime;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 
@@ -50,13 +51,16 @@ class Notification extends Model
         string  $message,
         ?string $url = null
     ): int {
-        return $this->insertRow([
+        $id = $this->insertRow([
             'user_id' => $userId,
             'type'    => $type,
             'title'   => $title,
             'message' => $message,
             'url'     => $url,
         ]);
+        Realtime::user($userId);
+
+        return $id;
     }
 
     /**

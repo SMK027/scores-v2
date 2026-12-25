@@ -166,9 +166,9 @@ $alignCount = $config['align_count'] ?? null;
     }
 
     // Polling état du lobby
-    const pollInterval = setInterval(async () => {
+    const pollInterval = ScoresLive.poll('lobby.' + lobbyId, async () => {
         if (lobbyStatus === 'closed') {
-            clearInterval(pollInterval);
+            pollInterval.stop();
             return;
         }
         try {

@@ -614,9 +614,9 @@ $categories = [
     }
 
     // Polling
-    let pollInterval = setInterval(async () => {
+    const pollInterval = ScoresLive.poll('play.{!! (int) $session['id'] !!}', async () => {
         if (gameStatus === 'completed' || gameStatus === 'cancelled') {
-            clearInterval(pollInterval);
+            pollInterval.stop();
             return;
         }
         try {
@@ -633,7 +633,7 @@ $categories = [
             updateUI();
             if (data.status === 'completed') {
                 showEndStatus(data);
-                clearInterval(pollInterval);
+                pollInterval.stop();
             }
         } catch(e) {}
     }, 2000);
@@ -754,7 +754,7 @@ $categories = [
 <script>
 (function() {
     const stateUrl = `/spaces/{!! (int)$currentSpace['id'] !!}/play/{!! (int)$session['id'] !!}/state`;
-    let poll = setInterval(async () => {
+    const poll = ScoresLive.poll('play.{!! (int) $session['id'] !!}', async () => {
         try {
             const resp = await fetch(stateUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
             const data = await resp.json();
@@ -763,7 +763,7 @@ $categories = [
                 counter.textContent = data.players.length + '/' + data.max_players;
             }
             if (data.status !== 'waiting') {
-                clearInterval(poll);
+                poll.stop();
                 location.reload();
             }
         } catch(e) {}
