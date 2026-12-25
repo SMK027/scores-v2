@@ -194,7 +194,7 @@ $gridLabel = \App\Models\InteractiveGameSession::MORPION_GRIDS[$gridSize]['label
             try {
                 const resp = await fetch(playUrl, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
                     body: JSON.stringify({ cell: idx }),
                 });
                 const data = await resp.json();

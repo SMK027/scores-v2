@@ -523,7 +523,7 @@ $categories = [
                 if (devMode) payload.dev_mode = true;
                 const resp = await fetch(playUrl, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
                     body: JSON.stringify(payload),
                 });
                 const data = await resp.json();
@@ -558,7 +558,7 @@ $categories = [
         try {
             const resp = await fetch(playUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
                 body: JSON.stringify({ action: 'score', category: category }),
             });
             const data = await resp.json();
@@ -672,7 +672,7 @@ $categories = [
                 try {
                     const resp = await fetch(playUrl, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
                         body: JSON.stringify({ action: 'set_dice', dice: newDice }),
                     });
                     const data = await resp.json();
@@ -700,7 +700,7 @@ $categories = [
                 try {
                     const resp = await fetch(playUrl, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
                         body: JSON.stringify({ action: 'dev_set_rolls', rolls_left: rolls }),
                     });
                     const data = await resp.json();
