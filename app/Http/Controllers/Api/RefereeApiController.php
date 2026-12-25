@@ -17,6 +17,7 @@ use App\Models\RoundPause;
 use App\Models\RoundScore;
 use App\Models\User;
 use App\Models\ActivityLog;
+use App\Services\RoundService;
 
 /**
  * API REST pour l'interface arbitre mobile.
@@ -41,6 +42,7 @@ class RefereeApiController extends ApiController
     private Round              $roundModel;
     private RoundScore         $roundScoreModel;
     private RoundPause         $roundPauseModel;
+    private RoundService       $rounds;
 
     public function __construct()
     {
@@ -53,6 +55,7 @@ class RefereeApiController extends ApiController
         $this->roundModel       = new Round();
         $this->roundScoreModel  = new RoundScore();
         $this->roundPauseModel  = new RoundPause();
+        $this->rounds           = new RoundService();
     }
 
     // ================================================================
@@ -742,12 +745,8 @@ class RefereeApiController extends ApiController
             $this->error('Partie introuvable.', 404);
         }
 
-        if ((string) $game['status'] === 'completed') {
-            $this->error('Cette partie est déjà terminée.', 422);
-        }
-
         try {
-            $roundId = $this->roundModel->createForGame($gameId);
+            $roundId = $this->rounds->create($game);
         } catch (\DomainException $e) {
             $this->error($e->getMessage(), 422);
         }
@@ -795,28 +794,13 @@ class RefereeApiController extends ApiController
 
         $body   = $this->getJsonBody();
         $status = trim((string) ($body['status'] ?? ''));
-        if (!in_array($status, ['in_progress', 'paused', 'completed'], true)) {
+        if (!in_array($status, RoundService::STATUSES, true)) {
             $this->error('Statut invalide. Valeurs acceptées : in_progress, paused, completed.', 422);
         }
-
-        if ($status === 'paused' && $round['status'] !== 'in_progress') {
-            $this->error('Seule une manche en cours peut être mise en pause.', 422);
-        }
-        if ($status === 'in_progress' && $round['status'] !== 'paused') {
-            $this->error('Seule une manche en pause peut être reprise.', 422);
-        }
-
-        if ($status === 'paused') {
-            $this->roundPauseModel->startPause($roundId);
-        } elseif ($status === 'in_progress') {
-            $this->roundPauseModel->endPause($roundId);
-        } elseif ($status === 'completed') {
-            $this->roundPauseModel->endAllOpenPauses($roundId);
-        }
-
-        $this->roundModel->updateStatus($roundId, $status);
-        if ($status === 'completed') {
-            $this->gameModel->recalculateTotals($gameId);
+        try {
+            $this->rounds->changeStatus($round, $status);
+        } catch (\DomainException $e) {
+            $this->error($e->getMessage(), 422);
         }
 
         ActivityLog::logCompetition(
@@ -859,17 +843,12 @@ class RefereeApiController extends ApiController
             $this->error('Manche introuvable.', 404);
         }
 
-        $body   = $this->getJsonBody();
-        $scores = $body['scores'] ?? [];
-
-        $this->roundScoreModel->saveScores($roundId, $scores, (string) $game['win_condition'], $gameId);
-
-        if ($round['status'] !== 'completed') {
-            $this->roundPauseModel->endAllOpenPauses($roundId);
-            $this->roundModel->updateStatus($roundId, 'completed');
+        $body = $this->getJsonBody();
+        try {
+            $this->rounds->saveScores($game, $round, (array) ($body['scores'] ?? []));
+        } catch (\DomainException $e) {
+            $this->error($e->getMessage(), 422);
         }
-
-        $this->gameModel->recalculateTotals($gameId);
 
         ActivityLog::logCompetition(
             (int) $payload['competition_id'],
@@ -919,10 +898,7 @@ class RefereeApiController extends ApiController
         }
 
         $roundNumber = (int) ($round['round_number'] ?? 0);
-        $this->roundPauseModel->endAllOpenPauses($roundId);
-        $this->roundModel->deleteWithScores($roundId);
-        $this->roundModel->renumberRounds($gameId);
-        $this->gameModel->recalculateTotals($gameId);
+        $this->rounds->delete($round);
 
         ActivityLog::logCompetition(
             (int) $payload['competition_id'],
@@ -954,15 +930,11 @@ class RefereeApiController extends ApiController
             $this->error('Partie introuvable.', 404);
         }
 
-        if ($game['status'] === 'completed') {
-            $this->error('Cette partie est déjà terminée.', 422);
+        try {
+            $this->rounds->completeGame($game);
+        } catch (\DomainException $e) {
+            $this->error($e->getMessage(), 422);
         }
-
-        $this->gameModel->updateRow($gameId, [
-            'status'   => 'completed',
-            'ended_at' => date('Y-m-d H:i:s'),
-        ]);
-        $this->gameModel->recalculateTotals($gameId);
 
         ActivityLog::logCompetition(
             (int) $payload['competition_id'],

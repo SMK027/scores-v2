@@ -13,6 +13,7 @@ use App\Models\RoundScore;
 use App\Models\RoundPause;
 use App\Models\Comment;
 use App\Models\ActivityLog;
+use App\Services\RoundService;
 use App\Models\User;
 use App\Support\SpaceAccess;
 
@@ -378,13 +379,14 @@ class GameApiController extends ApiController
         if ($this->isCompetitionProtected($game)) {
             $this->error('Partie de compétition protégée.', 403);
         }
-        if (!in_array($game['status'], ['in_progress', 'paused'])) {
-            $this->error('Impossible d\'ajouter une manche à cette partie.');
-        }
 
         $data = $this->getJsonBody();
+        try {
+            $roundId = (new RoundService())->create($game, trim((string) ($data['notes'] ?? '')) ?: null);
+        } catch (\DomainException $e) {
+            $this->error($e->getMessage());
+        }
         $roundModel = new Round();
-        $roundId = $roundModel->createForGame((int) $gid, trim($data['notes'] ?? '') ?: null);
 
         ActivityLog::logSpace((int) $id, 'round.create', $this->userId, 'game', (int) $gid);
 
@@ -416,34 +418,16 @@ class GameApiController extends ApiController
             $this->error('Manche introuvable.', 404);
         }
 
-        $isCompleted = $round['status'] === 'completed';
-        $spaceRole = $ctx['member']['role'];
-
-        if ($isCompleted && !in_array($spaceRole, ['admin', 'manager'])) {
+        if ($round['status'] === 'completed' && !in_array($ctx['member']['role'], ['admin', 'manager'], true)) {
             $this->error('Cette manche est déjà terminée.');
         }
 
         $data = $this->getJsonBody();
-        $scores = $data['scores'] ?? [];
-
-        if (!empty($scores) || $game['win_condition'] === 'win_loss') {
-            $roundScoreModel = new RoundScore();
-            $roundPauseModel = new RoundPause();
-
-            $roundScoreModel->saveScores((int) $rid, $scores, $game['win_condition'], (int) $gid);
-
-            if (!$isCompleted) {
-                $roundPauseModel->endAllOpenPauses((int) $rid);
-                $roundModel->updateStatus((int) $rid, 'completed');
-
-                // Mode offline : durée réelle mesurée côté client
-                $durationSeconds = isset($data['duration_seconds']) ? (int) $data['duration_seconds'] : 0;
-                if ($durationSeconds > 0) {
-                    $roundModel->backfillStartedAt((int) $rid, $durationSeconds);
-                }
-            }
-
-            $this->gameModel->recalculateTotals((int) $gid);
+        try {
+            // Mode hors ligne : durée réelle mesurée côté client
+            $isCompleted = (new RoundService())->saveScores($game, $round, (array) ($data['scores'] ?? []), (int) ($data['duration_seconds'] ?? 0));
+        } catch (\DomainException $e) {
+            $this->error($e->getMessage());
         }
 
         $msg = $isCompleted ? 'Scores corrigés.' : 'Scores enregistrés, manche terminée.';
@@ -479,27 +463,11 @@ class GameApiController extends ApiController
         }
 
         $data = $this->getJsonBody();
-        $status = $data['status'] ?? '';
-        $allowed = ['in_progress', 'paused', 'completed'];
-
-        if (!in_array($status, $allowed, true)) {
-            $this->error('Statut invalide.');
-        }
-
-        $roundPauseModel = new RoundPause();
-
-        if ($status === 'paused' && $round['status'] === 'in_progress') {
-            $roundPauseModel->startPause((int) $rid);
-        } elseif ($status === 'in_progress' && $round['status'] === 'paused') {
-            $roundPauseModel->endPause((int) $rid);
-        } elseif ($status === 'completed') {
-            $roundPauseModel->endAllOpenPauses((int) $rid);
-        }
-
-        $roundModel->updateStatus((int) $rid, $status);
-
-        if ($status === 'completed') {
-            $this->gameModel->recalculateTotals((int) $gid);
+        $status = (string) ($data['status'] ?? '');
+        try {
+            (new RoundService())->changeStatus($round, $status);
+        } catch (\DomainException $e) {
+            $this->error($e->getMessage());
         }
 
         ActivityLog::logSpace((int) $id, 'round.status_change', $this->userId, 'round', (int) $rid, ['status' => $status, 'game_id' => (int) $gid]);
@@ -531,9 +499,7 @@ class GameApiController extends ApiController
             $this->error('Manche introuvable.', 404);
         }
 
-        $roundModel->deleteWithScores((int) $rid);
-        $roundModel->renumberRounds((int) $gid);
-        $this->gameModel->recalculateTotals((int) $gid);
+        (new RoundService())->delete($round);
 
         ActivityLog::logSpace((int) $id, 'round.delete', $this->userId, 'round', (int) $rid, ['game_id' => (int) $gid]);
 

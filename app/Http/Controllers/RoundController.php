@@ -6,28 +6,24 @@ namespace App\Http\Controllers;
 
 use App\Support\SpaceAccess;
 use App\Models\Round;
-use App\Models\RoundScore;
-use App\Models\RoundPause;
 use App\Models\Game;
-use App\Models\GameType;
 use App\Models\Space;
 use App\Models\ActivityLog;
+use App\Services\RoundService;
 
 class RoundController extends Controller
 {
     private Round $round;
-    private RoundScore $roundScore;
-    private RoundPause $roundPause;
     private Game $game;
     private Space $spaceModel;
+    private RoundService $rounds;
 
     public function __construct()
     {
         $this->round      = new Round();
-        $this->roundScore = new RoundScore();
-        $this->roundPause = new RoundPause();
         $this->game       = new Game();
         $this->spaceModel = new Space();
+        $this->rounds     = new RoundService();
     }
 
     /**
@@ -64,45 +60,56 @@ class RoundController extends Controller
     }
 
     /**
+     * Partie de l'espace et manche de la partie, sinon redirection.
+     *
+     * @return array{0: array, 1: ?array}
+     */
+    private function loadGameAndRound(string $id, string $gid, ?string $rid = null, bool $withDetails = false, string $protectedVerb = 'modifiées'): array
+    {
+        $game = $withDetails ? $this->game->findWithDetails((int) $gid) : $this->game->findRow((int) $gid);
+        if (!$game || (int) $game['space_id'] !== (int) $id) {
+            $this->fail('danger', 'Partie introuvable.', "/spaces/{$id}/games");
+        }
+
+        if ($this->isCompetitionProtected($game)) {
+            $this->fail('danger', "Les parties de compétition ne peuvent être {$protectedVerb} que par l'équipe de modération globale.", "/spaces/{$id}/games/{$gid}");
+        }
+
+        $round = null;
+        if ($rid !== null) {
+            $round = $this->round->findRow((int) $rid);
+            if (!$round || (int) $round['game_id'] !== (int) $gid) {
+                $this->fail('danger', 'Manche introuvable.', "/spaces/{$id}/games/{$gid}");
+            }
+        }
+
+        return [$game, $round];
+    }
+
+    /**
+     * Message d'erreur (JSON pour les appels AJAX, sinon flash + redirection).
+     */
+    private function fail(string $type, string $message, string $redirectUrl): never
+    {
+        if ($this->isAjax()) {
+            $this->jsonResponse(['success' => false, 'message' => $message]);
+        }
+        $this->setFlash($type, $message);
+        $this->redirect($redirectUrl);
+    }
+
+    /**
      * Créer une nouvelle manche.
      */
     public function create(string $id, string $gid)
     {
         $this->checkAccess($id);
+        [$game] = $this->loadGameAndRound($id, $gid);
 
-        $game = $this->game->findRow((int) $gid);
-        if (!$game || $game['space_id'] != $id) {
-            $this->setFlash('danger', 'Partie introuvable.');
-            $this->redirect("/spaces/{$id}/games");
-            return;
-        }
-
-        if ($this->isCompetitionProtected($game)) {
-            $this->setFlash('danger', 'Les parties de compétition ne peuvent être modifiées que par l\'équipe de modération globale.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-        if (!in_array($game['status'], ['in_progress', 'paused'])) {
-            $this->setFlash('warning', 'Impossible d\'ajouter une manche à cette partie.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-        if ($this->round->hasActiveRound((int) $gid)) {
-            $this->setFlash('warning', 'Terminez la manche en cours avant d\'en créer une nouvelle.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-
-        $data = $this->getPostData(['notes']);
         try {
-            $this->round->createForGame((int) $gid, $data['notes'] ?: null);
+            $this->rounds->create($game, $this->getPostData(['notes'])['notes'] ?: null);
         } catch (\DomainException $e) {
-            $this->setFlash('warning', $e->getMessage());
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
+            $this->fail('warning', $e->getMessage(), "/spaces/{$id}/games/{$gid}");
         }
 
         ActivityLog::logSpace((int) $id, 'round.create', $this->getCurrentUserId(), 'game', (int) $gid);
@@ -118,58 +125,20 @@ class RoundController extends Controller
     public function createWithAvgDuration(string $id, string $gid)
     {
         $this->checkAccess($id, ['admin', 'manager']);
+        [$game] = $this->loadGameAndRound($id, $gid);
 
-        $game = $this->game->findRow((int) $gid);
-        if (!$game || $game['space_id'] != $id) {
-            $this->setFlash('danger', 'Partie introuvable.');
-            $this->redirect("/spaces/{$id}/games");
-            return;
-        }
-
-        if ($this->isCompetitionProtected($game)) {
-            $this->setFlash('danger', 'Les parties de compétition ne peuvent être modifiées que par l\'équipe de modération globale.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-        if (!in_array($game['status'], ['in_progress', 'paused'])) {
-            $this->setFlash('warning', 'Impossible d\'ajouter une manche à cette partie.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-        if ($this->round->hasActiveRound((int) $gid)) {
-            $this->setFlash('warning', 'Terminez la manche en cours avant d\'en créer une nouvelle.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-
-        $gameType = new GameType();
-        $avg = $gameType->getAverageRoundDuration((int) $game['game_type_id']);
-        if ($avg === null || $avg <= 0) {
-            $this->setFlash('warning', 'Aucune durée moyenne disponible pour ce type de jeu.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-        $data = $this->getPostData(['notes']);
         try {
-            $newId = $this->round->createForGameWithDuration((int) $gid, $avg, $data['notes'] ?: null);
+            $created = $this->rounds->createWithAverageDuration($game, $this->getPostData(['notes'])['notes'] ?: null);
         } catch (\DomainException $e) {
-            $this->setFlash('warning', $e->getMessage());
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
+            $this->fail('warning', $e->getMessage(), "/spaces/{$id}/games/{$gid}");
         }
 
-        $this->game->recalculateTotals((int) $gid);
-
-        ActivityLog::logSpace((int) $id, 'round.create_avg_duration', $this->getCurrentUserId(), 'round', $newId, [
+        ActivityLog::logSpace((int) $id, 'round.create_avg_duration', $this->getCurrentUserId(), 'round', $created['id'], [
             'game_id'          => (int) $gid,
-            'duration_seconds' => $avg,
+            'duration_seconds' => $created['duration'],
         ]);
 
-        $this->setFlash('success', sprintf('Manche créée avec la durée moyenne (%s).', format_duration($avg)));
+        $this->setFlash('success', sprintf('Manche créée avec la durée moyenne (%s).', format_duration($created['duration'])));
         $this->redirect("/spaces/{$id}/games/{$gid}");
     }
 
@@ -179,77 +148,25 @@ class RoundController extends Controller
     public function updateScores(string $id, string $gid, string $rid)
     {
         $ctx = $this->checkAccess($id);
-
-        $game = $this->game->findWithDetails((int) $gid);
-        if (!$game || $game['space_id'] != $id) {
-            if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'message' => 'Partie introuvable.']);
-            }
-            $this->setFlash('danger', 'Partie introuvable.');
-            $this->redirect("/spaces/{$id}/games");
-            return;
-        }
-
-        if ($this->isCompetitionProtected($game)) {
-            if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'message' => 'Les parties de compétition ne peuvent être modifiées que par l\'équipe de modération globale.']);
-            }
-            $this->setFlash('danger', 'Les parties de compétition ne peuvent être modifiées que par l\'équipe de modération globale.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-        $round = $this->round->findRow((int) $rid);
-        if (!$round || $round['game_id'] != $gid) {
-            if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'message' => 'Manche introuvable.']);
-            }
-            $this->setFlash('danger', 'Manche introuvable.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-        $isCompleted = $round['status'] === 'completed';
-        $spaceRole = $ctx['member']['role'];
+        [$game, $round] = $this->loadGameAndRound($id, $gid, $rid, withDetails: true);
 
         // Seuls admin/manager peuvent modifier une manche terminée
-        if ($isCompleted && !in_array($spaceRole, ['admin', 'manager'])) {
-            if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'message' => 'Cette manche est déjà terminée.']);
-            }
-            $this->setFlash('warning', 'Cette manche est déjà terminée.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
+        if ($round['status'] === 'completed' && !in_array($ctx['member']['role'], ['admin', 'manager'], true)) {
+            $this->fail('warning', 'Cette manche est déjà terminée.', "/spaces/{$id}/games/{$gid}");
         }
 
-
-        $scores = $this->request()->post()['scores'] ?? [];
-        if (!empty($scores) || $game['win_condition'] === 'win_loss') {
-            try {
-                $this->roundScore->saveScores((int) $rid, $scores, $game['win_condition'], (int) $gid);
-
-                // Marquer la manche comme terminée si elle ne l'est pas déjà
-                if (!$isCompleted) {
-                    $this->roundPause->endAllOpenPauses((int) $rid);
-                    $this->round->updateStatus((int) $rid, 'completed');
-                }
-
-                $this->game->recalculateTotals((int) $gid);
-            } catch (\Exception $e) {
-                report($e);
-                if ($this->isAjax()) {
-                    $detail = ($e instanceof \DomainException || config('app.debug')) ? ' : ' . $e->getMessage() : '.';
-                    $this->jsonResponse(['success' => false, 'message' => 'Erreur lors de l\'enregistrement' . $detail]);
-                }
-                $this->setFlash('danger', 'Erreur lors de l\'enregistrement des scores.');
-                $this->redirect("/spaces/{$id}/games/{$gid}");
-                return;
-            }
+        try {
+            $wasCompleted = $this->rounds->saveScores($game, $round, (array) ($this->request()->post()['scores'] ?? []));
+        } catch (\Exception $e) {
+            report($e);
+            $message = $e instanceof \DomainException
+                ? 'Erreur lors de l\'enregistrement : ' . $e->getMessage()
+                : 'Erreur lors de l\'enregistrement des scores.';
+            $this->fail('danger', $message, "/spaces/{$id}/games/{$gid}");
         }
 
-        $msg = $isCompleted ? 'Scores corrigés.' : 'Scores enregistrés, manche terminée.';
-
-        ActivityLog::logSpace((int) $id, $isCompleted ? 'round.scores_corrected' : 'round.scores_saved', $this->getCurrentUserId(), 'round', (int) $rid, ['game_id' => (int) $gid]);
+        $msg = $wasCompleted ? 'Scores corrigés.' : 'Scores enregistrés, manche terminée.';
+        ActivityLog::logSpace((int) $id, $wasCompleted ? 'round.scores_corrected' : 'round.scores_saved', $this->getCurrentUserId(), 'round', (int) $rid, ['game_id' => (int) $gid]);
 
         if ($this->isAjax()) {
             $this->jsonResponse(['success' => true, 'message' => $msg]);
@@ -265,65 +182,18 @@ class RoundController extends Controller
     public function updateStatus(string $id, string $gid, string $rid)
     {
         $this->checkAccess($id);
+        [, $round] = $this->loadGameAndRound($id, $gid, $rid);
 
-        $game = $this->game->findRow((int) $gid);
-        if (!$game || $game['space_id'] != $id) {
-            $this->setFlash('danger', 'Partie introuvable.');
-            $this->redirect("/spaces/{$id}/games");
-            return;
-        }
-
-        if ($this->isCompetitionProtected($game)) {
-            $this->setFlash('danger', 'Les parties de compétition ne peuvent être modifiées que par l\'équipe de modération globale.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-        $round = $this->round->findRow((int) $rid);
-        if (!$round || $round['game_id'] != $gid) {
-            $this->setFlash('danger', 'Manche introuvable.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-
-        $data = $this->getPostData(['status']);
-        $status = $data['status'];
-        $allowed = ['in_progress', 'paused', 'completed'];
-
-        if (!in_array($status, $allowed)) {
-            $this->setFlash('danger', 'Statut invalide.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-        // Gestion des pauses
-        if ($status === 'paused' && $round['status'] === 'in_progress') {
-            // Mettre en pause : créer un enregistrement de pause
-            $this->roundPause->startPause((int) $rid);
-        } elseif ($status === 'in_progress' && $round['status'] === 'paused') {
-            // Reprendre : fermer la pause en cours
-            $this->roundPause->endPause((int) $rid);
-        } elseif ($status === 'completed') {
-            // Terminer : fermer toutes les pauses ouvertes
-            $this->roundPause->endAllOpenPauses((int) $rid);
-        }
-
-        $this->round->updateStatus((int) $rid, $status);
-
-        if ($status === 'completed') {
-            $this->game->recalculateTotals((int) $gid);
+        $status = $this->getPostData(['status'])['status'];
+        try {
+            $this->rounds->changeStatus($round, $status);
+        } catch (\DomainException $e) {
+            $this->fail('warning', $e->getMessage(), "/spaces/{$id}/games/{$gid}");
         }
 
         ActivityLog::logSpace((int) $id, 'round.status_change', $this->getCurrentUserId(), 'round', (int) $rid, ['status' => $status, 'game_id' => (int) $gid]);
 
-        $labels = [
-            'in_progress' => 'reprise',
-            'paused'      => 'mise en pause',
-            'completed'   => 'terminée',
-        ];
-        $label = $labels[$status] ?? $status;
-        $this->setFlash('success', "Manche {$label}.");
+        $this->setFlash('success', 'Manche ' . RoundService::STATUS_LABELS[$status] . '.');
         $this->redirect("/spaces/{$id}/games/{$gid}");
     }
 
@@ -333,31 +203,9 @@ class RoundController extends Controller
     public function delete(string $id, string $gid, string $rid)
     {
         $this->checkAccess($id, ['admin', 'manager']);
+        [, $round] = $this->loadGameAndRound($id, $gid, $rid, protectedVerb: 'supprimées');
 
-        $game = $this->game->findRow((int) $gid);
-        if (!$game || $game['space_id'] != $id) {
-            $this->setFlash('danger', 'Partie introuvable.');
-            $this->redirect("/spaces/{$id}/games");
-            return;
-        }
-
-        if ($this->isCompetitionProtected($game)) {
-            $this->setFlash('danger', 'Les parties de compétition ne peuvent être supprimées que par l\'équipe de modération globale.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-        $round = $this->round->findRow((int) $rid);
-        if (!$round || $round['game_id'] != $gid) {
-            $this->setFlash('danger', 'Manche introuvable.');
-            $this->redirect("/spaces/{$id}/games/{$gid}");
-            return;
-        }
-
-
-        $this->round->deleteWithScores((int) $rid);
-        $this->round->renumberRounds((int) $gid);
-        $this->game->recalculateTotals((int) $gid);
+        $this->rounds->delete($round);
 
         ActivityLog::logSpace((int) $id, 'round.delete', $this->getCurrentUserId(), 'round', (int) $rid, ['game_id' => (int) $gid]);
 

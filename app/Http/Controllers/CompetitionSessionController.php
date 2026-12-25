@@ -16,6 +16,7 @@ use App\Models\RoundScore;
 use App\Models\RoundPause;
 use App\Models\MemberCard;
 use App\Models\ActivityLog;
+use App\Services\RoundService;
 
 /**
  * Contrôleur pour l'interface arbitre des sessions de compétition.
@@ -35,7 +36,7 @@ class CompetitionSessionController extends Controller
     private Player $player;
     private Round $round;
     private RoundScore $roundScore;
-    private RoundPause $roundPause;
+    private RoundService $rounds;
 
     public function __construct()
     {
@@ -47,7 +48,7 @@ class CompetitionSessionController extends Controller
         $this->player       = new Player();
         $this->round        = new Round();
         $this->roundScore   = new RoundScore();
-        $this->roundPause   = new RoundPause();
+        $this->rounds       = new RoundService();
     }
 
     /**
@@ -654,32 +655,43 @@ class CompetitionSessionController extends Controller
     }
 
     /**
+     * Partie de la session courante (et manche de la partie), sinon redirection.
+     *
+     * @return array{0: array, 1: ?array}
+     */
+    private function loadSessionGameAndRound(array $data, string $gid, ?string $rid = null, bool $withDetails = false): array
+    {
+        $game = $withDetails ? $this->game->findWithDetails((int) $gid) : $this->game->findRow((int) $gid);
+        if (!$game || (int) $game['session_id'] !== (int) $data['session_id']) {
+            $this->setFlash('danger', 'Partie introuvable.');
+            $this->redirect('/competition/dashboard');
+        }
+
+        $round = null;
+        if ($rid !== null) {
+            $round = $this->round->findRow((int) $rid);
+            if (!$round || (int) $round['game_id'] !== (int) $gid) {
+                $this->setFlash('danger', 'Manche introuvable.');
+                $this->redirect("/competition/games/{$gid}");
+            }
+        }
+
+        return [$game, $round];
+    }
+
+    /**
      * Ajouter une manche.
      */
     public function createRound(string $gid)
     {
         $data = $this->requireSession();
-
-
-        $game = $this->game->findRow((int) $gid);
-        if (!$game || (int) $game['session_id'] !== $data['session_id']) {
-            $this->setFlash('danger', 'Partie introuvable.');
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-
-        if ($this->round->hasActiveRound((int) $gid)) {
-            $this->setFlash('warning', 'Terminez la manche en cours avant d\'en créer une nouvelle.');
-            $this->redirect("/competition/games/{$gid}");
-            return;
-        }
+        [$game] = $this->loadSessionGameAndRound($data, $gid);
 
         try {
-            $this->round->createForGame((int) $gid);
+            $this->rounds->create($game);
         } catch (\DomainException $e) {
             $this->setFlash('warning', $e->getMessage());
             $this->redirect("/competition/games/{$gid}");
-            return;
         }
 
         ActivityLog::logCompetition($data['competition_id'], 'session.round_create', null, 'game', (int) $gid, $data['session_id']);
@@ -694,32 +706,13 @@ class CompetitionSessionController extends Controller
     public function updateScores(string $gid, string $rid)
     {
         $data = $this->requireSession();
+        [$game, $round] = $this->loadSessionGameAndRound($data, $gid, $rid, withDetails: true);
 
-
-        $game = $this->game->findWithDetails((int) $gid);
-        if (!$game || (int) $game['session_id'] !== $data['session_id']) {
-            $this->setFlash('danger', 'Partie introuvable.');
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-
-        $round = $this->round->findRow((int) $rid);
-        if (!$round || (int) $round['game_id'] !== (int) $gid) {
-            $this->setFlash('danger', 'Manche introuvable.');
+        try {
+            $this->rounds->saveScores($game, $round, (array) ($this->request()->post()['scores'] ?? []));
+        } catch (\DomainException $e) {
+            $this->setFlash('danger', $e->getMessage());
             $this->redirect("/competition/games/{$gid}");
-            return;
-        }
-
-        $scores = $this->request()->post()['scores'] ?? [];
-        if (!empty($scores) || $game['win_condition'] === 'win_loss') {
-            $this->roundScore->saveScores((int) $rid, $scores, $game['win_condition'], (int) $gid);
-
-            if ($round['status'] !== 'completed') {
-                $this->roundPause->endAllOpenPauses((int) $rid);
-                $this->round->updateStatus((int) $rid, 'completed');
-            }
-
-            $this->game->recalculateTotals((int) $gid);
         }
 
         ActivityLog::logCompetition($data['competition_id'], 'session.scores_saved', null, 'round', (int) $rid, $data['session_id'], ['game_id' => (int) $gid]);
@@ -734,54 +727,14 @@ class CompetitionSessionController extends Controller
     public function updateRoundStatus(string $gid, string $rid)
     {
         $data = $this->requireSession();
-
-
-        $game = $this->game->findRow((int) $gid);
-        if (!$game || (int) $game['session_id'] !== (int) $data['session_id']) {
-            $this->setFlash('danger', 'Partie introuvable.');
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-
-        $round = $this->round->findRow((int) $rid);
-        if (!$round || (int) $round['game_id'] !== (int) $gid) {
-            $this->setFlash('danger', 'Manche introuvable.');
-            $this->redirect("/competition/games/{$gid}");
-            return;
-        }
+        [, $round] = $this->loadSessionGameAndRound($data, $gid, $rid);
 
         $status = trim((string) ($this->request()->post()['status'] ?? ''));
-        $allowed = ['in_progress', 'paused', 'completed'];
-        if (!in_array($status, $allowed, true)) {
-            $this->setFlash('danger', 'Statut invalide.');
+        try {
+            $this->rounds->changeStatus($round, $status);
+        } catch (\DomainException $e) {
+            $this->setFlash('warning', $e->getMessage());
             $this->redirect("/competition/games/{$gid}");
-            return;
-        }
-
-        if ($status === 'paused' && $round['status'] !== 'in_progress') {
-            $this->setFlash('warning', 'Seule une manche en cours peut être mise en pause.');
-            $this->redirect("/competition/games/{$gid}");
-            return;
-        }
-
-        if ($status === 'in_progress' && $round['status'] !== 'paused') {
-            $this->setFlash('warning', 'Seule une manche en pause peut être reprise.');
-            $this->redirect("/competition/games/{$gid}");
-            return;
-        }
-
-        if ($status === 'paused') {
-            $this->roundPause->startPause((int) $rid);
-        } elseif ($status === 'in_progress') {
-            $this->roundPause->endPause((int) $rid);
-        } elseif ($status === 'completed') {
-            $this->roundPause->endAllOpenPauses((int) $rid);
-        }
-
-        $this->round->updateStatus((int) $rid, $status);
-
-        if ($status === 'completed') {
-            $this->game->recalculateTotals((int) $gid);
         }
 
         ActivityLog::logCompetition(
@@ -794,12 +747,7 @@ class CompetitionSessionController extends Controller
             ['game_id' => (int) $gid, 'status' => $status]
         );
 
-        $labels = [
-            'in_progress' => 'reprise',
-            'paused' => 'mise en pause',
-            'completed' => 'terminée',
-        ];
-        $this->setFlash('success', 'Manche ' . ($labels[$status] ?? $status) . '.');
+        $this->setFlash('success', 'Manche ' . RoundService::STATUS_LABELS[$status] . '.');
         $this->redirect("/competition/games/{$gid}");
     }
 
@@ -809,34 +757,15 @@ class CompetitionSessionController extends Controller
     public function deleteRound(string $gid, string $rid)
     {
         $data = $this->requireSession();
-
-
-        $game = $this->game->findRow((int) $gid);
-        if (!$game || (int) $game['session_id'] !== (int) $data['session_id']) {
-            $this->setFlash('danger', 'Partie introuvable.');
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-
-        $round = $this->round->findRow((int) $rid);
-        if (!$round || (int) $round['game_id'] !== (int) $gid) {
-            $this->setFlash('danger', 'Manche introuvable.');
-            $this->redirect("/competition/games/{$gid}");
-            return;
-        }
+        [, $round] = $this->loadSessionGameAndRound($data, $gid, $rid);
 
         $reason = trim((string) ($this->request()->post()['reason'] ?? ''));
         if ($reason === '') {
             $this->setFlash('danger', 'Un motif est obligatoire pour supprimer une manche.');
             $this->redirect("/competition/games/{$gid}");
-            return;
         }
 
-        $roundNumber = (int) ($round['round_number'] ?? 0);
-        $this->roundPause->endAllOpenPauses((int) $rid);
-        $this->round->deleteWithScores((int) $rid);
-        $this->round->renumberRounds((int) $gid);
-        $this->game->recalculateTotals((int) $gid);
+        $this->rounds->delete($round);
 
         ActivityLog::logCompetition(
             (int) $data['competition_id'],
@@ -845,7 +774,7 @@ class CompetitionSessionController extends Controller
             'round',
             (int) $rid,
             (int) $data['session_id'],
-            ['game_id' => (int) $gid, 'round_number' => $roundNumber, 'reason' => $reason]
+            ['game_id' => (int) $gid, 'round_number' => (int) ($round['round_number'] ?? 0), 'reason' => $reason]
         );
 
         $this->setFlash('success', 'Manche supprimée.');
@@ -858,20 +787,14 @@ class CompetitionSessionController extends Controller
     public function completeGame(string $gid)
     {
         $data = $this->requireSession();
+        [$game] = $this->loadSessionGameAndRound($data, $gid);
 
-
-        $game = $this->game->findRow((int) $gid);
-        if (!$game || (int) $game['session_id'] !== $data['session_id']) {
-            $this->setFlash('danger', 'Partie introuvable.');
+        try {
+            $this->rounds->completeGame($game);
+        } catch (\DomainException $e) {
+            $this->setFlash('warning', $e->getMessage());
             $this->redirect('/competition/dashboard');
-            return;
         }
-
-        $this->game->updateRow((int) $gid, [
-            'status'   => 'completed',
-            'ended_at' => date('Y-m-d H:i:s'),
-        ]);
-        $this->game->recalculateTotals((int) $gid);
 
         ActivityLog::logCompetition($data['competition_id'], 'session.game_complete', null, 'game', (int) $gid, $data['session_id']);
 
