@@ -27,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         \App\Auth\Abilities::register();
         View::composer('layouts.main', LayoutComposer::class);
+        \App\Services\StatsCache::register();
     }
 
     /**

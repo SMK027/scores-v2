@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\UserGameHistory;
+use App\Services\StatsCache;
 use App\Services\WinRateCalculator;
 use App\Services\Mailer;
 use App\Models\User;
@@ -466,7 +467,7 @@ class ProfileController extends Controller
      */
     private function computeGlobalWinRate(int $userId): ?array
     {
-        return (new WinRateCalculator())->forUser($userId);
+        return StatsCache::remember('win-rate:' . $userId, fn () => (new WinRateCalculator())->forUser($userId));
     }
 
     /**

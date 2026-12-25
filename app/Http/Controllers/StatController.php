@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Space;
 use App\Services\SpaceStatistics;
+use App\Services\StatsCache;
 use App\Support\SpaceAccess;
 
 /**
@@ -35,6 +36,6 @@ class StatController extends Controller
             'currentSpace' => $space,
             'spaceRole'    => $member['role'],
             'activeMenu'   => 'stats',
-        ] + $statistics->dashboard((int) $id));
+        ] + StatsCache::remember('space-dashboard:' . (int) $id, fn () => $statistics->dashboard((int) $id)));
     }
 }

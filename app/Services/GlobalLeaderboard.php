@@ -74,6 +74,21 @@ class GlobalLeaderboard
     }
 
     /**
+     * Classement de la période résolue par resolvePeriod(), mis en cache (voir StatsCache).
+     * Les périodes glissantes sont mises en cache sous leur nom : leur borne « maintenant »
+     * peut avoir jusqu'à StatsCache::TTL de retard.
+     *
+     * @param array{period: string, date_from: ?string, date_to: ?string, custom_from: string, custom_to: string} $range
+     * @return list<array{user_id: int, username: string, avatar: ?string, rounds_played: int, rounds_won: int, win_rate: float, rank: int}>
+     */
+    public function cachedRows(array $range): array
+    {
+        $key = 'leaderboard:' . $range['period'] . ':' . $range['custom_from'] . ':' . $range['custom_to'];
+
+        return StatsCache::remember($key, fn () => $this->rows($range['date_from'], $range['date_to']));
+    }
+
+    /**
      * Lignes du classement triées (taux, manches gagnées, manches jouées, nom), avec leur rang.
      *
      * @return list<array{user_id: int, username: string, avatar: ?string, rounds_played: int, rounds_won: int, win_rate: float, rank: int}>

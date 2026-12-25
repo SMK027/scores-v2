@@ -20,7 +20,7 @@ class LeaderboardController extends Controller
 
         return $this->render('leaderboard/index', [
             'title'       => 'Leaderboard global',
-            'leaderboard' => $leaderboard->rows($range['date_from'], $range['date_to']),
+            'leaderboard' => $leaderboard->cachedRows($range),
             'criteria'    => $leaderboard->criteria(),
             'period'      => $range['period'],
             'customFrom'  => $range['custom_from'],

@@ -20,7 +20,7 @@ class LeaderboardApiController extends ApiController
 
         $query = $this->request()->query();
         $range = $leaderboard->resolvePeriod((string) ($query['period'] ?? 'all'), (string) ($query['from'] ?? ''), (string) ($query['to'] ?? ''));
-        $rows = $leaderboard->rows($range['date_from'], $range['date_to']);
+        $rows = $leaderboard->cachedRows($range);
 
         $this->json([
             'success'     => true,
