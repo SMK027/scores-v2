@@ -36,7 +36,7 @@
     <div class="d-flex gap-1 flex-wrap">
         <a href="/spaces/{!! $currentSpace['id'] !!}/competitions" class="btn btn-outline btn-sm">← Retour</a>
         @if (!empty($assignedArbitrationSession))
-            <form method="POST" action="/competition/sessions/{!! (int) $assignedArbitrationSession['id'] !!}/open" style="display:inline;">
+            <form class="d-inline" method="POST" action="/competition/sessions/{!! (int) $assignedArbitrationSession['id'] !!}/open">
                 {!! csrf_field() !!}
                 <button class="btn btn-sm btn-primary">Ouvrir la session d'arbitrage</button>
             </form>
@@ -48,32 +48,32 @@
                 </a>
             @endif
             @if ($competition['status'] === 'planned')
-                <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/activate" style="display:inline;">
+                <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/activate">
                     {!! csrf_field() !!}
                     <button class="btn btn-sm btn-success" data-confirm="Activer la compétition ?">▶ Activer</button>
                 </form>
             @endif
             @if ($competition['status'] === 'active')
-                <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/pause" style="display:inline;">
+                <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/pause">
                     {!! csrf_field() !!}
                     <button class="btn btn-sm btn-info" data-confirm="Mettre en pause ? Les arbitres ne pourront plus saisir.">⏸ Pause</button>
                 </form>
-                <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/close" style="display:inline;">
+                <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/close">
                     {!! csrf_field() !!}
                     <button class="btn btn-sm btn-warning" data-confirm="Clôturer ? Toutes les sessions seront désactivées.">⏹ Clôturer</button>
                 </form>
             @endif
             @if ($competition['status'] === 'paused')
-                <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/resume" style="display:inline;">
+                <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/resume">
                     {!! csrf_field() !!}
                     <button class="btn btn-sm btn-success" data-confirm="Reprendre la compétition ?">▶ Reprendre</button>
                 </form>
-                <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/close" style="display:inline;">
+                <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/close">
                     {!! csrf_field() !!}
                     <button class="btn btn-sm btn-warning" data-confirm="Clôturer ? Toutes les sessions seront désactivées.">⏹ Clôturer</button>
                 </form>
             @endif
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/delete" style="display:inline;">
+            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/delete">
                 {!! csrf_field() !!}
                 <button class="btn btn-sm btn-danger" data-confirm="Supprimer cette compétition ?"><i class="bi bi-trash"></i></button>
             </form>
@@ -102,7 +102,7 @@
     <div class="card-header d-flex justify-between align-center">
         <h3>Compétiteurs inscrits ({!! count($registeredPlayers ?? []) !!})</h3>
         @if (!empty($canSelfRegister) && !$isSelfRegistered && $competition['status'] !== 'closed')
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/register" style="display:inline;">
+            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/register">
                 {!! csrf_field() !!}
                 <button class="btn btn-sm btn-success" data-confirm="Confirmer votre inscription à cette compétition ?">Je m'inscris</button>
             </form>
@@ -153,7 +153,7 @@
                                 <td class="text-muted text-small">{!! !empty($rp['registered_at']) ? date('d/m/Y H:i', strtotime($rp['registered_at'])) : '—' !!}</td>
                                 @if ($isStaff)
                                     <td>
-                                        <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/participants/{!! (int) $rp['id'] !!}/remove" style="display:inline;">
+                                        <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/participants/{!! (int) $rp['id'] !!}/remove">
                                             {!! csrf_field() !!}
                                             <button class="btn btn-sm btn-outline" data-confirm="Désinscrire ce joueur de la compétition ?">Retirer</button>
                                         </form>
@@ -191,7 +191,7 @@
 
     function renderOptions(items) {
         if (items.length === 0) {
-            participantOptions.innerHTML = '<div style="padding:0.65rem;color:var(--gray);">Aucun membre correspondant.</div>';
+            participantOptions.innerHTML = '<div class="cell-muted">Aucun membre correspondant.</div>';
             participantOptions.style.display = 'block';
             return;
         }
@@ -328,17 +328,17 @@
                             </td>
                             @if ($isStaff)
                                 <td class="d-flex gap-1 flex-wrap">
-                                    <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/sessions/{!! $s['id'] !!}/reset-password" style="display:inline;">
+                                    <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/sessions/{!! $s['id'] !!}/reset-password">
                                         {!! csrf_field() !!}
                                         <button type="submit" class="btn btn-sm btn-outline" data-confirm="Réinitialiser le mot de passe de cette session ?" title="Réinitialiser MDP">🔑</button>
                                     </form>
                                     @if ($s['is_active'])
-                                        <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/sessions/{!! $s['id'] !!}/deactivate" style="display:inline;">
+                                        <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/sessions/{!! $s['id'] !!}/deactivate">
                                             {!! csrf_field() !!}
                                             <button type="submit" class="btn btn-sm btn-warning" data-confirm="Interrompre cette session ? L'arbitre sera déconnecté." title="Interrompre">⏹</button>
                                         </form>
                                     @else
-                                        <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/sessions/{!! $s['id'] !!}/reactivate" style="display:inline;">
+                                        <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/competitions/{!! $competition['id'] !!}/sessions/{!! $s['id'] !!}/reactivate">
                                             {!! csrf_field() !!}
                                             <button type="submit" class="btn btn-sm btn-success" data-confirm="Réactiver cette session ?" title="Réactiver">▶</button>
                                         </form>
@@ -356,7 +356,7 @@
                     <div class="card-body text-small">
                         <strong>Connexion des arbitres :</strong>
                         Competition ID <code>{!! (int) $competition['id'] !!}</code>, URL <code>/competition/login</code>.
-                        <p class="text-muted mt-1" style="margin-bottom:0;">
+                        <p class="text-muted mt-1 mb-0">
                             Les mots de passe ne sont affichés qu'à leur création et envoyés par email aux arbitres.
                             En cas d'oubli, utilisez 🔑 pour en générer un nouveau.
                         </p>
@@ -433,7 +433,7 @@
 
     function renderMemberOptions(items) {
         if (items.length === 0) {
-            memberOptions.innerHTML = '<div style="padding:0.65rem;color:var(--gray);">Aucun membre correspondant.</div>';
+            memberOptions.innerHTML = '<div class="cell-muted">Aucun membre correspondant.</div>';
             memberOptions.style.display = 'block';
             return;
         }

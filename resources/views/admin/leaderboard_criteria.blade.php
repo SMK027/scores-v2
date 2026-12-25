@@ -50,8 +50,8 @@
 
             <div class="card" style="background:rgba(255,255,255,.03);margin-bottom:1.5rem;border:1px solid var(--border,#2a3a5c);">
                 <div class="card-body">
-                    <h4 style="margin-top:0;">📋 Résumé</h4>
-                    <p id="criteriaPreview" class="text-muted" style="margin-bottom:0;"></p>
+                    <h4 class="mt-0">📋 Résumé</h4>
+                    <p id="criteriaPreview" class="text-muted mb-0"></p>
                 </div>
             </div>
 

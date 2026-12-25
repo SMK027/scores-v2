@@ -5,8 +5,8 @@
     <div>
         <h1>🏆 {{ $session['competition_name'] }} — Session #{!! (int) $session['session_number'] !!}</h1>
         <p class="text-muted text-small">Arbitre : {{ $session['referee_name'] }}</p>
-        <div class="d-flex gap-1 flex-wrap" style="margin-top:0.5rem;">
-            <form method="POST" action="/competition/session/pause" style="display:inline;">
+        <div class="d-flex gap-1 flex-wrap mt-half">
+            <form class="d-inline" method="POST" action="/competition/session/pause">
                 {!! csrf_field() !!}
                 <div class="d-flex gap-1 align-center" style="flex-wrap:wrap;">
                     <input
@@ -22,7 +22,7 @@
                     <button type="submit" class="btn btn-sm btn-info">⏸ Partir en pause</button>
                 </div>
             </form>
-            <form method="POST" action="/competition/session/close" style="display:inline;">
+            <form class="d-inline" method="POST" action="/competition/session/close">
                 {!! csrf_field() !!}
                 <button
                     type="submit"
@@ -100,7 +100,7 @@
 
             <div class="form-group">
                 <label class="form-label" for="game_type_search">Type de jeu *</label>
-                <div class="autocomplete-wrapper" style="position:relative;">
+                <div class="autocomplete-wrapper pos-relative">
                     <input type="text" id="game_type_search" class="form-control" placeholder="Rechercher un type de jeu..." autocomplete="off">
                     <input type="hidden" name="game_type_id" id="game_type_id" required>
                     <div id="game_type_list" class="autocomplete-list" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:300px;overflow-y:auto;background:#fff;border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);pointer-events:auto;transition:opacity 0.2s;"></div>
@@ -116,7 +116,7 @@
                     </p>
                 @endif
                 <div id="selected-players" style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.5rem;"></div>
-                <div class="autocomplete-wrapper" style="position:relative;">
+                <div class="autocomplete-wrapper pos-relative">
                     <input type="text" id="player_search" class="form-control" placeholder="Rechercher un joueur..." autocomplete="off">
                     <div id="player_list" class="autocomplete-list" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:250px;overflow-y:auto;background:#fff;border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);pointer-events:auto;transition:opacity 0.2s;"></div>
                 </div>
@@ -405,7 +405,7 @@ if (
 ) {
     function renderParticipantCardOptions(items) {
         if (items.length === 0) {
-            participantCardOptions.innerHTML = '<div style="padding:0.65rem;color:var(--gray);">Aucun participant correspondant.</div>';
+            participantCardOptions.innerHTML = '<div class="cell-muted">Aucun participant correspondant.</div>';
             participantCardOptions.style.display = 'block';
             return;
         }
@@ -430,7 +430,7 @@ if (
 
     function renderParticipantCardReferenceOptions(items) {
         if (items.length === 0) {
-            participantCardReferenceOptions.innerHTML = '<div style="padding:0.65rem;color:var(--gray);">Aucune carte correspondante.</div>';
+            participantCardReferenceOptions.innerHTML = '<div class="cell-muted">Aucune carte correspondante.</div>';
             participantCardReferenceOptions.style.display = 'block';
             return;
         }
@@ -477,7 +477,7 @@ if (
     participantCardReferenceInput.addEventListener('focus', () => {
         const playerId = parseInt(participantCardHidden.value || '0', 10);
         if (playerId <= 0) {
-            participantCardReferenceOptions.innerHTML = '<div style="padding:0.65rem;color:var(--gray);">Sélectionnez d\'abord un compétiteur.</div>';
+            participantCardReferenceOptions.innerHTML = '<div class="cell-muted">Sélectionnez d\'abord un compétiteur.</div>';
             participantCardReferenceOptions.style.display = 'block';
             return;
         }

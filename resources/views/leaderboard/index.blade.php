@@ -44,11 +44,11 @@
             <div id="custom-range"
                  style="display:{!! $period === 'custom' ? 'flex' : 'none' !!};align-items:center;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap;">
                 <label class="text-small text-muted" style="white-space:nowrap;">Du</label>
-                <input type="date" name="from" id="date-from" class="form-control"
-                       style="width:auto;" value="{{ $customFrom }}">
+                <input type="date" name="from" id="date-from" class="form-control w-auto"
+                       value="{{ $customFrom }}">
                 <label class="text-small text-muted" style="white-space:nowrap;">au</label>
-                <input type="date" name="to" id="date-to" class="form-control"
-                       style="width:auto;" value="{{ $customTo }}">
+                <input type="date" name="to" id="date-to" class="form-control w-auto"
+                       value="{{ $customTo }}">
                 <button type="submit" class="btn btn-primary btn-sm">Appliquer</button>
             </div>
         </form>

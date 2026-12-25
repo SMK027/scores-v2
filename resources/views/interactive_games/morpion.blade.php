@@ -38,19 +38,19 @@ $gridLabel = \App\Models\InteractiveGameSession::MORPION_GRIDS[$gridSize]['label
     <div class="d-flex gap-1">
         <a href="/spaces/{!! $currentSpace['id'] !!}/play" class="btn btn-outline btn-sm">← Retour au lobby</a>
         @if ((int)$session['created_by'] === $currentUserId && $session['status'] === 'in_progress')
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/pause" style="display:inline;">
+            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/pause">
                 {!! csrf_field() !!}
                 <button type="submit" class="btn btn-outline btn-sm" data-confirm="Mettre en pause ?">⏸ Pause</button>
             </form>
         @endif
         @if ((int)$session['created_by'] === $currentUserId && $session['status'] === 'paused')
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/resume" style="display:inline;">
+            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/resume">
                 {!! csrf_field() !!}
                 <button type="submit" class="btn btn-success btn-sm">▶ Reprendre</button>
             </form>
         @endif
         @if ((int)$session['created_by'] === $currentUserId && in_array($session['status'], ['waiting', 'in_progress', 'paused']))
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/cancel" style="display:inline;">
+            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/cancel">
                 {!! csrf_field() !!}
                 <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Supprimer cette partie ?">🗑️ Supprimer</button>
             </form>
@@ -64,12 +64,12 @@ $gridLabel = \App\Models\InteractiveGameSession::MORPION_GRIDS[$gridSize]['label
         @if ($session['status'] === 'waiting')
             <span class="badge badge-warning">⏳ En attente d'un adversaire…</span>
         @elseif ($session['status'] === 'paused')
-            <span class="badge badge-secondary" style="font-size:1.1em;">⏸ Partie en pause</span>
+            <span class="badge badge-secondary fs-lg">⏸ Partie en pause</span>
         @elseif ($session['status'] === 'completed')
             @if ($session['winner_id'])
-                <span class="badge badge-success" style="font-size:1.1em;">🏆 {{ $session['winner_name'] }} a gagné !</span>
+                <span class="badge badge-success fs-lg">🏆 {{ $session['winner_name'] }} a gagné !</span>
             @else
-                <span class="badge badge-secondary" style="font-size:1.1em;">🤝 Match nul !</span>
+                <span class="badge badge-secondary fs-lg">🤝 Match nul !</span>
             @endif
             @if ($isPlayer)
                 <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/replay" style="margin-top:.5rem;display:inline-block;">
@@ -77,7 +77,7 @@ $gridLabel = \App\Models\InteractiveGameSession::MORPION_GRIDS[$gridSize]['label
                     <button type="submit" class="btn btn-primary btn-sm">🔄 Rejouer</button>
                 </form>
                 @if (!empty($lobbyId))
-                    <a href="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/lobby" class="btn btn-outline btn-sm" style="margin-top:.5rem;">🏠 Retour au salon</a>
+                    <a href="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/lobby" class="btn btn-outline btn-sm mt-half">🏠 Retour au salon</a>
                 @endif
             @endif
         @elseif ($session['status'] === 'cancelled')
@@ -160,15 +160,15 @@ $gridLabel = \App\Models\InteractiveGameSession::MORPION_GRIDS[$gridSize]['label
         const body = statusDiv.querySelector('.card-body');
         let html = '';
         if (data.winner_id) {
-            html += `<span class="badge badge-success" style="font-size:1.1em;">🏆 ${escapeHtml(data.winner_name || 'Gagnant')} a gagné !</span>`;
+            html += `<span class="badge badge-success fs-lg">🏆 ${escapeHtml(data.winner_name || 'Gagnant')} a gagné !</span>`;
         } else {
-            html += '<span class="badge badge-secondary" style="font-size:1.1em;">🤝 Match nul !</span>';
+            html += '<span class="badge badge-secondary fs-lg">🤝 Match nul !</span>';
         }
         html += `<form method="POST" action="/spaces/${spaceId}/play/${sessionId}/replay" style="margin-top:.5rem;display:inline-block;">`
              + `<input type="hidden" name="csrf_token" value="${csrfToken}">`
              + `<button type="submit" class="btn btn-primary btn-sm">🔄 Rejouer</button></form>`;
         if (lobbyId) {
-            html += ` <a href="/spaces/${spaceId}/play/${sessionId}/lobby" class="btn btn-outline btn-sm" style="margin-top:.5rem;">🏠 Retour au salon</a>`;
+            html += ` <a href="/spaces/${spaceId}/play/${sessionId}/lobby" class="btn btn-outline btn-sm mt-half">🏠 Retour au salon</a>`;
         }
         body.innerHTML = html;
     }

@@ -41,7 +41,7 @@
                 </div>
                 <div class="card-footer">
                     <a href="/admin/game-types/{!! $gt['id'] !!}/edit" class="btn btn-sm btn-outline">Modifier</a>
-                    <form method="POST" action="/admin/game-types/{!! $gt['id'] !!}/delete" style="display:inline;">
+                    <form class="d-inline" method="POST" action="/admin/game-types/{!! $gt['id'] !!}/delete">
                         {!! csrf_field() !!}
                         <button type="submit" class="btn btn-sm btn-outline-danger"
                                 data-confirm="Supprimer ce type de jeu global ? Il sera retiré de tous les espaces.">Supprimer</button>

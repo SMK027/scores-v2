@@ -29,7 +29,7 @@
         <!-- Modifier le statut -->
         <form method="POST" action="/admin/contact/{!! $ticket['id'] !!}/status" class="d-flex gap-1 align-center mt-2">
             {!! csrf_field() !!}
-            <select name="status" class="form-control" style="width:auto;">
+            <select name="status" class="form-control w-auto">
                 @foreach ($statuses as $key => $label)
                     <option value="{{ $key }}" {!! $ticket['status'] === $key ? 'selected' : '' !!}>{{ $label }}</option>
                 @endforeach

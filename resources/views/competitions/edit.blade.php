@@ -25,13 +25,13 @@
             </div>
 
             <div class="d-flex gap-2">
-                <div class="form-group" style="flex:1;">
+                <div class="form-group flex-1">
                     <label for="starts_at" class="form-label">Date de début *</label>
                     <input type="datetime-local" id="starts_at" name="starts_at" @error('starts_at') aria-invalid="true" @enderror class="form-control" required
                            value="{{ old('starts_at', date('Y-m-d\TH:i', strtotime($competition['starts_at']))) }}">
                     @error('starts_at')<div class="form-error" role="alert">{{ $message }}</div>@enderror
                 </div>
-                <div class="form-group" style="flex:1;">
+                <div class="form-group flex-1">
                     <label for="ends_at" class="form-label">Date de fin *</label>
                     <input type="datetime-local" id="ends_at" name="ends_at" @error('ends_at') aria-invalid="true" @enderror class="form-control" required
                            value="{{ old('ends_at', date('Y-m-d\TH:i', strtotime($competition['ends_at']))) }}">
@@ -93,7 +93,7 @@
     function renderOptions(items) {
         const filtered = items.filter((item) => !selectedIds.has(item.id));
         if (filtered.length === 0) {
-            optionsContainer.innerHTML = '<div style="padding:0.65rem;color:var(--gray);">Aucun type disponible.</div>';
+            optionsContainer.innerHTML = '<div class="cell-muted">Aucun type disponible.</div>';
             optionsContainer.style.display = 'block';
             return;
         }

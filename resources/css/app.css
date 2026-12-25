@@ -1,9 +1,38 @@
-@import 'tailwindcss';
-
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-}
+/* Point d'entrée Vite : l'ordre des imports conserve la cascade de l'ancien style.css. */
+@import './base/variables.css';
+@import './base/reset.css';
+@import './base/typography.css';
+@import './layout/container.css';
+@import './layout/navbar.css';
+@import './components/notifications.css';
+@import './layout/sidebar.css';
+@import './components/buttons.css';
+@import './components/cards.css';
+@import './components/forms.css';
+@import './components/alerts.css';
+@import './components/badges.css';
+@import './components/tables.css';
+@import './components/stats-grid.css';
+@import './pages/space-stats.css';
+@import './components/cards-grid.css';
+@import './pages/pages.css';
+@import './pages/error.css';
+@import './pages/home.css';
+@import './pages/auth.css';
+@import './pages/profile.css';
+@import './components/comments.css';
+@import './pages/scores.css';
+@import './components/empty-state.css';
+@import './components/invitation.css';
+@import './layout/footer.css';
+@import './utilities/utilities.css';
+@import './components/modal.css';
+@import './components/toast.css';
+@import './components/pagination.css';
+@import './pages/calendar.css';
+@import './responsive/laptop.css';
+@import './responsive/tablet.css';
+@import './layout/spaces.css';
+@import './responsive/mobile.css';
+@import './responsive/small-mobile.css';
+@import './pages/games.css';

@@ -97,7 +97,7 @@
             <!-- Aperçu -->
             <div class="card" style="background:rgba(255,255,255,.03);margin-bottom:1.5rem;border:1px solid var(--border,#2a3a5c);">
                 <div class="card-body">
-                    <h4 style="margin-top:0;">📋 Résumé de la configuration</h4>
+                    <h4 class="mt-0">📋 Résumé de la configuration</h4>
                     <p id="f2bPreview" class="text-muted" style="margin-bottom:0;line-height:1.8;"></p>
                 </div>
             </div>

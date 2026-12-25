@@ -24,12 +24,12 @@
             </div>
 
             <div class="d-flex gap-2">
-                <div class="form-group" style="flex:1;">
+                <div class="form-group flex-1">
                     <label for="starts_at" class="form-label">Date de début *</label>
                     <input type="datetime-local" id="starts_at" name="starts_at" @error('starts_at') aria-invalid="true" @enderror value="{{ old('starts_at') }}" class="form-control" required>
                     @error('starts_at')<div class="form-error" role="alert">{{ $message }}</div>@enderror
                 </div>
-                <div class="form-group" style="flex:1;">
+                <div class="form-group flex-1">
                     <label for="ends_at" class="form-label">Date de fin *</label>
                     <input type="datetime-local" id="ends_at" name="ends_at" @error('ends_at') aria-invalid="true" @enderror value="{{ old('ends_at') }}" class="form-control" required>
                     @error('ends_at')<div class="form-error" role="alert">{{ $message }}</div>@enderror
@@ -60,7 +60,7 @@
                         <input type="hidden" name="referee_user_ids[]" class="referee-user-id">
                         <div class="autocomplete-list referee-member-options" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:#fff;border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);"></div>
                     </div>
-                    <input type="text" name="referee_names[]" class="form-control" placeholder="Nom de l'arbitre (si pas de membre)" style="flex:1;">
+                    <input type="text" name="referee_names[]" class="form-control flex-1" placeholder="Nom de l'arbitre (si pas de membre)">
                     <div style="flex:1;min-width:220px;">
                         <input type="email" name="referee_emails[]" class="form-control referee-email-input" placeholder="Email de l'arbitre">
                         <div class="text-danger text-small referee-email-warning" style="display:none;margin-top:0.25rem;"></div>
@@ -154,7 +154,7 @@ function attachRefereeAutocomplete(row) {
 
     function renderOptions(items) {
         if (items.length === 0) {
-            options.innerHTML = '<div style="padding:0.65rem;color:var(--gray);">Aucun membre correspondant.</div>';
+            options.innerHTML = '<div class="cell-muted">Aucun membre correspondant.</div>';
             options.style.display = 'block';
             return;
         }
@@ -210,7 +210,7 @@ function addSessionRow() {
         '<input type="hidden" name="referee_user_ids[]" class="referee-user-id">' +
         '<div class="autocomplete-list referee-member-options" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:#fff;border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);"></div>' +
         '</div>' +
-        '<input type="text" name="referee_names[]" class="form-control" placeholder="Nom de l\'arbitre (si pas de membre)" style="flex:1;">' +
+        '<input type="text" name="referee_names[]" class="form-control flex-1" placeholder="Nom de l\'arbitre (si pas de membre)">' +
         '<div style="flex:1;min-width:220px;">' +
         '<input type="email" name="referee_emails[]" class="form-control referee-email-input" placeholder="Email de l\'arbitre">' +
         '<div class="text-danger text-small referee-email-warning" style="display:none;margin-top:0.25rem;"></div>' +
@@ -263,7 +263,7 @@ document.querySelectorAll('#sessionsContainer .session-row').forEach((row) => {
     function renderOptions(items) {
         const filtered = items.filter((item) => !selectedIds.has(item.id));
         if (filtered.length === 0) {
-            optionsContainer.innerHTML = '<div style="padding:0.65rem;color:var(--gray);">Aucun type disponible.</div>';
+            optionsContainer.innerHTML = '<div class="cell-muted">Aucun type disponible.</div>';
             optionsContainer.style.display = 'block';
             return;
         }

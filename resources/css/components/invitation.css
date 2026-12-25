@@ -1,0 +1,17 @@
+/* -----------------------------------------------------------
+   Invitation link
+   ----------------------------------------------------------- */
+.invite-box {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.invite-box .form-control {
+    flex: 1;
+    min-width: 200px;
+    background: var(--light);
+    font-family: monospace;
+    font-size: 0.85rem;
+}

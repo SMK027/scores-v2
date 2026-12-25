@@ -24,7 +24,7 @@ foreach ($sessions as $s) {
 <div class="card-grid" style="margin-bottom:2rem;">
     @foreach ($games as $key => $game)
     <div class="card">
-        <div class="card-body" style="text-align:center;">
+        <div class="card-body text-center-i">
             <div style="font-size:2.5rem;margin-bottom:.5rem;">{!! $game['icon'] !!}</div>
             <h3 style="margin:0 0 .5rem;">{{ $game['name'] }}</h3>
             <p class="text-muted text-small">{{ $game['description'] }}</p>
@@ -63,7 +63,7 @@ foreach ($sessions as $s) {
                 @endif
                 <button type="submit" class="btn btn-primary btn-sm">Créer une partie</button>
             </form>
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/create" style="margin-top:.5rem;">
+            <form class="mt-half" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/create">
                 {!! csrf_field() !!}
                 <input type="hidden" name="game_key" value="{!! $key !!}">
                 <input type="hidden" name="max_players" value="2">
@@ -141,7 +141,7 @@ foreach ($sessions as $s) {
                             <td>{!! date('d/m/Y H:i', strtotime($s['created_at'])) !!}</td>
                             <td>
                                 @if ($s['status'] === 'waiting' && !$isInGame && !$hasActive)
-                                    <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $s['id'] !!}/join" style="display:inline;">
+                                    <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $s['id'] !!}/join">
                                         {!! csrf_field() !!}
                                         <button type="submit" class="btn btn-success btn-sm">Rejoindre</button>
                                     </form>
@@ -149,19 +149,19 @@ foreach ($sessions as $s) {
                                     <a href="/spaces/{!! $currentSpace['id'] !!}/play/{!! $s['id'] !!}" class="btn btn-outline btn-sm">Voir</a>
                                 @endif
                                 @if ($isCreator && $s['status'] === 'in_progress')
-                                    <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $s['id'] !!}/pause" style="display:inline;">
+                                    <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $s['id'] !!}/pause">
                                         {!! csrf_field() !!}
                                         <button type="submit" class="btn btn-outline btn-sm" data-confirm="Mettre en pause ?">⏸ Pause</button>
                                     </form>
                                 @endif
                                 @if ($isCreator && $s['status'] === 'paused')
-                                    <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $s['id'] !!}/resume" style="display:inline;">
+                                    <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $s['id'] !!}/resume">
                                         {!! csrf_field() !!}
                                         <button type="submit" class="btn btn-success btn-sm">▶ Reprendre</button>
                                     </form>
                                 @endif
                                 @if ($isCreator && in_array($s['status'], ['waiting', 'in_progress', 'paused']))
-                                    <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $s['id'] !!}/cancel" style="display:inline;">
+                                    <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $s['id'] !!}/cancel">
                                         {!! csrf_field() !!}
                                         <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Supprimer cette partie ?">🗑️ Supprimer</button>
                                     </form>

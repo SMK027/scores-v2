@@ -49,7 +49,7 @@
         <div class="card-body">
             <h3 style="margin:0 0 .75rem;font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted,#6c757d);">Modération</h3>
             <div class="d-flex gap-1 flex-wrap">
-                <a href="/admin/contact" class="btn btn-outline" style="position:relative;">
+                <a href="/admin/contact" class="btn btn-outline pos-relative">
                     📬 Tickets de contact
                     @if (($openTicketsCount ?? 0) > 0)
                     <span style="position:absolute;top:-6px;right:-6px;background:var(--danger,#e63946);color:#fff;font-size:.7rem;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px;line-height:1;">{!! $openTicketsCount !!}</span>

@@ -43,6 +43,19 @@ Au démarrage, le conteneur `app` installe les dépendances Composer si besoin, 
 
 Le fichier `docker-compose.yml` est celui du **VPS** (Traefik, réseau `proxy` externe).
 
+### Assets front (Vite)
+
+Les styles (`resources/css/`, découpés par composant et importés par `resources/css/app.css`) et le
+JavaScript (`resources/js/`) sont compilés par Vite dans `public/build/` (non versionné) :
+
+```bash
+npm install
+npm run build   # compilation unique (à relancer après chaque modification, et à chaque déploiement)
+npm run dev     # ou : serveur de dev avec rechargement à chaud sur http://localhost:5173
+```
+
+Sans `public/build/manifest.json` (ni serveur de dev), les pages s'affichent sans mise en forme.
+
 ### Variables d'environnement
 
 | Variable | Rôle |
@@ -86,6 +99,7 @@ restent valides.
 
 ```bash
 composer install
+npm install && npm run build
 cp .env.example .env && php artisan key:generate
 # Renseigner DB_* puis :
 php artisan migrate

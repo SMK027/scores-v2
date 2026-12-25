@@ -27,7 +27,7 @@
     <div class="d-flex gap-1">
         <a href="/competition/dashboard" class="btn btn-outline btn-sm">← Dashboard</a>
         @if ($game['status'] !== 'completed')
-            <form method="POST" action="/competition/games/{!! $game['id'] !!}/complete" style="display:inline;">
+            <form class="d-inline" method="POST" action="/competition/games/{!! $game['id'] !!}/complete">
                 {!! csrf_field() !!}
                 <button class="btn btn-sm btn-success" data-confirm="Terminer cette partie ?">✓ Terminer la partie</button>
             </form>
@@ -102,13 +102,13 @@
                                 @endif
                                 @if (!$isCompleted)
                                     @if (($round['status'] ?? '') === 'in_progress')
-                                        <form method="POST" action="/competition/games/{!! $game['id'] !!}/rounds/{!! $rid !!}/status" style="display:inline;">
+                                        <form class="d-inline" method="POST" action="/competition/games/{!! $game['id'] !!}/rounds/{!! $rid !!}/status">
                                             {!! csrf_field() !!}
                                             <input type="hidden" name="status" value="paused">
                                             <button type="submit" class="btn btn-sm btn-warning" data-confirm="Mettre cette manche en pause ?" title="Pause">⏸</button>
                                         </form>
                                     @elseif (($round['status'] ?? '') === 'paused')
-                                        <form method="POST" action="/competition/games/{!! $game['id'] !!}/rounds/{!! $rid !!}/status" style="display:inline;">
+                                        <form class="d-inline" method="POST" action="/competition/games/{!! $game['id'] !!}/rounds/{!! $rid !!}/status">
                                             {!! csrf_field() !!}
                                             <input type="hidden" name="status" value="in_progress">
                                             <button type="submit" class="btn btn-sm btn-success" data-confirm="Reprendre cette manche ?" title="Reprendre">▶</button>
@@ -142,7 +142,7 @@
                             </form>
                             <form method="POST" action="/competition/games/{!! $game['id'] !!}/rounds/{!! $rid !!}/delete" style="padding:0 1rem 1rem;">
                                 {!! csrf_field() !!}
-                                <p class="text-muted text-small" style="margin-top:0;">Indiquez un motif obligatoire. Cette suppression sera enregistree dans les logs.</p>
+                                <p class="text-muted text-small mt-0">Indiquez un motif obligatoire. Cette suppression sera enregistree dans les logs.</p>
                                 <div class="form-group">
                                     <label for="delete-round-reason-{!! $rid !!}" class="form-label">Motif</label>
                                     <input

@@ -1,0 +1,38 @@
+/* -----------------------------------------------------------
+   Tableaux
+   ----------------------------------------------------------- */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: var(--border-radius);
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.table th,
+.table td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--gray-light);
+}
+
+.table th {
+    font-weight: 600;
+    color: var(--gray);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: var(--light);
+}
+
+.table tbody tr:hover {
+    background: rgba(67, 97, 238, 0.02);
+}
+
+.table td .btn-group {
+    justify-content: flex-end;
+}

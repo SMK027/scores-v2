@@ -1,0 +1,167 @@
+/* ============================================================
+   Jeux interactifs en ligne
+   ============================================================ */
+
+/* --- Morpion --- */
+.morpion-board {
+    display: grid;
+    gap: 4px;
+    max-width: 90vw;
+    aspect-ratio: 1;
+    background: var(--border, #e5e7eb);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.morpion-board--3 {
+    grid-template-columns: repeat(3, 1fr);
+    width: 300px;
+}
+.morpion-board--4 {
+    grid-template-columns: repeat(4, 1fr);
+    width: 360px;
+}
+.morpion-board--5 {
+    grid-template-columns: repeat(5, 1fr);
+    width: 400px;
+}
+
+.morpion-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--card-bg, #fff);
+    font-size: 2.5rem;
+    cursor: default;
+    transition: background .15s;
+    aspect-ratio: 1;
+    user-select: none;
+}
+.morpion-board--4 .morpion-cell {
+    font-size: 2rem;
+}
+.morpion-board--5 .morpion-cell {
+    font-size: 1.6rem;
+}
+
+.morpion-cell--clickable {
+    cursor: pointer;
+}
+.morpion-cell--clickable:hover {
+    background: var(--bg-hover, #f3f4f6);
+}
+
+.morpion-x {
+    color: var(--primary, #6366f1);
+    font-weight: bold;
+}
+.morpion-o {
+    color: var(--danger, #ef4444);
+    font-weight: bold;
+}
+
+/* --- YAMS --- */
+.yams-die {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--card-bg, #fff);
+    border: 2px solid var(--border, #e5e7eb);
+    border-radius: 10px;
+    font-size: 2rem;
+    cursor: pointer;
+    transition: all .2s;
+    user-select: none;
+}
+
+.yams-die:hover {
+    border-color: var(--primary, #6366f1);
+    transform: translateY(-2px);
+}
+
+.yams-die--kept {
+    border-color: var(--primary, #6366f1);
+    background: var(--primary-light, #eef2ff);
+    box-shadow: 0 0 0 2px var(--primary, #6366f1);
+}
+
+.yams-die-value {
+    line-height: 1;
+}
+
+.yams-section-header td {
+    background: var(--bg-hover, #f9fafb);
+    font-size: .85em;
+    padding: .4rem .75rem !important;
+}
+
+.yams-section-toggle {
+    cursor: pointer;
+    user-select: none;
+}
+.yams-section-toggle:hover td {
+    background: var(--bg-hover-alt, #f3f4f6);
+}
+.yams-chevron {
+    display: inline-block;
+    transition: transform .2s ease;
+    font-size: .75em;
+}
+.yams-section-toggle[aria-expanded="false"] .yams-chevron {
+    transform: rotate(-90deg);
+}
+tr.yams-row-hidden {
+    display: none;
+}
+
+.yams-score--available {
+    cursor: pointer;
+    color: var(--primary, #6366f1);
+    font-weight: bold;
+}
+.yams-score--available.yams-score--zero {
+    color: var(--text-muted, #9ca3af);
+    font-weight: normal;
+    opacity: .6;
+}
+.yams-score--available:hover {
+    background: var(--primary-light, #eef2ff);
+}
+
+@media (max-width: 480px) {
+    .morpion-board--3 {
+        width: 240px;
+    }
+    .morpion-board--4 {
+        width: 280px;
+    }
+    .morpion-board--5 {
+        width: 320px;
+    }
+    .morpion-cell {
+        font-size: 2rem;
+    }
+    .morpion-board--4 .morpion-cell,
+    .morpion-board--5 .morpion-cell {
+        font-size: 1.5rem;
+    }
+    .yams-die {
+        width: 48px;
+        height: 48px;
+        font-size: 1.6rem;
+    }
+}
+
+@media (max-width: 768px) {
+    #yams-scoresheet td,
+    #yams-scoresheet th {
+        padding: .3rem .5rem !important;
+        font-size: .85em;
+    }
+    .yams-section-header td {
+        padding: .35rem .5rem !important;
+        font-size: .8em;
+    }
+}

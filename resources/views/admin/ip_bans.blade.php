@@ -60,7 +60,7 @@
                         </td>
                         <td class="td-actions">
                             @if ($isActive && in_array(current_global_role(), ['admin', 'superadmin']))
-                                <form method="POST" action="/admin/bans/ips/{!! $ban['id'] !!}/revoke" style="display:inline;">
+                                <form class="d-inline" method="POST" action="/admin/bans/ips/{!! $ban['id'] !!}/revoke">
                                     {!! csrf_field() !!}
                                     <button class="btn btn-sm btn-outline" data-confirm="Annuler ce bannissement IP ?">Révoquer</button>
                                 </form>

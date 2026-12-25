@@ -1,0 +1,52 @@
+/* -----------------------------------------------------------
+   Scores / Manches
+   ----------------------------------------------------------- */
+.rounds-section {
+    margin-top: 1.5rem;
+}
+
+.round-card {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    border: 1px solid var(--gray-light);
+    margin-bottom: 1rem;
+    overflow: hidden;
+}
+
+.round-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: var(--light);
+    border-bottom: 1px solid var(--gray-light);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.round-header h4 {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.round-body {
+    padding: 1rem;
+}
+
+.score-input-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.score-input-row .player-name {
+    min-width: 120px;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+.score-input-row .form-control {
+    max-width: 150px;
+}

@@ -37,13 +37,13 @@ $alignCount = $config['align_count'] ?? null;
     <div class="d-flex gap-1">
         <a href="/spaces/{!! $currentSpace['id'] !!}/lobbies" class="btn btn-outline btn-sm">← Salons</a>
         @if ($isMember && !$isHost && $lobby['status'] === 'open')
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/lobbies/{!! $lobby['id'] !!}/leave" style="display:inline;">
+            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/lobbies/{!! $lobby['id'] !!}/leave">
                 {!! csrf_field() !!}
                 <button type="submit" class="btn btn-outline btn-sm" data-confirm="Quitter ce salon ?">🚪 Quitter</button>
             </form>
         @endif
         @if ($isHost)
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/lobbies/{!! $lobby['id'] !!}/close" style="display:inline;">
+            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/lobbies/{!! $lobby['id'] !!}/close">
                 {!! csrf_field() !!}
                 <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Fermer définitivement ce salon ?">🗑️ Fermer</button>
             </form>
@@ -55,16 +55,16 @@ $alignCount = $config['align_count'] ?? null;
 <div id="lobby-status" class="card mb-3">
     <div class="card-body" style="text-align:center;padding:.75rem;">
         @if ($lobby['status'] === 'open')
-            <span class="badge badge-success" style="font-size:1.1em;">✅ Salon ouvert — En attente de joueurs</span>
+            <span class="badge badge-success fs-lg">✅ Salon ouvert — En attente de joueurs</span>
         @elseif ($lobby['status'] === 'in_game')
-            <span class="badge badge-warning" style="font-size:1.1em;">🎮 Partie en cours</span>
+            <span class="badge badge-warning fs-lg">🎮 Partie en cours</span>
             @if ($lobby['current_session_id'])
-                <div style="margin-top:.5rem;">
+                <div class="mt-half">
                     <a href="/spaces/{!! $currentSpace['id'] !!}/play/{!! $lobby['current_session_id'] !!}" class="btn btn-primary btn-sm">Rejoindre la partie</a>
                 </div>
             @endif
         @else
-            <span class="badge badge-secondary" style="font-size:1.1em;">Salon fermé</span>
+            <span class="badge badge-secondary fs-lg">Salon fermé</span>
         @endif
     </div>
 </div>
@@ -102,7 +102,7 @@ $alignCount = $config['align_count'] ?? null;
         <!-- Lancer la partie -->
         <div class="card mb-3">
             <div class="card-header"><h3>🚀 Lancer la partie</h3></div>
-            <div class="card-body" style="text-align:center;">
+            <div class="card-body text-center-i">
                 @php $memberCount = count($lobby['members']); @endphp
                 @if ($memberCount < ($game['min_players'] ?? 1))
                     <p class="text-muted">Il faut au moins {!! $game['min_players'] ?? 1 !!} joueurs pour lancer.</p>
@@ -119,7 +119,7 @@ $alignCount = $config['align_count'] ?? null;
         <div class="card mb-3">
             <div class="card-header"><h3>📨 Inviter un joueur</h3></div>
             <div class="card-body">
-                <div style="position:relative;">
+                <div class="pos-relative">
                     <input type="text" id="invite-search" placeholder="Rechercher un membre…" autocomplete="off" style="width:100%;padding:.35rem .5rem;border-radius:4px;border:1px solid var(--border,#e5e7eb);">
                     <div id="invite-results" style="position:absolute;top:100%;left:0;right:0;background:var(--bg-card,#fff);border:1px solid var(--border,#e5e7eb);border-radius:0 0 4px 4px;display:none;max-height:200px;overflow-y:auto;z-index:10;"></div>
                 </div>
@@ -137,7 +137,7 @@ $alignCount = $config['align_count'] ?? null;
 
         @if (!$isMember && $lobby['visibility'] === 'public' && $lobby['status'] === 'open')
         <div class="card">
-            <div class="card-body" style="text-align:center;">
+            <div class="card-body text-center-i">
                 <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/lobbies/{!! $lobby['id'] !!}/join">
                     {!! csrf_field() !!}
                     <button type="submit" class="btn btn-success">Rejoindre ce salon</button>

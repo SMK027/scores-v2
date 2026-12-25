@@ -1,0 +1,51 @@
+/* -----------------------------------------------------------
+   Responsive - Petit mobile
+   ----------------------------------------------------------- */
+@media (max-width: 480px) {
+    .container {
+        padding: 0 0.75rem;
+    }
+
+    .main-content {
+        padding: 1rem;
+    }
+
+    .card-body {
+        padding: 1rem;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .score-input-row .form-control {
+        max-width: 100%;
+    }
+
+    .invite-box {
+        flex-direction: column;
+    }
+
+    .invite-box .form-control {
+        min-width: 100%;
+    }
+
+    .calendar-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .calendar-day-stats .badge {
+        width: fit-content;
+    }
+
+    .stats-evolution-chart-wrap {
+        height: 230px;
+    }
+
+    .pagination a,
+    .pagination span {
+        min-width: 32px;
+        height: 32px;
+        font-size: 0.8rem;
+    }
+}

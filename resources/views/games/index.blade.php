@@ -12,14 +12,14 @@
 <div class="card mb-3">
     <div class="card-body">
         <form method="GET" action="/spaces/{!! $currentSpace['id'] !!}/games" class="d-flex gap-1 flex-wrap align-center">
-            <select name="status" class="form-control" style="width:auto;">
+            <select name="status" class="form-control w-auto">
                 <option value="">Tous les statuts</option>
                 <option value="in_progress" {!! ($filters['status'] ?? '') === 'in_progress' ? 'selected' : '' !!}>En cours</option>
                 <option value="paused" {!! ($filters['status'] ?? '') === 'paused' ? 'selected' : '' !!}>En pause</option>
                 <option value="completed" {!! ($filters['status'] ?? '') === 'completed' ? 'selected' : '' !!}>Terminées</option>
                 <option value="pending" {!! ($filters['status'] ?? '') === 'pending' ? 'selected' : '' !!}>En attente</option>
             </select>
-            <select name="game_type_id" class="form-control" style="width:auto;">
+            <select name="game_type_id" class="form-control w-auto">
                 <option value="">Tous les jeux</option>
                 @foreach ($gameTypes as $gt)
                     <option value="{!! $gt['id'] !!}" {!! ($filters['game_type_id'] ?? '') == $gt['id'] ? 'selected' : '' !!}>

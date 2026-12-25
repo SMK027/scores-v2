@@ -8,8 +8,8 @@
 <div class="card mb-3">
     <div class="card-body">
         <form method="GET" action="/spaces/{!! $currentSpace['id'] !!}/search" class="d-flex gap-1">
-            <input type="text" name="q" class="form-control" placeholder="Rechercher joueurs, jeux, parties, commentaires..."
-                   value="{{ $query }}" autofocus minlength="2" required style="flex:1;">
+            <input type="text" name="q" class="form-control flex-1" placeholder="Rechercher joueurs, jeux, parties, commentaires..."
+                   value="{{ $query }}" autofocus minlength="2" required>
             <button type="submit" class="btn btn-primary">Rechercher</button>
         </form>
     </div>
@@ -67,10 +67,10 @@
 @endphp
                     <a href="{!! $link !!}" class="search-result" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem;border-bottom:1px solid var(--gray-light);text-decoration:none;color:inherit;transition:background 0.2s;" onmouseover="this.style.background='var(--gray-light)'" onmouseout="this.style.background=''">
                         <span style="font-size:1.5em;">{!! $icon !!}</span>
-                        <div style="flex:1;">
+                        <div class="flex-1">
                             <div class="font-bold">{{ $result['name'] }}</div>
                             <div class="d-flex gap-1 align-center">
-                                <span class="badge badge-info" style="font-size:0.7em;">{!! $label !!}</span>
+                                <span class="badge badge-info fs-xs">{!! $label !!}</span>
                                 @if (!empty($result['extra']))
                                     <span class="text-muted text-small">{{ $result['extra'] }}</span>
                                 @endif

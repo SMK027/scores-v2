@@ -1,0 +1,19 @@
+/* -----------------------------------------------------------
+   Espaces & Lobbies - Layout de base
+   ----------------------------------------------------------- */
+.lobby-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+}
+
+.lobby-create-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-end;
+}
+
+.spaces-search-input {
+    max-width: 320px;
+}

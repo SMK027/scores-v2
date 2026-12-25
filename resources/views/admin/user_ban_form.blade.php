@@ -12,7 +12,7 @@
             {!! csrf_field() !!}
             <input type="hidden" name="user_id" id="user_id" value="">
 
-            <div class="form-group" style="position:relative;">
+            <div class="form-group pos-relative">
                 <label for="user_search" class="form-label">Utilisateur à bannir</label>
                 <input type="text" id="user_search" class="form-control" autocomplete="off"
                        placeholder="Rechercher par nom ou email…" required>
@@ -45,14 +45,14 @@
             </div>
 
             <div id="durationFields" class="d-flex gap-1 flex-wrap align-center" style="display:flex;">
-                <div class="form-group" style="margin-bottom:0;">
+                <div class="form-group mb-0">
                     <label for="duration_value" class="form-label">Durée</label>
                     <input type="number" id="duration_value" name="duration_value" class="form-control"
                            min="1" value="24" style="width:100px;">
                 </div>
-                <div class="form-group" style="margin-bottom:0;">
+                <div class="form-group mb-0">
                     <label for="duration_unit" class="form-label">Unité</label>
-                    <select id="duration_unit" name="duration_unit" class="form-control" style="width:auto;">
+                    <select id="duration_unit" name="duration_unit" class="form-control w-auto">
                         <option value="minutes">Minute(s)</option>
                         <option value="hours" selected>Heure(s)</option>
                         <option value="days">Jour(s)</option>

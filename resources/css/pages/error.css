@@ -1,0 +1,24 @@
+/* -----------------------------------------------------------
+   Page d'erreur
+   ----------------------------------------------------------- */
+.error-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    text-align: center;
+    padding: 2rem;
+}
+
+.error-page h1 {
+    font-size: 5rem;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+}
+
+.error-page p {
+    font-size: 1.25rem;
+    color: var(--gray);
+    margin-bottom: 2rem;
+}

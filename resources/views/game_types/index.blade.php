@@ -42,7 +42,7 @@
                     <div class="card-footer">
                         <a href="/spaces/{!! $currentSpace['id'] !!}/game-types/{!! $gt['id'] !!}/edit" class="btn btn-sm btn-outline">Modifier</a>
                         <a href="/spaces/{!! $currentSpace['id'] !!}/game-types/{!! $gt['id'] !!}/replace" class="btn btn-sm btn-outline-warning">Remplacer</a>
-                        <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/game-types/{!! $gt['id'] !!}/delete" style="display:inline;">
+                        <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/game-types/{!! $gt['id'] !!}/delete">
                             {!! csrf_field() !!}
                             <button type="submit" class="btn btn-sm btn-outline-danger"
                                     data-confirm="Supprimer ce type de jeu ?">Supprimer</button>

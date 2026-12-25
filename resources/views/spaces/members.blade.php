@@ -43,7 +43,7 @@
         
 @endphp
             <div class="d-flex gap-1 align-center mb-2">
-                <input type="text" id="inviteLink" class="form-control" value="{{ $inviteLink }}" readonly style="flex:1;">
+                <input type="text" id="inviteLink" class="form-control flex-1" value="{{ $inviteLink }}" readonly>
                 <button type="button" id="copyInviteLink" class="btn btn-outline">Copier</button>
             </div>
         @endif
@@ -71,7 +71,7 @@
                                 <td class="text-muted text-small">{!! format_date($invite['created_at'], 'd/m/Y H:i') !!}</td>
                                 <td class="text-muted text-small">{!! format_date($invite['expires_at'], 'd/m/Y H:i') !!}</td>
                                 <td class="text-right">
-                                    <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/invite/{!! $invite['id'] !!}/revoke" style="display:inline;">
+                                    <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/invite/{!! $invite['id'] !!}/revoke">
                                         {!! csrf_field() !!}
                                         <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Désactiver cette invitation ?">Désactiver</button>
                                     </form>
@@ -129,7 +129,7 @@
                             <td class="text-muted">{{ $inv['invited_by_name'] }}</td>
                             <td class="text-muted text-small">{!! format_date($inv['created_at'], 'd/m/Y H:i') !!}</td>
                             <td class="text-right">
-                                <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/invitations/{!! $inv['id'] !!}/cancel" style="display:inline;">
+                                <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/invitations/{!! $inv['id'] !!}/cancel">
                                     {!! csrf_field() !!}
                                     <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Annuler cette invitation ?">Annuler</button>
                                 </form>
@@ -197,7 +197,7 @@
                                         </form>
                                     </div>
                                 @elseif ($m['user_id'] == $currentSpace['created_by'])
-                                    <span class="badge badge-success" style="font-size:0.7em;">Créateur</span>
+                                    <span class="badge badge-success fs-xs">Créateur</span>
                                 @else
                                     <span class="text-muted text-small">—</span>
                                 @endif

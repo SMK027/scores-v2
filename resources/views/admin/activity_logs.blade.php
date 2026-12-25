@@ -271,7 +271,7 @@ $detailKeyLabels = [
                                 <td data-label="Date" class="text-muted text-small" style="white-space:nowrap;">{!! date('d/m/Y H:i:s', strtotime($log['created_at'])) !!}</td>
                                 <td data-label="Portée">
                                     @php $badgeClass = $scopeBadges[$log['scope']] ?? 'badge-secondary'; @endphp
-                                    <span class="badge {!! $badgeClass !!}" style="font-size:0.7em;">
+                                    <span class="badge {!! $badgeClass !!} fs-xs">
                                         {!! $scopeLabels[$log['scope']] ?? e($log['scope']) !!}
                                         @if ($log['scope_id'])
                                             #{!! (int) $log['scope_id'] !!}

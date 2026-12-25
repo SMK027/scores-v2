@@ -1,0 +1,39 @@
+/* -----------------------------------------------------------
+   Utilitaires
+   ----------------------------------------------------------- */
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.text-muted { color: var(--gray); }
+.text-success { color: var(--success-dark); }
+.text-danger { color: var(--danger); }
+.text-primary { color: var(--primary); }
+.text-small { font-size: 0.85rem; }
+.font-bold { font-weight: 600; }
+.mt-1 { margin-top: 0.5rem; }
+.mt-2 { margin-top: 1rem; }
+.mt-3 { margin-top: 1.5rem; }
+.mb-1 { margin-bottom: 0.5rem; }
+.mb-2 { margin-bottom: 1rem; }
+.mb-3 { margin-bottom: 1.5rem; }
+.d-flex { display: flex; }
+.align-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-1 { gap: 0.5rem; }
+.gap-2 { gap: 1rem; }
+.flex-wrap { flex-wrap: wrap; }
+
+/* Utilitaires issus des styles inline les plus fréquents des vues.
+   « !important » conserve la priorité qu'avait l'attribut style. */
+.d-inline { display: inline !important; }
+.flex-1 { flex: 1 !important; }
+.mt-0 { margin-top: 0 !important; }
+.mb-0 { margin-bottom: 0 !important; }
+.mt-half { margin-top: 0.5rem !important; }
+.w-auto { width: auto !important; }
+.pos-relative { position: relative !important; }
+.text-center-i { text-align: center !important; }
+.fs-lg { font-size: 1.1em !important; }
+.fs-xs { font-size: 0.7em !important; }
+.cursor-pointer { cursor: pointer !important; }
+.card-roomy { padding: 2rem !important; margin-bottom: 1.5rem !important; }
+.cell-muted { padding: 0.65rem !important; color: var(--gray) !important; }

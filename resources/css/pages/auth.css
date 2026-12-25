@@ -1,0 +1,20 @@
+/* -----------------------------------------------------------
+   Auth pages
+   ----------------------------------------------------------- */
+.auth-container {
+    max-width: 420px;
+    margin: 2rem auto;
+}
+
+.auth-container .card {
+    padding: 0;
+}
+
+.auth-container .card-body {
+    padding: 2rem;
+}
+
+.auth-container h2 {
+    text-align: center;
+    margin-bottom: 1.5rem;
+}

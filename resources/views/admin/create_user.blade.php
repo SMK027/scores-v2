@@ -42,7 +42,7 @@
             <div class="form-group">
                 <label class="form-label">Mot de passe</label>
                 <div class="d-flex gap-1" style="margin-bottom:.5rem;">
-                    <label style="cursor:pointer;">
+                    <label class="cursor-pointer">
                         <input type="radio" name="password_mode" value="manual" checked onchange="togglePasswordMode()">
                         Définir manuellement
                     </label>

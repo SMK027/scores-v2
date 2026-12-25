@@ -64,25 +64,25 @@
                                     @if ($ban['expires_at'])
                                         <span class="text-small">{!! format_date($ban['expires_at']) !!}</span>
                                     @else
-                                        <span class="badge badge-danger" style="font-size:0.7em;">Permanent</span>
+                                        <span class="badge badge-danger fs-xs">Permanent</span>
                                     @endif
                                 </td>
                                 <td data-label="Statut">
                                     @if ($isRevoked)
-                                        <span class="badge badge-secondary" style="font-size:0.7em;">Annulé</span>
+                                        <span class="badge badge-secondary fs-xs">Annulé</span>
                                         @if ($ban['revoked_by_username'])
                                             <div class="text-muted text-small">par {{ $ban['revoked_by_username'] }}</div>
                                         @endif
                                     @elseif ($isExpired)
-                                        <span class="badge badge-warning" style="font-size:0.7em;">Expiré</span>
+                                        <span class="badge badge-warning fs-xs">Expiré</span>
                                     @else
-                                        <span class="badge badge-danger" style="font-size:0.7em;">Actif</span>
+                                        <span class="badge badge-danger fs-xs">Actif</span>
                                     @endif
                                 </td>
                                 @if (in_array(current_global_role(), ['admin', 'superadmin']))
                                     <td class="text-right td-actions">
                                         @if ($isActive)
-                                            <form method="POST" action="/admin/bans/users/{!! $ban['id'] !!}/revoke" style="display:inline;">
+                                            <form class="d-inline" method="POST" action="/admin/bans/users/{!! $ban['id'] !!}/revoke">
                                                 {!! csrf_field() !!}
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Annuler ce bannissement ?">Annuler</button>
                                             </form>

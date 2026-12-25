@@ -50,7 +50,7 @@
         <p class="text-muted">Exportez un fichier JSON complet de l'espace avec checksum SHA-256. Lors d'un import, la checksum est vérifiée avant toute modification.</p>
 
         <div class="d-flex gap-1 flex-wrap mb-2">
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/export" style="display:inline;">
+            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/export">
                 {!! csrf_field() !!}
                 <button type="submit" class="btn btn-outline">⬇️ Exporter l'espace</button>
             </form>

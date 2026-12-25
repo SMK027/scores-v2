@@ -56,7 +56,7 @@
                                                class="btn btn-sm btn-outline" title="Carte de membre">🪪</a>
                                             <a href="/spaces/{!! $currentSpace['id'] !!}/players/{!! $player['id'] !!}/edit"
                                                class="btn btn-sm btn-outline">Modifier</a>
-                                            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/players/{!! $player['id'] !!}/delete" style="display:inline;">
+                                            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/players/{!! $player['id'] !!}/delete">
                                                 {!! csrf_field() !!}
                                                 <button type="submit" class="btn btn-sm btn-outline-danger"
                                                         data-confirm="Supprimer ce joueur ?">Supprimer</button>
@@ -66,7 +66,7 @@
                                         <a href="/spaces/{!! $currentSpace['id'] !!}/players/{!! $player['id'] !!}/card"
                                            class="btn btn-sm btn-outline" title="Ma carte de membre">🪪 Ma carte</a>
                                     @elseif (empty($player['user_id']) && !$isLinked)
-                                        <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/players/{!! $player['id'] !!}/link" style="display:inline;">
+                                        <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/players/{!! $player['id'] !!}/link">
                                             {!! csrf_field() !!}
                                             <button type="submit" class="btn btn-sm btn-outline-warning"
                                                     data-confirm="Vous raccorder au joueur « {{ $player['name'] }} » ? Cette action est irréversible sans intervention d'un gestionnaire.">🔗 Me raccorder</button>

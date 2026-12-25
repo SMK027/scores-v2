@@ -46,7 +46,7 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
         foreach ($transitions[$game['status']] ?? [] as $tr):
         
 @endphp
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/status" style="display:inline;">
+            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/status">
                 {!! csrf_field() !!}
                 <input type="hidden" name="status" value="{!! $tr[0] !!}">
                 <button type="submit" class="btn btn-sm {!! $tr[2] !!}" data-confirm="Changer le statut ?">{!! $tr[1] !!}</button>
@@ -55,7 +55,7 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
         @if ($game['status'] === 'completed')
             <span class="text-success">✓ Partie terminée</span>
             @if ($canReopenGame)
-                <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/reopen" style="display:inline;">
+                <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/reopen">
                     {!! csrf_field() !!}
                     <button type="submit" class="btn btn-sm btn-warning" data-confirm="Rouvrir cette partie terminée ?">Rouvrir</button>
                 </form>
@@ -80,7 +80,7 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
 <div class="card mb-3">
     <div class="card-header"><h3>⏱ Durée de la partie</h3></div>
     <div class="card-body">
-        <div class="d-flex gap-2 flex-wrap" style="font-size:1.1em;">
+        <div class="d-flex gap-2 flex-wrap fs-lg">
             <div>
                 <strong>Temps de jeu effectif :</strong>
                 <span style="color:var(--primary);font-weight:bold;">{!! format_duration($totalPlaySeconds) !!}</span>
@@ -154,12 +154,12 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
                 <button type="button" class="btn btn-sm btn-primary" disabled title="Terminez la manche en cours avant d'en créer une nouvelle.">+ Ajouter une manche</button>
             @else
                 <div class="d-flex gap-1 flex-wrap">
-                    <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/create" style="display:inline;">
+                    <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/create">
                         {!! csrf_field() !!}
                         <button type="submit" class="btn btn-sm btn-primary">+ Ajouter une manche</button>
                     </form>
                     @if ($canCreateAvgRound)
-                        <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/create-avg" style="display:inline;">
+                        <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/create-avg">
                             {!! csrf_field() !!}
                             <button type="submit" class="btn btn-sm btn-outline" data-confirm="Créer une manche terminée d'une durée de {!! format_duration((int) $avgRoundDuration) !!} ?" title="Crée une manche déjà terminée avec une durée égale à la moyenne du type de jeu ({!! format_duration((int) $avgRoundDuration) !!}).">+ Manche (durée moyenne&nbsp;: {!! format_duration((int) $avgRoundDuration) !!})</button>
                         </form>
@@ -182,26 +182,26 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
                             </span>
                             @if ($round['status'] !== 'completed' && $canManageGame)
                                 @if ($round['status'] === 'in_progress')
-                                    <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/status" style="display:inline;">
+                                    <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/status">
                                         {!! csrf_field() !!}
                                         <input type="hidden" name="status" value="paused">
                                         <button type="submit" class="btn btn-sm btn-warning" data-confirm="Mettre cette manche en pause ?" title="Pause">⏸</button>
                                     </form>
                                 @elseif ($round['status'] === 'paused')
-                                    <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/status" style="display:inline;">
+                                    <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/status">
                                         {!! csrf_field() !!}
                                         <input type="hidden" name="status" value="in_progress">
                                         <button type="submit" class="btn btn-sm btn-success" data-confirm="Reprendre cette manche ?" title="Reprendre">▶</button>
                                     </form>
                                 @endif
-                                <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/status" style="display:inline;">
+                                <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/status">
                                     {!! csrf_field() !!}
                                     <input type="hidden" name="status" value="completed">
                                     <button type="submit" class="btn btn-sm btn-success" data-confirm="Terminer cette manche ?" title="Terminer">✓</button>
                                 </form>
                             @endif
                             @if ($canDeleteGame)
-                                <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/delete" style="display:inline;">
+                                <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/delete">
                                     {!! csrf_field() !!}
                                     <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Supprimer cette manche et ses scores ?" title="Supprimer">🗑</button>
                                 </form>
@@ -385,13 +385,13 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
                             </div>
                         @endif
                     </div>
-                    <div style="flex:1;">
+                    <div class="flex-1">
                         <div class="d-flex justify-between align-center">
                             <strong class="text-small">{{ $comment['username'] }}</strong>
                             <div class="d-flex gap-1 align-center">
                                 <span class="text-muted text-small">{!! time_ago($comment['created_at']) !!}</span>
                                 @if ($comment['user_id'] == current_user_id() || in_array($spaceRole, ['admin', 'manager']))
-                                    <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/comments/{!! $comment['id'] !!}/delete" style="display:inline;">
+                                    <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/comments/{!! $comment['id'] !!}/delete">
                                         {!! csrf_field() !!}
                                         <button type="submit" class="btn btn-sm btn-danger" data-confirm="Supprimer ce commentaire ?" style="padding:0.1rem 0.4rem;font-size:0.7rem;">×</button>
                                     </form>
@@ -421,7 +421,7 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
 <div class="card mb-3" style="border-color:var(--danger);">
     <div class="card-header" style="background:var(--danger-light,#fff0f0);"><h3 style="color:var(--danger);">Zone de danger</h3></div>
     <div class="card-body">
-        <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/delete" style="display:inline;">
+        <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/delete">
             {!! csrf_field() !!}
             <button type="submit" class="btn btn-danger" data-confirm="Supprimer définitivement cette partie et toutes ses données ?">
                 Supprimer la partie

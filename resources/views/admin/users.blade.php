@@ -86,7 +86,7 @@
                                         @endif
 
                                         @if (!empty($user['email_verification_required']) && empty($user['email_verified_at']))
-                                            <form method="POST" action="/admin/users/{!! $user['id'] !!}/bypass-email" style="display:inline;">
+                                            <form class="d-inline" method="POST" action="/admin/users/{!! $user['id'] !!}/bypass-email">
                                                 {!! csrf_field() !!}
                                                 <button type="submit" class="btn btn-sm btn-outline" onclick="return confirm('Bypass la vérification email pour {{ $user['username'] }} ?')">📧 Bypass email</button>
                                             </form>
@@ -95,7 +95,7 @@
                                         @if (current_global_role() === 'superadmin' && $user['id'] != current_user_id())
                                             <button type="button" class="btn btn-sm btn-outline" onclick="openRoleModal({!! $user['id'] !!}, '{{ $user['username'] }}', '{!! $user['global_role'] !!}')">👑 Rôle</button>
                                             @if ($user['global_role'] !== 'superadmin')
-                                            <form method="POST" action="/admin/users/{!! $user['id'] !!}/impersonate" style="display:inline;">
+                                            <form class="d-inline" method="POST" action="/admin/users/{!! $user['id'] !!}/impersonate">
                                                 {!! csrf_field() !!}
                                                 <button type="submit" class="btn btn-sm btn-outline-warning" onclick="return confirm('Prendre le contrôle du compte de {{ $user['username'] }} ?')">🎭 Contrôler</button>
                                             </form>

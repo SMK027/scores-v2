@@ -17,7 +17,7 @@
     <div class="card-body">
         @foreach ($invitations as $inv)
         <div style="display:flex;align-items:center;gap:1rem;padding:.5rem 0;border-bottom:1px solid var(--border,#e5e7eb);">
-            <div style="flex:1;">
+            <div class="flex-1">
                 <strong>{{ $inv['lobby_name'] }}</strong>
                 <span class="text-muted text-small">
                     — {{ $games[$inv['game_key']]['name'] ?? $inv['game_key'] }}
@@ -25,11 +25,11 @@
                 </span>
             </div>
             <div class="d-flex gap-1">
-                <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/lobbies/invitations/{!! $inv['id'] !!}/accept" style="display:inline;">
+                <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/lobbies/invitations/{!! $inv['id'] !!}/accept">
                     {!! csrf_field() !!}
                     <button type="submit" class="btn btn-success btn-sm">✓ Accepter</button>
                 </form>
-                <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/lobbies/invitations/{!! $inv['id'] !!}/decline" style="display:inline;">
+                <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/lobbies/invitations/{!! $inv['id'] !!}/decline">
                     {!! csrf_field() !!}
                     <button type="submit" class="btn btn-outline btn-sm">✕ Décliner</button>
                 </form>
@@ -142,7 +142,7 @@
                         <td>
                             <a href="/spaces/{!! $currentSpace['id'] !!}/lobbies/{!! $l['id'] !!}" class="btn btn-outline btn-sm">Voir</a>
                             @if (!$isHost && $l['visibility'] === 'public' && $l['status'] === 'open')
-                                <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/lobbies/{!! $l['id'] !!}/join" style="display:inline;">
+                                <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/lobbies/{!! $l['id'] !!}/join">
                                     {!! csrf_field() !!}
                                     <button type="submit" class="btn btn-success btn-sm">Rejoindre</button>
                                 </form>

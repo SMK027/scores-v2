@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Illuminate\Support\Facades\Vite;
 
 /**
  * En-têtes de sécurité HTTP ajoutés à toutes les réponses.
@@ -45,11 +46,20 @@ class SecurityHeaders
     private function contentSecurityPolicy(): string
     {
         $connect = array_filter(["'self'", ...config('scores.csp_connect_src', [])]);
+        $assets = self::CDN;
+
+        // Serveur de dev Vite (npm run dev) : scripts, styles et HMR servis depuis une autre origine.
+        if (Vite::isRunningHot()) {
+            $hot = rtrim((string) file_get_contents(Vite::hotFile()));
+            $assets .= ' ' . $hot;
+            $connect[] = $hot;
+            $connect[] = preg_replace('#^http#', 'ws', $hot);
+        }
 
         return implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' " . self::CDN,
-            "style-src 'self' 'unsafe-inline' " . self::CDN,
+            "script-src 'self' 'unsafe-inline' " . $assets,
+            "style-src 'self' 'unsafe-inline' " . $assets,
             "font-src 'self' data: " . self::CDN,
             "img-src 'self' data: blob:",
             'connect-src ' . implode(' ', $connect),

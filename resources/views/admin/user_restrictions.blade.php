@@ -37,7 +37,7 @@
         <div class="card-body">
             <p class="text-muted text-small mb-2">Cochez les actions à bloquer pour ce compte utilisateur.</p>
             @foreach ($restrictionKeys as $key => $label)
-                <label class="d-flex gap-1 align-center mb-1" style="cursor:pointer;">
+                <label class="d-flex gap-1 align-center mb-1 cursor-pointer">
                     <input type="checkbox" name="restrict_{{ $key }}" value="1" {!! !empty($restrictions[$key]) ? 'checked' : '' !!}>
                     <span>{{ $label }}</span>
                 </label>

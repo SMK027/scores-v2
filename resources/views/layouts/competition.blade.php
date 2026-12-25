@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title ?? 'Session' }} - Compétition Scores</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/style.css?v={!! filemtime(public_path('/css/style.css')) !!}">
+    @include('partials.assets')
 </head>
 <body>
     <!-- Barre de navigation minimale -->
@@ -38,7 +38,5 @@
             <p>&copy; {!! date('Y') !!} Scores - Compétition</p>
         </div>
     </footer>
-
-    <script src="/js/app.js?v={!! filemtime(public_path('/js/app.js')) !!}"></script>
 </body>
 </html>

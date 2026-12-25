@@ -68,8 +68,8 @@
             <!-- Aperçu en temps réel -->
             <div class="card" style="background: var(--gray-lighter, #f8f9fa); margin-bottom: 1.5rem;">
                 <div class="card-body">
-                    <h4 style="margin-top:0;">📋 Aperçu de la politique</h4>
-                    <p id="policyPreview" class="text-muted" style="margin-bottom:0;"></p>
+                    <h4 class="mt-0">📋 Aperçu de la politique</h4>
+                    <p id="policyPreview" class="text-muted mb-0"></p>
                 </div>
             </div>
 

@@ -6,8 +6,8 @@
     <h1 style="margin-bottom: 0.25rem;">Conditions Générales d'Utilisation</h1>
     <p class="text-muted" style="margin-bottom: 2.5rem;">Dernière mise à jour : {!! date('d/m/Y') !!}</p>
 
-    <div class="card" style="padding: 2rem; margin-bottom: 1.5rem;">
-        <h2 style="margin-top: 0;">1. Présentation de l'application</h2>
+    <div class="card card-roomy">
+        <h2 class="mt-0">1. Présentation de l'application</h2>
         <p>
             <strong>Scores</strong> est une application web de gestion de parties de jeux de société permettant
             aux utilisateurs d'enregistrer leurs scores, de suivre leurs statistiques et de se comparer
@@ -19,8 +19,8 @@
         </p>
     </div>
 
-    <div class="card" style="padding: 2rem; margin-bottom: 1.5rem;">
-        <h2 style="margin-top: 0;">2. Accès au service</h2>
+    <div class="card card-roomy">
+        <h2 class="mt-0">2. Accès au service</h2>
         <p>
             L'utilisation de Scores est réservée aux personnes physiques ayant créé un compte utilisateur.
             La création d'un compte est gratuite et ouverte à toute personne disposant d'une adresse
@@ -36,8 +36,8 @@
         </p>
     </div>
 
-    <div class="card" style="padding: 2rem; margin-bottom: 1.5rem;">
-        <h2 style="margin-top: 0;">3. Responsabilités de l'utilisateur</h2>
+    <div class="card card-roomy">
+        <h2 class="mt-0">3. Responsabilités de l'utilisateur</h2>
         <p>L'utilisateur s'engage à :</p>
         <ul style="margin: 0.5rem 0 0.5rem 1.5rem; line-height: 2;">
             <li>Ne pas usurper l'identité d'un tiers ;</li>
@@ -52,8 +52,8 @@
         </p>
     </div>
 
-    <div class="card" style="padding: 2rem; margin-bottom: 1.5rem;">
-        <h2 style="margin-top: 0;">4. Données personnelles</h2>
+    <div class="card card-roomy">
+        <h2 class="mt-0">4. Données personnelles</h2>
         <p>
             Les données collectées lors de l'inscription (nom d'utilisateur, adresse e-mail) sont utilisées
             exclusivement pour le fonctionnement du service. Elles ne sont ni vendues ni transmises à des
@@ -70,8 +70,8 @@
         </p>
     </div>
 
-    <div class="card" style="padding: 2rem; margin-bottom: 1.5rem;">
-        <h2 style="margin-top: 0;">5. Espaces et contenus</h2>
+    <div class="card card-roomy">
+        <h2 class="mt-0">5. Espaces et contenus</h2>
         <p>
             Les espaces sont des environnements partagés créés et administrés par des utilisateurs
             (propriétaires). Le propriétaire d'un espace est responsable du contenu qui y est publié
@@ -83,8 +83,8 @@
         </p>
     </div>
 
-    <div class="card" style="padding: 2rem; margin-bottom: 1.5rem;">
-        <h2 style="margin-top: 0;">6. Disponibilité du service</h2>
+    <div class="card card-roomy">
+        <h2 class="mt-0">6. Disponibilité du service</h2>
         <p>
             L'application est fournie « en l'état » et sans garantie de disponibilité continue. Des
             interruptions de service peuvent survenir pour des raisons de maintenance, de mise à jour
@@ -96,8 +96,8 @@
         </p>
     </div>
 
-    <div class="card" style="padding: 2rem; margin-bottom: 1.5rem;">
-        <h2 style="margin-top: 0;">7. Propriété intellectuelle</h2>
+    <div class="card card-roomy">
+        <h2 class="mt-0">7. Propriété intellectuelle</h2>
         <p>
             L'ensemble des éléments constituant l'application (code source, design, logo, textes) est la
             propriété exclusive de ses développeurs. Toute reproduction ou exploitation non autorisée est
@@ -110,8 +110,8 @@
         </p>
     </div>
 
-    <div class="card" style="padding: 2rem; margin-bottom: 1.5rem;">
-        <h2 style="margin-top: 0;">8. Modification des CGU</h2>
+    <div class="card card-roomy">
+        <h2 class="mt-0">8. Modification des CGU</h2>
         <p>
             Les présentes CGU peuvent être modifiées à tout moment. Les utilisateurs seront informés
             de toute modification substantielle. La poursuite de l'utilisation du service après notification
@@ -119,8 +119,8 @@
         </p>
     </div>
 
-    <div class="card" style="padding: 2rem; margin-bottom: 1.5rem;">
-        <h2 style="margin-top: 0;">9. Droit applicable</h2>
+    <div class="card card-roomy">
+        <h2 class="mt-0">9. Droit applicable</h2>
         <p>
             Les présentes CGU sont régies par le droit français. Tout litige relatif à leur interprétation
             ou leur exécution relève de la compétence exclusive des tribunaux français.

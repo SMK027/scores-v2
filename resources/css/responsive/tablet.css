@@ -1,0 +1,43 @@
+/* -----------------------------------------------------------
+   Responsive - Tablette
+   ----------------------------------------------------------- */
+@media (max-width: 992px) {
+    .sidebar {
+        position: fixed;
+        left: -100%;
+        top: var(--navbar-height);
+        height: calc(100vh - var(--navbar-height));
+        z-index: 1500;
+        transition: left 0.3s ease;
+        box-shadow: var(--shadow-lg);
+    }
+
+    .sidebar.open {
+        left: 0;
+    }
+
+    .main-content.with-sidebar {
+        padding: 1.25rem;
+        margin-left: 0;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .calendar-filters {
+        grid-template-columns: repeat(2, minmax(160px, 1fr));
+    }
+
+    .stats-duo-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stats-evolution-chart-wrap {
+        height: 300px;
+    }
+}

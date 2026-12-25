@@ -58,19 +58,19 @@ $categories = [
     <div class="d-flex gap-1">
         <a href="/spaces/{!! $currentSpace['id'] !!}/play" class="btn btn-outline btn-sm">← Retour au lobby</a>
         @if ((int)$session['created_by'] === $currentUserId && $session['status'] === 'in_progress')
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/pause" style="display:inline;">
+            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/pause">
                 {!! csrf_field() !!}
                 <button type="submit" class="btn btn-outline btn-sm" data-confirm="Mettre en pause ?">⏸ Pause</button>
             </form>
         @endif
         @if ((int)$session['created_by'] === $currentUserId && $session['status'] === 'paused')
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/resume" style="display:inline;">
+            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/resume">
                 {!! csrf_field() !!}
                 <button type="submit" class="btn btn-success btn-sm">▶ Reprendre</button>
             </form>
         @endif
         @if ((int)$session['created_by'] === $currentUserId && in_array($session['status'], ['waiting', 'in_progress', 'paused']))
-            <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/cancel" style="display:inline;">
+            <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/cancel">
                 {!! csrf_field() !!}
                 <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Supprimer cette partie ?">🗑️ Supprimer</button>
             </form>
@@ -84,17 +84,17 @@ $categories = [
         @if ($session['status'] === 'waiting')
             <span class="badge badge-warning">⏳ En attente de joueurs… (<span id="player-count">{!! count($players) !!}/{!! $session['max_players'] !!}</span>)</span>
         @elseif ($session['status'] === 'paused')
-            <span class="badge badge-secondary" style="font-size:1.1em;">⏸ Partie en pause</span>
+            <span class="badge badge-secondary fs-lg">⏸ Partie en pause</span>
         @elseif ($session['status'] === 'completed')
             @if ($session['winner_id'])
-                <span class="badge badge-success" style="font-size:1.1em;">🏆 {{ $session['winner_name'] }} a gagné !</span>
+                <span class="badge badge-success fs-lg">🏆 {{ $session['winner_name'] }} a gagné !</span>
             @elseif ($isSolo)
-                <span class="badge badge-success" style="font-size:1.1em;">🏁 Partie terminée !</span>
+                <span class="badge badge-success fs-lg">🏁 Partie terminée !</span>
             @else
-                <span class="badge badge-secondary" style="font-size:1.1em;">🤝 Égalité !</span>
+                <span class="badge badge-secondary fs-lg">🤝 Égalité !</span>
             @endif
             @if (!empty($state['final_scores']))
-                <div style="margin-top:.5rem;" class="text-small">
+                <div class="text-small mt-half">
                     @php
  foreach ($players as $i => $p):
                         $pk = 'player' . $p['player_number'];
@@ -114,7 +114,7 @@ $categories = [
                     <button type="submit" class="btn btn-primary btn-sm">🔄 Rejouer</button>
                 </form>
                 @if (!empty($lobbyId))
-                    <a href="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/lobby" class="btn btn-outline btn-sm" style="margin-top:.5rem;">🏠 Retour au salon</a>
+                    <a href="/spaces/{!! $currentSpace['id'] !!}/play/{!! $session['id'] !!}/lobby" class="btn btn-outline btn-sm mt-half">🏠 Retour au salon</a>
                 @endif
             @endif
         @elseif ($session['status'] === 'cancelled')
@@ -187,7 +187,7 @@ $categories = [
                     <tr>
                         <th>Catégorie</th>
                         @foreach ($players as $p)
-                            <th style="text-align:center;">{{ $p['username'] }}</th>
+                            <th class="text-center-i">{{ $p['username'] }}</th>
                         @endforeach
                     </tr>
                 </thead>
@@ -213,7 +213,7 @@ $categories = [
                             $pk = 'player' . $p['player_number'];
                         
 @endphp
-                            <td style="text-align:center;" class="score-cell" data-player="{!! $pk !!}">
+                            <td class="score-cell text-center-i" data-player="{!! $pk !!}">
                                 {!! isset($state['scores'][$pk][$key]) ? (int)$state['scores'][$pk][$key] : '—' !!}
                             </td>
                         @endforeach
@@ -249,7 +249,7 @@ $categories = [
                             $pk = 'player' . $p['player_number'];
                         
 @endphp
-                            <td style="text-align:center;" id="bonus-player{!! $p['player_number'] !!}">{!! $phpBonuses[$pk] > 0 ? '+35' : '(' . $phpUpperSums[$pk] . '/63)' !!}</td>
+                            <td class="text-center-i" id="bonus-player{!! $p['player_number'] !!}">{!! $phpBonuses[$pk] > 0 ? '+35' : '(' . $phpUpperSums[$pk] . '/63)' !!}</td>
                         @endforeach
                     </tr>
                     <tr style="font-weight:bold;">
@@ -259,7 +259,7 @@ $categories = [
                             $pk = 'player' . $p['player_number'];
                         
 @endphp
-                            <td style="text-align:center;" id="total-player{!! $p['player_number'] !!}">{!! $phpTotals[$pk] !!}</td>
+                            <td class="text-center-i" id="total-player{!! $p['player_number'] !!}">{!! $phpTotals[$pk] !!}</td>
                         @endforeach
                     </tr>
                 </tbody>
@@ -586,14 +586,14 @@ $categories = [
         const body = statusDiv.querySelector('.card-body');
         let html = '';
         if (data.winner_id && !isSolo) {
-            html += '<span class="badge badge-success" style="font-size:1.1em;">🏆 ' + escapeHtml(data.winner_name || 'Gagnant') + ' a gagné !</span>';
+            html += '<span class="badge badge-success fs-lg">🏆 ' + escapeHtml(data.winner_name || 'Gagnant') + ' a gagné !</span>';
         } else if (isSolo) {
-            html += '<span class="badge badge-success" style="font-size:1.1em;">🏁 Partie terminée !</span>';
+            html += '<span class="badge badge-success fs-lg">🏁 Partie terminée !</span>';
         } else {
-            html += '<span class="badge badge-secondary" style="font-size:1.1em;">🤝 Égalité !</span>';
+            html += '<span class="badge badge-secondary fs-lg">🤝 Égalité !</span>';
         }
         if (data.game_state && data.game_state.final_scores) {
-            html += '<div style="margin-top:.5rem;" class="text-small">';
+            html += '<div class="text-small mt-half">';
             players.forEach(function(p, i) {
                 const pk = 'player' + p.player_number;
                 if (i > 0) html += '&nbsp;|&nbsp;';
@@ -607,7 +607,7 @@ $categories = [
              + `<input type="hidden" name="csrf_token" value="${csrfToken}">`
              + `<button type="submit" class="btn btn-primary btn-sm">🔄 Rejouer</button></form>`;
         if (lobbyId) {
-            html += ` <a href="/spaces/${spaceId}/play/${sessionId}/lobby" class="btn btn-outline btn-sm" style="margin-top:.5rem;">🏠 Retour au salon</a>`;
+            html += ` <a href="/spaces/${spaceId}/play/${sessionId}/lobby" class="btn btn-outline btn-sm mt-half">🏠 Retour au salon</a>`;
         }
         body.innerHTML = html;
         if (btnRoll) btnRoll.style.display = 'none';

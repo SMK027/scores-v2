@@ -6,7 +6,7 @@
     <title>{{ $title ?? 'Accueil' }} - Scores</title>
     <meta name="csrf-token" content="{!! csrf_token() !!}">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/style.css?v={!! filemtime(public_path('/css/style.css')) !!}">
+    @include('partials.assets')
 </head>
 <body>
     @php
@@ -244,7 +244,5 @@
             </p>
         </div>
     </footer>
-
-    <script src="/js/app.js?v={!! filemtime(public_path('/js/app.js')) !!}"></script>
 </body>
 </html>
