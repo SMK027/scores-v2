@@ -1,8 +1,8 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Planificateur (cron du conteneur : `php artisan schedule:run` chaque minute)
+Schedule::command('scores:purge-spaces')->everyMinute()->withoutOverlapping();
+Schedule::command('scores:archive-logs')->daily();
+Schedule::command('scores:process-account-deletions')->dailyAt('00:10')->withoutOverlapping();

@@ -82,7 +82,7 @@ class SearchApiController extends ApiController
 
     private function searchComments(int $spaceId, string $term): array
     {
-        $db = \App\Config\DB::connection()->getPdo();
+        $db = \Illuminate\Support\Facades\DB::connection()->getPdo();
         $stmt = $db->prepare("
             SELECT c.id, c.content, c.created_at, u.username, c.game_id
             FROM comments c
