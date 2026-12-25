@@ -32,8 +32,7 @@ class PasswordPolicy extends Model
     public function getPolicy(): array
     {
         try {
-            $stmt = $this->db->query("SELECT setting_key, setting_value, label FROM {$this->table}");
-            $rows = $stmt->fetchAll();
+            $rows = static::rows($this->q()->select('setting_key', 'setting_value', 'label'));
         } catch (\PDOException $e) {
             // Table pas encore créée → valeurs par défaut
             return self::$defaults;
@@ -59,8 +58,7 @@ class PasswordPolicy extends Model
     public function getPolicyWithLabels(): array
     {
         try {
-            $stmt = $this->db->query("SELECT id, setting_key, setting_value, label FROM {$this->table} ORDER BY id");
-            return $stmt->fetchAll();
+            return static::rows($this->q()->select('id', 'setting_key', 'setting_value', 'label')->orderBy('id'));
         } catch (\PDOException $e) {
             return [];
         }
@@ -71,8 +69,9 @@ class PasswordPolicy extends Model
      */
     public function updateSetting(string $key, string $value): bool
     {
-        $stmt = $this->db->prepare("UPDATE {$this->table} SET setting_value = :val WHERE setting_key = :key");
-        return $stmt->execute(['val' => $value, 'key' => $key]);
+        $this->q()->where('setting_key', $key)->update(['setting_value' => $value]);
+
+        return true;
     }
 
     /**

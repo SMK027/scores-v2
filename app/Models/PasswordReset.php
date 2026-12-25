@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle PasswordReset - Tokens de réinitialisation de mot de passe.
@@ -11,6 +13,11 @@ namespace App\Models;
 class PasswordReset extends Model
 {
     protected $table = 'password_resets';
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /**
      * Crée un token de réinitialisation pour un utilisateur.
@@ -25,8 +32,7 @@ class PasswordReset extends Model
         $expiresInMinutes = min(max($expiresInMinutes, 1), 4320);
 
         // Invalider les anciens tokens
-        $stmt = $this->db->prepare("UPDATE {$this->table} SET used = 1 WHERE user_id = :uid AND used = 0");
-        $stmt->execute(['uid' => $userId]);
+        $this->q()->where(['user_id' => $userId, 'used' => 0])->update(['used' => 1]);
 
         // Générer un nouveau token
         $token = bin2hex(random_bytes(32));
@@ -47,18 +53,12 @@ class PasswordReset extends Model
      */
     public function findValidToken(string $token): ?array
     {
-        $stmt = $this->db->prepare("
-            SELECT pr.*, u.email, u.username
-            FROM {$this->table} pr
-            JOIN users u ON u.id = pr.user_id
-            WHERE pr.token = :token
-              AND pr.used = 0
-              AND pr.expires_at > NOW()
-            LIMIT 1
-        ");
-        $stmt->execute(['token' => $token]);
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return static::row($this->q('pr')
+            ->join('users as u', 'u.id', '=', 'pr.user_id')
+            ->where('pr.token', $token)
+            ->where('pr.used', 0)
+            ->where('pr.expires_at', '>', now())
+            ->select('pr.*', 'u.email', 'u.username'));
     }
 
     /**
@@ -66,8 +66,9 @@ class PasswordReset extends Model
      */
     public function markUsed(string $token): bool
     {
-        $stmt = $this->db->prepare("UPDATE {$this->table} SET used = 1 WHERE token = :token");
-        return $stmt->execute(['token' => $token]);
+        $this->q()->where('token', $token)->update(['used' => 1]);
+
+        return true;
     }
 
     /**
@@ -75,8 +76,6 @@ class PasswordReset extends Model
      */
     public function purgeExpired(): int
     {
-        $stmt = $this->db->prepare("DELETE FROM {$this->table} WHERE expires_at < NOW() OR used = 1");
-        $stmt->execute();
-        return $stmt->rowCount();
+        return $this->q()->where('expires_at', '<', now())->orWhere('used', 1)->delete();
     }
 }

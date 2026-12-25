@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle ContactTicket - Tickets de contact entre espaces et modération.
@@ -11,6 +17,26 @@ namespace App\Models;
 class ContactTicket extends Model
 {
     protected $table = 'contact_tickets';
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(ContactMessage::class, 'ticket_id');
+    }
+
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function space(): BelongsTo
+    {
+        return $this->belongsTo(Space::class);
+    }
+
+    private function messageCountSubquery(): Builder
+    {
+        return ContactMessage::query()->selectRaw('COUNT(*)')->whereColumn('contact_messages.ticket_id', 't.id');
+    }
 
     public const CATEGORIES = [
         'assistance'           => 'Demande d\'assistance',
@@ -31,42 +57,17 @@ class ContactTicket extends Model
      */
     public function findBySpace(int $spaceId, int $page = 1, int $perPage = 20, string $status = ''): array
     {
-        $offset = ($page - 1) * $perPage;
-        $params = ['space_id' => $spaceId];
-        $where  = "t.space_id = :space_id";
+        $filtered = $this->q('t')
+            ->where('t.space_id', $spaceId)
+            ->when($status !== '', fn (Builder $q) => $q->where('t.status', $status));
 
-        if ($status !== '') {
-            $where .= " AND t.status = :status";
-            $params['status'] = $status;
-        }
+        $rows = (clone $filtered)
+            ->join('users as u', 'u.id', '=', 't.user_id')
+            ->select('t.*', 'u.username as author_username')
+            ->selectSub($this->messageCountSubquery(), 'message_count')
+            ->orderByDesc('t.updated_at');
 
-        $countStmt = $this->sql(
-            "SELECT COUNT(*) FROM {$this->table} t WHERE {$where}",
-            $params
-        );
-        $total = (int) $countStmt->fetchColumn();
-
-        $params['limit']  = $perPage;
-        $params['offset'] = $offset;
-
-        $stmt = $this->sql(
-            "SELECT t.*, u.username AS author_username,
-                    (SELECT COUNT(*) FROM contact_messages WHERE ticket_id = t.id) AS message_count
-             FROM {$this->table} t
-             JOIN users u ON u.id = t.user_id
-             WHERE {$where}
-             ORDER BY t.updated_at DESC
-             LIMIT :limit OFFSET :offset",
-            $params
-        );
-
-        return [
-            'data'     => $stmt->fetchAll(),
-            'total'    => $total,
-            'page'     => $page,
-            'perPage'  => $perPage,
-            'lastPage' => (int) ceil($total / $perPage),
-        ];
+        return static::paginateRows($rows, $page, $perPage, $filtered);
     }
 
     /**
@@ -74,27 +75,15 @@ class ContactTicket extends Model
      */
     public function findAll(string $status = '', string $category = ''): array
     {
-        $sql = "SELECT t.*, u.username AS author_username, s.name AS space_name,
-                       (SELECT COUNT(*) FROM contact_messages WHERE ticket_id = t.id) AS message_count
-                FROM {$this->table} t
-                JOIN users u ON u.id = t.user_id
-                JOIN spaces s ON s.id = t.space_id
-                WHERE 1=1";
-        $params = [];
-
-        if ($status !== '') {
-            $sql .= " AND t.status = :status";
-            $params['status'] = $status;
-        }
-        if ($category !== '') {
-            $sql .= " AND t.category = :category";
-            $params['category'] = $category;
-        }
-
-        $sql .= " ORDER BY FIELD(t.status, 'open', 'in_progress', 'closed'), t.updated_at DESC";
-
-        $stmt = $this->sql($sql, $params);
-        return $stmt->fetchAll();
+        return static::rows($this->q('t')
+            ->join('users as u', 'u.id', '=', 't.user_id')
+            ->join('spaces as s', 's.id', '=', 't.space_id')
+            ->when($status !== '', fn (Builder $q) => $q->where('t.status', $status))
+            ->when($category !== '', fn (Builder $q) => $q->where('t.category', $category))
+            ->select('t.*', 'u.username as author_username', 's.name as space_name')
+            ->selectSub($this->messageCountSubquery(), 'message_count')
+            ->orderByRaw("FIELD(t.status, 'open', 'in_progress', 'closed')")
+            ->orderByDesc('t.updated_at'));
     }
 
     /**
@@ -102,16 +91,11 @@ class ContactTicket extends Model
      */
     public function findWithDetails(int $id): ?array
     {
-        $stmt = $this->sql(
-            "SELECT t.*, u.username AS author_username, s.name AS space_name
-             FROM {$this->table} t
-             JOIN users u ON u.id = t.user_id
-             JOIN spaces s ON s.id = t.space_id
-             WHERE t.id = :id",
-            ['id' => $id]
-        );
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return static::row($this->q('t')
+            ->join('users as u', 'u.id', '=', 't.user_id')
+            ->join('spaces as s', 's.id', '=', 't.space_id')
+            ->where('t.id', $id)
+            ->select('t.*', 'u.username as author_username', 's.name as space_name'));
     }
 
     /**

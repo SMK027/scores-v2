@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle SpaceInvite - Gestion des invitations d'espace.
@@ -11,6 +13,16 @@ namespace App\Models;
 class SpaceInvite extends Model
 {
     protected $table = 'space_invites';
+
+    public function space(): BelongsTo
+    {
+        return $this->belongsTo(Space::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
 
     /**
      * Crée une invitation.
@@ -35,15 +47,11 @@ class SpaceInvite extends Model
      */
     public function findValidByToken(string $token): ?array
     {
-        $stmt = $this->sql(
-            "SELECT si.*, s.name as space_name
-             FROM {$this->table} si
-             INNER JOIN spaces s ON si.space_id = s.id
-             WHERE si.token = :token AND si.expires_at > NOW()",
-            ['token' => $token]
-        );
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return static::row($this->q('si')
+            ->join('spaces as s', 's.id', '=', 'si.space_id')
+            ->where('si.token', $token)
+            ->where('si.expires_at', '>', now())
+            ->select('si.*', 's.name as space_name'));
     }
 
     /**
@@ -51,14 +59,11 @@ class SpaceInvite extends Model
      */
     public function findActiveBySpace(int $spaceId): array
     {
-        $stmt = $this->sql(
-            "SELECT si.*, u.username as creator_name
-             FROM {$this->table} si
-             INNER JOIN users u ON si.created_by = u.id
-             WHERE si.space_id = :space_id AND si.expires_at > NOW()
-             ORDER BY si.created_at DESC",
-            ['space_id' => $spaceId]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('si')
+            ->join('users as u', 'u.id', '=', 'si.created_by')
+            ->where('si.space_id', $spaceId)
+            ->where('si.expires_at', '>', now())
+            ->orderByDesc('si.created_at')
+            ->select('si.*', 'u.username as creator_name'));
     }
 }

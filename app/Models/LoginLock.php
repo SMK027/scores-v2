@@ -20,16 +20,7 @@ class LoginLock extends Model
      */
     public function findActiveByIp(string $ip): ?array
     {
-        $stmt = $this->db->prepare("
-            SELECT * FROM {$this->table}
-            WHERE ip_address = :ip
-              AND locked_until > NOW()
-            ORDER BY locked_until DESC
-            LIMIT 1
-        ");
-        $stmt->execute(['ip' => $ip]);
-        $row = $stmt->fetch();
-        return $row ?: null;
+        return static::row($this->q()->where('ip_address', $ip)->where('locked_until', '>', now())->orderByDesc('locked_until'));
     }
 
     /**
@@ -39,17 +30,7 @@ class LoginLock extends Model
      */
     public function findActiveByUser(int $userId): ?array
     {
-        $stmt = $this->db->prepare("
-            SELECT * FROM {$this->table}
-            WHERE user_id = :uid
-              AND locked_until > NOW()
-            ORDER BY locked_until DESC
-            LIMIT 1
-        ");
-        $stmt->bindValue(':uid', $userId, \PDO::PARAM_INT);
-        $stmt->execute();
-        $row = $stmt->fetch();
-        return $row ?: null;
+        return static::row($this->q()->where('user_id', $userId)->where('locked_until', '>', now())->orderByDesc('locked_until'));
     }
 
     /**
@@ -81,8 +62,6 @@ class LoginLock extends Model
      */
     public function cleanExpired(): int
     {
-        $stmt = $this->db->prepare("DELETE FROM {$this->table} WHERE locked_until <= NOW()");
-        $stmt->execute();
-        return $stmt->rowCount();
+        return $this->q()->where('locked_until', '<=', now())->delete();
     }
 }

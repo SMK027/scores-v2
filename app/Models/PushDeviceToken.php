@@ -4,51 +4,38 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 class PushDeviceToken extends Model
 {
     protected $table = 'push_device_tokens';
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function upsertForUser(int $userId, string $expoPushToken, string $platform = 'unknown'): void
     {
-        $this->sql(
-            "INSERT INTO {$this->table} (user_id, expo_push_token, platform, created_at, updated_at)
-             VALUES (:user_id, :expo_push_token, :platform, NOW(), NOW())
-             ON DUPLICATE KEY UPDATE
-                user_id = VALUES(user_id),
-                platform = VALUES(platform),
-                updated_at = NOW()",
-            [
-                'user_id' => $userId,
-                'expo_push_token' => $expoPushToken,
-                'platform' => $platform,
-            ]
+        $now = now();
+        $this->q()->upsert(
+            [['user_id' => $userId, 'expo_push_token' => $expoPushToken, 'platform' => $platform, 'created_at' => $now, 'updated_at' => $now]],
+            ['expo_push_token'],
+            ['user_id', 'platform', 'updated_at'],
         );
     }
 
     public function deleteForUser(int $userId, string $expoPushToken): bool
     {
-        $stmt = $this->sql(
-            "DELETE FROM {$this->table} WHERE user_id = :user_id AND expo_push_token = :expo_push_token",
-            [
-                'user_id' => $userId,
-                'expo_push_token' => $expoPushToken,
-            ]
-        );
-
-        return $stmt->rowCount() > 0;
+        return $this->q()->where(['user_id' => $userId, 'expo_push_token' => $expoPushToken])->delete() > 0;
     }
 
     public function findTokensByUser(int $userId): array
     {
-        $stmt = $this->sql(
-            "SELECT expo_push_token FROM {$this->table} WHERE user_id = :user_id ORDER BY updated_at DESC",
-            ['user_id' => $userId]
-        );
-
         return array_values(array_filter(array_map(
-            static fn(array $row): string => (string) ($row['expo_push_token'] ?? ''),
-            $stmt->fetchAll()
+            'strval',
+            static::column($this->q()->where('user_id', $userId)->orderByDesc('updated_at'), 'expo_push_token')
         )));
     }
 

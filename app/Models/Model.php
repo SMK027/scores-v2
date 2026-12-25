@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use PDO;
 use PDOStatement;
@@ -42,14 +45,94 @@ abstract class Model extends EloquentModel
     }
 
     /**
+     * Requête Eloquent sur la table du modèle, avec un alias optionnel (« sm » → space_members AS sm).
+     */
+    protected function q(?string $alias = null): Builder
+    {
+        $query = static::query();
+        if ($alias !== null) {
+            $query->from($this->getTable() . ' as ' . $alias);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Résultats d'une requête sous forme de tableaux associatifs (forme attendue par les vues).
+     * Les attributs bruts sont renvoyés : $hidden et les accesseurs ne s'appliquent pas.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected static function rows(Builder|QueryBuilder|Collection|iterable $source): array
+    {
+        if ($source instanceof Builder || $source instanceof QueryBuilder) {
+            $source = $source->get();
+        }
+
+        $rows = [];
+        foreach ($source as $item) {
+            $rows[] = static::attributesOf($item);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Premier résultat d'une requête en tableau associatif, ou null.
+     */
+    protected static function row(Builder|QueryBuilder|EloquentModel|null $source): ?array
+    {
+        if ($source instanceof Builder || $source instanceof QueryBuilder) {
+            $source = $source->first();
+        }
+
+        return $source === null ? null : static::attributesOf($source);
+    }
+
+    /**
+     * Valeurs d'une colonne.
+     *
+     * @return list<mixed>
+     */
+    protected static function column(Builder|QueryBuilder $query, string $column): array
+    {
+        return $query->pluck($column)->all();
+    }
+
+    /**
+     * Page de résultats au format utilisé par les vues : data, total, page, perPage, lastPage.
+     * Le total est compté sur $countQuery (sans jointures d'affichage) quand il est fourni.
+     */
+    protected static function paginateRows(Builder|QueryBuilder $query, int $page, int $perPage, Builder|QueryBuilder|null $countQuery = null, int $minLastPage = 0): array
+    {
+        $page = max(1, $page);
+        $counter = $countQuery ?? $query;
+        $total = ($counter instanceof Builder ? $counter->toBase() : $counter)->getCountForPagination();
+
+        return [
+            'data'     => static::rows($query->forPage($page, $perPage)),
+            'total'    => $total,
+            'page'     => $page,
+            'perPage'  => $perPage,
+            'lastPage' => max($minLastPage, (int) ceil($total / $perPage)),
+        ];
+    }
+
+    private static function attributesOf(mixed $item): array
+    {
+        return match (true) {
+            $item instanceof EloquentModel => $item->getAttributes(),
+            is_array($item) => $item,
+            default => (array) $item,
+        };
+    }
+
+    /**
      * Trouve un enregistrement par son ID.
      */
     public function findRow(int $id): ?array
     {
-        $stmt = $this->sql("SELECT * FROM {$this->table} WHERE {$this->primaryKey} = :id LIMIT 1", ['id' => $id]);
-        $result = $stmt->fetch();
-
-        return $result ?: null;
+        return static::row($this->q()->whereKey($id));
     }
 
     /**
@@ -57,9 +140,7 @@ abstract class Model extends EloquentModel
      */
     public function findAll(string $orderBy = 'id', string $direction = 'ASC'): array
     {
-        $direction = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
-
-        return $this->pdo()->query("SELECT * FROM {$this->table} ORDER BY {$orderBy} {$direction}")->fetchAll();
+        return static::rows($this->q()->orderBy($orderBy, strtoupper($direction) === 'DESC' ? 'desc' : 'asc'));
     }
 
     /**
@@ -67,10 +148,7 @@ abstract class Model extends EloquentModel
      */
     public function findBy(array $criteria, string $orderBy = 'id', string $direction = 'ASC'): array
     {
-        $direction = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
-        [$where, $params] = $this->buildWhere($criteria);
-
-        return $this->sql("SELECT * FROM {$this->table} WHERE {$where} ORDER BY {$orderBy} {$direction}", $params)->fetchAll();
+        return static::rows($this->q()->where($criteria)->orderBy($orderBy, strtoupper($direction) === 'DESC' ? 'desc' : 'asc'));
     }
 
     /**
@@ -78,10 +156,7 @@ abstract class Model extends EloquentModel
      */
     public function findOneBy(array $criteria): ?array
     {
-        [$where, $params] = $this->buildWhere($criteria);
-        $result = $this->sql("SELECT * FROM {$this->table} WHERE {$where} LIMIT 1", $params)->fetch();
-
-        return $result ?: null;
+        return static::row($this->q()->where($criteria));
     }
 
     /**
@@ -89,7 +164,7 @@ abstract class Model extends EloquentModel
      */
     public function insertRow(array $data): int
     {
-        return (int) DB::table($this->table)->insertGetId($data);
+        return (int) $this->q()->insertGetId($data);
     }
 
     /**
@@ -97,7 +172,7 @@ abstract class Model extends EloquentModel
      */
     public function updateRow(int $id, array $data): bool
     {
-        DB::table($this->table)->where($this->primaryKey, $id)->update($data);
+        $this->q()->whereKey($id)->update($data);
 
         return true;
     }
@@ -107,7 +182,7 @@ abstract class Model extends EloquentModel
      */
     public function deleteRow(int $id): bool
     {
-        DB::table($this->table)->where($this->primaryKey, $id)->delete();
+        $this->q()->whereKey($id)->delete();
 
         return true;
     }
@@ -117,7 +192,7 @@ abstract class Model extends EloquentModel
      */
     public function countWhere(array $criteria = []): int
     {
-        return DB::table($this->table)->where($criteria)->count();
+        return $this->q()->where($criteria)->count();
     }
 
     /**
@@ -129,20 +204,5 @@ abstract class Model extends EloquentModel
         $stmt->execute($params);
 
         return $stmt;
-    }
-
-    /**
-     * @return array{0: string, 1: array<string, mixed>}
-     */
-    private function buildWhere(array $criteria): array
-    {
-        $conditions = [];
-        $params = [];
-        foreach ($criteria as $column => $value) {
-            $conditions[] = "{$column} = :{$column}";
-            $params[$column] = $value;
-        }
-
-        return [implode(' AND ', $conditions), $params];
     }
 }

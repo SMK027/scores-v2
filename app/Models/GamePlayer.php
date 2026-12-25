@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle GamePlayer - Joueurs participant à une partie.
@@ -11,6 +13,16 @@ namespace App\Models;
 class GamePlayer extends Model
 {
     protected $table = 'game_players';
+
+    public function game(): BelongsTo
+    {
+        return $this->belongsTo(Game::class);
+    }
+
+    public function player(): BelongsTo
+    {
+        return $this->belongsTo(Player::class);
+    }
 
     /**
      * Vérifie qu'aucun joueur lié à un compte restreint n'est ajouté à la partie.
@@ -23,11 +35,7 @@ class GamePlayer extends Model
             return;
         }
 
-        $gameStmt = $this->sql(
-            "SELECT competition_id, space_id FROM games WHERE id = :game_id LIMIT 1",
-            ['game_id' => $gameId]
-        );
-        $game = $gameStmt->fetch();
+        $game = static::row(Game::query()->whereKey($gameId)->select('competition_id', 'space_id'));
         if (!$game) {
             return;
         }
@@ -40,16 +48,11 @@ class GamePlayer extends Model
             return;
         }
 
-        $placeholders = implode(',', array_fill(0, count($normalizedIds), '?'));
-        $stmt = $this->db->prepare(
-            "SELECT p.id, p.name, p.user_id
-             FROM players p
-             WHERE p.space_id = ?
-               AND p.deleted_at IS NULL
-               AND p.id IN ({$placeholders})"
-        );
-        $stmt->execute(array_merge([$spaceId], $normalizedIds));
-        $players = $stmt->fetchAll();
+        $players = static::rows(Player::query()
+            ->where('space_id', $spaceId)
+            ->whereNull('deleted_at')
+            ->whereIn('id', $normalizedIds)
+            ->select('id', 'name', 'user_id'));
 
         if (count($players) !== count($normalizedIds)) {
             throw new \DomainException('Un ou plusieurs joueurs sont indisponibles pour cette partie.');
@@ -92,23 +95,13 @@ class GamePlayer extends Model
      */
     public function findByGame(int $gameId): array
     {
-        $stmt = $this->sql(
-            "SELECT gp.*, p.name as player_name
-             FROM {$this->table} gp
-             INNER JOIN players p ON gp.player_id = p.id
-             ORDER BY gp.`rank` ASC, gp.total_score DESC",
-            []
-        );
-        // Utilisation avec WHERE
-        $stmt = $this->sql(
-            "SELECT gp.*, p.name as player_name
-             FROM {$this->table} gp
-             INNER JOIN players p ON gp.player_id = p.id
-             WHERE gp.game_id = :game_id
-             ORDER BY CASE WHEN gp.`rank` IS NULL THEN 1 ELSE 0 END, gp.`rank` ASC, gp.total_score DESC",
-            ['game_id' => $gameId]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('gp')
+            ->join('players as p', 'p.id', '=', 'gp.player_id')
+            ->where('gp.game_id', $gameId)
+            ->orderByRaw('gp.`rank` IS NULL')
+            ->orderBy('gp.rank')
+            ->orderByDesc('gp.total_score')
+            ->select('gp.*', 'p.name as player_name'));
     }
 
     /**
@@ -131,6 +124,6 @@ class GamePlayer extends Model
      */
     public function removeAllByGame(int $gameId): void
     {
-        $this->sql("DELETE FROM {$this->table} WHERE game_id = :game_id", ['game_id' => $gameId]);
+        $this->q()->where('game_id', $gameId)->delete();
     }
 }

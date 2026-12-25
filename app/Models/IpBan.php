@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\HasBanFilters;
+
+
 
 /**
  * Modèle IpBan - Bannissement d'adresses IP.
  */
 class IpBan extends Model
 {
+    use HasBanFilters;
+
     protected $table = 'ip_bans';
 
     /**
@@ -17,19 +22,11 @@ class IpBan extends Model
      */
     public function findActiveBan(string $ip): ?array
     {
-        $stmt = $this->sql(
-            "SELECT ib.*, u_mod.username AS banned_by_username
-             FROM {$this->table} ib
-             LEFT JOIN users u_mod ON ib.banned_by = u_mod.id
-             WHERE ib.ip_address = :ip
-               AND ib.is_active = 1
-               AND (ib.expires_at IS NULL OR ib.expires_at > NOW())
-             ORDER BY ib.created_at DESC
-             LIMIT 1",
-            ['ip' => $ip]
-        );
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return static::row(static::whereActiveBan($this->q('ib'), 'ib')
+            ->leftJoin('users as u_mod', 'u_mod.id', '=', 'ib.banned_by')
+            ->where('ib.ip_address', $ip)
+            ->orderByDesc('ib.created_at')
+            ->select('ib.*', 'u_mod.username as banned_by_username'));
     }
 
     /**
@@ -47,72 +44,18 @@ class IpBan extends Model
     }
 
     /**
-     * Annule un bannissement d'IP.
-     */
-    public function revoke(int $banId, int $revokedBy): bool
-    {
-        $stmt = $this->db->prepare("
-            UPDATE {$this->table}
-            SET is_active = 0, revoked_by = :revoked_by, revoked_at = NOW()
-            WHERE id = :id
-        ");
-        return $stmt->execute(['id' => $banId, 'revoked_by' => $revokedBy]);
-    }
-
-    /**
      * Liste tous les bannissements d'IP avec pagination.
      */
     public function listAll(int $page = 1, int $perPage = 20, string $filter = 'all'): array
     {
-        $where = '';
-        if ($filter === 'active') {
-            $where = 'WHERE ib.is_active = 1 AND (ib.expires_at IS NULL OR ib.expires_at > NOW())';
-        } elseif ($filter === 'expired') {
-            $where = 'WHERE ib.is_active = 1 AND ib.expires_at IS NOT NULL AND ib.expires_at <= NOW()';
-        } elseif ($filter === 'revoked') {
-            $where = 'WHERE ib.is_active = 0';
-        }
+        $filtered = static::filterBans($this->q('ib'), 'ib', $filter);
 
-        $countStmt = $this->db->prepare("SELECT COUNT(*) FROM {$this->table} ib {$where}");
-        $countStmt->execute();
-        $total = (int) $countStmt->fetchColumn();
+        $rows = (clone $filtered)
+            ->leftJoin('users as u_mod', 'u_mod.id', '=', 'ib.banned_by')
+            ->leftJoin('users as u_rev', 'u_rev.id', '=', 'ib.revoked_by')
+            ->select('ib.*', 'u_mod.username as banned_by_username', 'u_rev.username as revoked_by_username')
+            ->orderByDesc('ib.created_at');
 
-        $offset = ($page - 1) * $perPage;
-        $stmt = $this->db->prepare("
-            SELECT ib.*,
-                   u_mod.username AS banned_by_username,
-                   u_rev.username AS revoked_by_username
-            FROM {$this->table} ib
-            LEFT JOIN users u_mod ON ib.banned_by = u_mod.id
-            LEFT JOIN users u_rev ON ib.revoked_by = u_rev.id
-            {$where}
-            ORDER BY ib.created_at DESC
-            LIMIT {$perPage} OFFSET {$offset}
-        ");
-        $stmt->execute();
-
-        return [
-            'data'     => $stmt->fetchAll(),
-            'total'    => $total,
-            'page'     => $page,
-            'perPage'  => $perPage,
-            'lastPage' => max(1, (int) ceil($total / $perPage)),
-        ];
-    }
-
-    /**
-     * Désactive automatiquement les bans d'IP expirés.
-     */
-    public function cleanExpired(): int
-    {
-        $stmt = $this->db->prepare("
-            UPDATE {$this->table}
-            SET is_active = 0
-            WHERE is_active = 1
-              AND expires_at IS NOT NULL
-              AND expires_at <= NOW()
-        ");
-        $stmt->execute();
-        return $stmt->rowCount();
+        return static::paginateRows($rows, $page, $perPage, $filtered, 1);
     }
 }

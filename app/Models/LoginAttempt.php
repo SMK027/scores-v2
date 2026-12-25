@@ -29,15 +29,7 @@ class LoginAttempt extends Model
      */
     public function countRecentByIp(string $ip, int $windowMinutes): int
     {
-        $stmt = $this->db->prepare("
-            SELECT COUNT(*) FROM {$this->table}
-            WHERE ip_address = :ip
-              AND attempted_at >= DATE_SUB(NOW(), INTERVAL :minutes MINUTE)
-        ");
-        $stmt->bindValue(':ip', $ip);
-        $stmt->bindValue(':minutes', $windowMinutes, \PDO::PARAM_INT);
-        $stmt->execute();
-        return (int) $stmt->fetchColumn();
+        return $this->q()->where('ip_address', $ip)->where('attempted_at', '>=', now()->subMinutes($windowMinutes))->count();
     }
 
     /**
@@ -45,15 +37,7 @@ class LoginAttempt extends Model
      */
     public function countRecentByUser(int $userId, int $windowMinutes): int
     {
-        $stmt = $this->db->prepare("
-            SELECT COUNT(*) FROM {$this->table}
-            WHERE user_id = :uid
-              AND attempted_at >= DATE_SUB(NOW(), INTERVAL :minutes MINUTE)
-        ");
-        $stmt->bindValue(':uid', $userId, \PDO::PARAM_INT);
-        $stmt->bindValue(':minutes', $windowMinutes, \PDO::PARAM_INT);
-        $stmt->execute();
-        return (int) $stmt->fetchColumn();
+        return $this->q()->where('user_id', $userId)->where('attempted_at', '>=', now()->subMinutes($windowMinutes))->count();
     }
 
     /**
@@ -61,13 +45,7 @@ class LoginAttempt extends Model
      */
     public function cleanOld(int $olderThanMinutes = 1440): int
     {
-        $stmt = $this->db->prepare("
-            DELETE FROM {$this->table}
-            WHERE attempted_at < DATE_SUB(NOW(), INTERVAL :minutes MINUTE)
-        ");
-        $stmt->bindValue(':minutes', $olderThanMinutes, \PDO::PARAM_INT);
-        $stmt->execute();
-        return $stmt->rowCount();
+        return $this->q()->where('attempted_at', '<', now()->subMinutes($olderThanMinutes))->delete();
     }
 
     /**
@@ -75,8 +53,9 @@ class LoginAttempt extends Model
      */
     public function clearByIp(string $ip): bool
     {
-        $stmt = $this->db->prepare("DELETE FROM {$this->table} WHERE ip_address = :ip");
-        return $stmt->execute(['ip' => $ip]);
+        $this->q()->where('ip_address', $ip)->delete();
+
+        return true;
     }
 
     /**
@@ -84,7 +63,8 @@ class LoginAttempt extends Model
      */
     public function clearByUser(int $userId): bool
     {
-        $stmt = $this->db->prepare("DELETE FROM {$this->table} WHERE user_id = :uid");
-        return $stmt->execute(['uid' => $userId]);
+        $this->q()->where('user_id', $userId)->delete();
+
+        return true;
     }
 }

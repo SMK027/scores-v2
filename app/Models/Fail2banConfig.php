@@ -34,8 +34,7 @@ class Fail2banConfig extends Model
     public function getConfig(): array
     {
         try {
-            $stmt = $this->db->query("SELECT setting_key, setting_value FROM {$this->table}");
-            $rows = $stmt->fetchAll();
+            $rows = static::rows($this->q()->select('setting_key', 'setting_value'));
         } catch (\PDOException $e) {
             return self::$defaults;
         }
@@ -60,8 +59,7 @@ class Fail2banConfig extends Model
     public function getConfigWithLabels(): array
     {
         try {
-            $stmt = $this->db->query("SELECT id, setting_key, setting_value, label FROM {$this->table} ORDER BY id");
-            return $stmt->fetchAll();
+            return static::rows($this->q()->select('id', 'setting_key', 'setting_value', 'label')->orderBy('id'));
         } catch (\PDOException $e) {
             return [];
         }
@@ -72,8 +70,9 @@ class Fail2banConfig extends Model
      */
     public function updateSetting(string $key, string $value): bool
     {
-        $stmt = $this->db->prepare("UPDATE {$this->table} SET setting_value = :val WHERE setting_key = :key");
-        return $stmt->execute(['val' => $value, 'key' => $key]);
+        $this->q()->where('setting_key', $key)->update(['setting_value' => $value]);
+
+        return true;
     }
 
     /**

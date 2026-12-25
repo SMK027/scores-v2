@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle EmailVerification - Tokens de vérification d'adresse email.
@@ -12,6 +14,11 @@ namespace App\Models;
 class EmailVerification extends Model
 {
     protected $table = 'email_verification_tokens';
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /**
      * Génère un nouveau code de vérification pour un utilisateur.
@@ -22,10 +29,7 @@ class EmailVerification extends Model
     public function generateCode(int $userId, string $email): string
     {
         // Invalider les anciens codes non utilisés
-        $stmt = $this->db->prepare(
-            "UPDATE {$this->table} SET used = 1 WHERE user_id = :uid AND used = 0"
-        );
-        $stmt->execute(['uid' => $userId]);
+        $this->q()->where(['user_id' => $userId, 'used' => 0])->update(['used' => 1]);
 
         // Code à 6 chiffres aléatoire (cryptographiquement sûr)
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
@@ -47,17 +51,9 @@ class EmailVerification extends Model
      */
     public function findValidCode(int $userId, string $code): ?array
     {
-        $stmt = $this->db->prepare("
-            SELECT * FROM {$this->table}
-            WHERE user_id = :uid
-              AND code = :code
-              AND used = 0
-              AND expires_at > NOW()
-            LIMIT 1
-        ");
-        $stmt->execute(['uid' => $userId, 'code' => $code]);
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return static::row($this->q()
+            ->where(['user_id' => $userId, 'code' => $code, 'used' => 0])
+            ->where('expires_at', '>', now()));
     }
 
     /**
@@ -65,10 +61,7 @@ class EmailVerification extends Model
      */
     public function markUsed(int $id): void
     {
-        $stmt = $this->db->prepare(
-            "UPDATE {$this->table} SET used = 1 WHERE id = :id"
-        );
-        $stmt->execute(['id' => $id]);
+        $this->updateRow($id, ['used' => 1]);
     }
 
     /**
@@ -77,13 +70,7 @@ class EmailVerification extends Model
      */
     public function countRecentCodes(int $userId, int $hours = 24): int
     {
-        $stmt = $this->db->prepare(
-            "SELECT COUNT(*) FROM {$this->table}
-             WHERE user_id = :uid
-               AND created_at >= NOW() - INTERVAL :hours HOUR"
-        );
-        $stmt->execute(['uid' => $userId, 'hours' => $hours]);
-        return (int) $stmt->fetchColumn();
+        return $this->q()->where('user_id', $userId)->where('created_at', '>=', now()->subHours($hours))->count();
     }
 
     /**
@@ -91,10 +78,6 @@ class EmailVerification extends Model
      */
     public function purgeExpired(): int
     {
-        $stmt = $this->db->prepare(
-            "DELETE FROM {$this->table} WHERE expires_at < NOW() OR used = 1"
-        );
-        $stmt->execute();
-        return $stmt->rowCount();
+        return $this->q()->where('expires_at', '<', now())->orWhere('used', 1)->delete();
     }
 }

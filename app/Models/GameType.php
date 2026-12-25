@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
 
 /**
  * Modèle GameType - Types de jeux disponibles dans un espace ou globalement.
@@ -12,24 +16,23 @@ class GameType extends Model
 {
     protected $table = 'game_types';
 
-    /**
-     * Sous-requête SQL pour le temps moyen effectif de manche (en secondes).
-     * Durée effective = (ended_at - started_at) - somme des pauses.
-     * Ne prend en compte que les manches terminées.
-     */
-    private function avgRoundDurationSubquery(): string
+    public function games(): HasMany
     {
-        return "(SELECT ROUND(AVG(
-                    TIMESTAMPDIFF(SECOND, r.started_at, r.ended_at)
-                    - COALESCE((SELECT SUM(rp.duration_seconds) FROM round_pauses rp WHERE rp.round_id = r.id), 0)
-                ))
-                FROM rounds r
-                INNER JOIN games g ON g.id = r.game_id
-                WHERE g.game_type_id = gt.id
-                  AND r.status = 'completed'
-                  AND r.started_at IS NOT NULL
-                  AND r.ended_at IS NOT NULL
-               ) as avg_round_duration";
+        return $this->hasMany(Game::class);
+    }
+
+    /**
+     * Durée moyenne (secondes, pauses déduites) des manches terminées ; à filtrer sur g.game_type_id.
+     */
+    private function averageRoundDurationQuery(): Builder
+    {
+        return Round::query()
+            ->from('rounds as r')
+            ->join('games as g', 'g.id', '=', 'r.game_id')
+            ->where('r.status', 'completed')
+            ->whereNotNull('r.started_at')
+            ->whereNotNull('r.ended_at')
+            ->selectRaw('ROUND(AVG(TIMESTAMPDIFF(SECOND, r.started_at, r.ended_at) - COALESCE((SELECT SUM(rp.duration_seconds) FROM round_pauses rp WHERE rp.round_id = r.id), 0))) AS avg_duration');
     }
 
     /**
@@ -37,16 +40,13 @@ class GameType extends Model
      */
     public function findBySpace(int $spaceId): array
     {
-        $stmt = $this->sql(
-            "SELECT gt.*,
-                    (SELECT COUNT(*) FROM games WHERE game_type_id = gt.id) as game_count,
-                    {$this->avgRoundDurationSubquery()}
-             FROM {$this->table} gt
-             WHERE gt.space_id = :space_id OR gt.is_global = 1
-             ORDER BY gt.is_global ASC, gt.name ASC",
-            ['space_id' => $spaceId]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('gt')
+            ->select('gt.*')
+            ->selectSub(Game::query()->selectRaw('COUNT(*)')->whereColumn('games.game_type_id', 'gt.id'), 'game_count')
+            ->selectSub($this->averageRoundDurationQuery()->whereColumn('g.game_type_id', 'gt.id'), 'avg_round_duration')
+            ->where(fn (Builder $q) => $q->where('gt.space_id', $spaceId)->orWhere('gt.is_global', 1))
+            ->orderBy('gt.is_global')
+            ->orderBy('gt.name'));
     }
 
     /**
@@ -54,16 +54,13 @@ class GameType extends Model
      */
     public function findBySpaceOnly(int $spaceId): array
     {
-        $stmt = $this->sql(
-            "SELECT gt.*,
-                    (SELECT COUNT(*) FROM games WHERE game_type_id = gt.id) as game_count,
-                    {$this->avgRoundDurationSubquery()}
-             FROM {$this->table} gt
-             WHERE gt.space_id = :space_id AND gt.is_global = 0
-             ORDER BY gt.name ASC",
-            ['space_id' => $spaceId]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('gt')
+            ->select('gt.*')
+            ->selectSub(Game::query()->selectRaw('COUNT(*)')->whereColumn('games.game_type_id', 'gt.id'), 'game_count')
+            ->selectSub($this->averageRoundDurationQuery()->whereColumn('g.game_type_id', 'gt.id'), 'avg_round_duration')
+            ->where('gt.space_id', $spaceId)
+            ->where('gt.is_global', 0)
+            ->orderBy('gt.name'));
     }
 
     /**
@@ -71,15 +68,12 @@ class GameType extends Model
      */
     public function findGlobal(): array
     {
-        $stmt = $this->sql(
-            "SELECT gt.*,
-                    (SELECT COUNT(*) FROM games WHERE game_type_id = gt.id) as game_count,
-                    {$this->avgRoundDurationSubquery()}
-             FROM {$this->table} gt
-             WHERE gt.is_global = 1
-             ORDER BY gt.name ASC"
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('gt')
+            ->select('gt.*')
+            ->selectSub(Game::query()->selectRaw('COUNT(*)')->whereColumn('games.game_type_id', 'gt.id'), 'game_count')
+            ->selectSub($this->averageRoundDurationQuery()->whereColumn('g.game_type_id', 'gt.id'), 'avg_round_duration')
+            ->where('gt.is_global', 1)
+            ->orderBy('gt.name'));
     }
 
     /**
@@ -88,21 +82,9 @@ class GameType extends Model
      */
     public function getAverageRoundDuration(int $gameTypeId): ?int
     {
-        $stmt = $this->db->prepare(
-            "SELECT ROUND(AVG(
-                TIMESTAMPDIFF(SECOND, r.started_at, r.ended_at)
-                - COALESCE((SELECT SUM(rp.duration_seconds) FROM round_pauses rp WHERE rp.round_id = r.id), 0)
-            ))
-             FROM rounds r
-             INNER JOIN games g ON g.id = r.game_id
-             WHERE g.game_type_id = :gt_id
-               AND r.status = 'completed'
-               AND r.started_at IS NOT NULL
-               AND r.ended_at IS NOT NULL"
-        );
-        $stmt->execute(['gt_id' => $gameTypeId]);
-        $value = $stmt->fetchColumn();
-        return ($value === null || $value === false) ? null : (int) $value;
+        $value = $this->averageRoundDurationQuery()->where('g.game_type_id', $gameTypeId)->toBase()->first()?->avg_duration;
+
+        return $value === null ? null : (int) $value;
     }
 
     /**
@@ -126,11 +108,7 @@ class GameType extends Model
      */
     public function replaceWithGlobal(int $localId, int $globalId): int
     {
-        $stmt = $this->db->prepare(
-            "UPDATE games SET game_type_id = :global_id WHERE game_type_id = :local_id"
-        );
-        $stmt->execute(['global_id' => $globalId, 'local_id' => $localId]);
-        $updatedCount = $stmt->rowCount();
+        $updatedCount = Game::query()->where('game_type_id', $localId)->update(['game_type_id' => $globalId]);
 
         $this->deleteRow($localId);
 

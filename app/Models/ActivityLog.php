@@ -4,10 +4,18 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 class ActivityLog extends Model
 {
     protected $table = 'activity_logs';
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /**
      * Journalise une action sur un espace.
@@ -93,16 +101,14 @@ class ActivityLog extends Model
      */
     public function getBySpace(int $spaceId, int $limit = 50, int $offset = 0): array
     {
-        $stmt = $this->sql(
-            "SELECT al.*, u.username 
-             FROM {$this->table} al
-             LEFT JOIN users u ON al.user_id = u.id
-             WHERE al.scope = 'space' AND al.scope_id = :space_id
-             ORDER BY al.created_at DESC
-             LIMIT :lim OFFSET :off",
-            ['space_id' => $spaceId, 'lim' => $limit, 'off' => $offset]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('al')
+            ->leftJoin('users as u', 'u.id', '=', 'al.user_id')
+            ->where('al.scope', 'space')
+            ->where('al.scope_id', $spaceId)
+            ->orderByDesc('al.created_at')
+            ->offset($offset)
+            ->limit($limit)
+            ->select('al.*', 'u.username'));
     }
 
     /**
@@ -110,16 +116,14 @@ class ActivityLog extends Model
      */
     public function getByCompetition(int $competitionId, int $limit = 50, int $offset = 0): array
     {
-        $stmt = $this->sql(
-            "SELECT al.*, u.username
-             FROM {$this->table} al
-             LEFT JOIN users u ON al.user_id = u.id
-             WHERE al.scope = 'competition' AND al.scope_id = :comp_id
-             ORDER BY al.created_at DESC
-             LIMIT :lim OFFSET :off",
-            ['comp_id' => $competitionId, 'lim' => $limit, 'off' => $offset]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('al')
+            ->leftJoin('users as u', 'u.id', '=', 'al.user_id')
+            ->where('al.scope', 'competition')
+            ->where('al.scope_id', $competitionId)
+            ->orderByDesc('al.created_at')
+            ->offset($offset)
+            ->limit($limit)
+            ->select('al.*', 'u.username'));
     }
 
     /**
@@ -127,16 +131,13 @@ class ActivityLog extends Model
      */
     public function getAdminLogs(int $limit = 50, int $offset = 0): array
     {
-        $stmt = $this->sql(
-            "SELECT al.*, u.username
-             FROM {$this->table} al
-             LEFT JOIN users u ON al.user_id = u.id
-             WHERE al.scope = 'admin'
-             ORDER BY al.created_at DESC
-             LIMIT :lim OFFSET :off",
-            ['lim' => $limit, 'off' => $offset]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('al')
+            ->leftJoin('users as u', 'u.id', '=', 'al.user_id')
+            ->where('al.scope', 'admin')
+            ->orderByDesc('al.created_at')
+            ->offset($offset)
+            ->limit($limit)
+            ->select('al.*', 'u.username'));
     }
 
     /**
@@ -144,53 +145,14 @@ class ActivityLog extends Model
      */
     public function search(array $filters = [], int $page = 1, int $perPage = 50): array
     {
-        $where = [];
-        $params = [];
+        $query = $this->q('al')
+            ->leftJoin('users as u', 'u.id', '=', 'al.user_id')
+            ->when(!empty($filters['scope']), fn (Builder $q) => $q->where('al.scope', $filters['scope']))
+            ->when(!empty($filters['action']), fn (Builder $q) => $q->where('al.action', 'like', '%' . $filters['action'] . '%'))
+            ->when(!empty($filters['user']), fn (Builder $q) => $q->where('u.username', 'like', '%' . $filters['user'] . '%'))
+            ->select('al.*', 'u.username')
+            ->orderByDesc('al.created_at');
 
-        if (!empty($filters['scope'])) {
-            $where[] = 'al.scope = :scope';
-            $params['scope'] = $filters['scope'];
-        }
-        if (!empty($filters['action'])) {
-            $where[] = 'al.action LIKE :action';
-            $params['action'] = '%' . $filters['action'] . '%';
-        }
-        if (!empty($filters['user'])) {
-            $where[] = 'u.username LIKE :user';
-            $params['user'] = '%' . $filters['user'] . '%';
-        }
-
-        $whereClause = !empty($where) ? 'WHERE ' . implode(' AND ', $where) : '';
-        $offset = ($page - 1) * $perPage;
-
-        // Count total
-        $countStmt = $this->sql(
-            "SELECT COUNT(*) FROM {$this->table} al
-             LEFT JOIN users u ON al.user_id = u.id
-             {$whereClause}",
-            $params
-        );
-        $total = (int) $countStmt->fetchColumn();
-
-        // Fetch page
-        $params['lim'] = $perPage;
-        $params['off'] = $offset;
-        $stmt = $this->sql(
-            "SELECT al.*, u.username
-             FROM {$this->table} al
-             LEFT JOIN users u ON al.user_id = u.id
-             {$whereClause}
-             ORDER BY al.created_at DESC
-             LIMIT :lim OFFSET :off",
-            $params
-        );
-
-        return [
-            'data'     => $stmt->fetchAll(),
-            'total'    => $total,
-            'page'     => $page,
-            'perPage'  => $perPage,
-            'lastPage' => max(1, (int) ceil($total / $perPage)),
-        ];
+        return static::paginateRows($query, $page, $perPage, null, 1);
     }
 }

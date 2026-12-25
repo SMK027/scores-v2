@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle Notification — notifications in-app pour les utilisateurs.
@@ -11,6 +15,21 @@ namespace App\Models;
 class Notification extends Model
 {
     protected $table = 'notifications';
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function scopeForUser(Builder $query, int $userId): void
+    {
+        $query->where('user_id', $userId);
+    }
+
+    public function scopeUnread(Builder $query): void
+    {
+        $query->where('is_read', 0);
+    }
 
     // Types de notifications supportés
     public const TYPE_LOBBY_JOIN            = 'lobby.join';
@@ -45,13 +64,7 @@ class Notification extends Model
      */
     public function getRecentForUser(int $userId, int $limit = 15): array
     {
-        return $this->sql(
-            "SELECT * FROM {$this->table}
-             WHERE user_id = :user_id
-             ORDER BY created_at DESC
-             LIMIT " . (int) $limit,
-            ['user_id' => $userId]
-        )->fetchAll();
+        return static::rows($this->q()->forUser($userId)->orderByDesc('created_at')->limit($limit));
     }
 
     /**
@@ -59,11 +72,7 @@ class Notification extends Model
      */
     public function countUnread(int $userId): int
     {
-        return (int) $this->sql(
-            "SELECT COUNT(*) FROM {$this->table}
-             WHERE user_id = :user_id AND is_read = 0",
-            ['user_id' => $userId]
-        )->fetchColumn();
+        return $this->q()->forUser($userId)->unread()->count();
     }
 
     /**
@@ -71,11 +80,7 @@ class Notification extends Model
      */
     public function markAsRead(int $id, int $userId): void
     {
-        $this->sql(
-            "UPDATE {$this->table} SET is_read = 1
-             WHERE id = :id AND user_id = :user_id",
-            ['id' => $id, 'user_id' => $userId]
-        );
+        $this->q()->forUser($userId)->whereKey($id)->update(['is_read' => 1]);
     }
 
     /**
@@ -83,11 +88,7 @@ class Notification extends Model
      */
     public function markAllAsRead(int $userId): void
     {
-        $this->sql(
-            "UPDATE {$this->table} SET is_read = 1
-             WHERE user_id = :user_id AND is_read = 0",
-            ['user_id' => $userId]
-        );
+        $this->q()->forUser($userId)->unread()->update(['is_read' => 1]);
     }
 
     /**
@@ -95,11 +96,6 @@ class Notification extends Model
      */
     public function getNewSince(int $userId, int $sinceId): array
     {
-        return $this->sql(
-            "SELECT * FROM {$this->table}
-             WHERE user_id = :user_id AND id > :since_id
-             ORDER BY created_at DESC",
-            ['user_id' => $userId, 'since_id' => $sinceId]
-        )->fetchAll();
+        return static::rows($this->q()->forUser($userId)->where('id', '>', $sinceId)->orderByDesc('created_at'));
     }
 }

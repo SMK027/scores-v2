@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle SpaceMember - Gestion des membres d'un espace.
@@ -11,6 +13,16 @@ namespace App\Models;
 class SpaceMember extends Model
 {
     protected $table = 'space_members';
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function space(): BelongsTo
+    {
+        return $this->belongsTo(Space::class);
+    }
 
     /**
      * Trouve un membre dans un espace.
@@ -25,15 +37,12 @@ class SpaceMember extends Model
      */
     public function findBySpace(int $spaceId): array
     {
-        $stmt = $this->sql(
-            "SELECT sm.*, u.username, u.email, u.avatar, u.restrictions as user_restrictions
-             FROM {$this->table} sm
-             INNER JOIN users u ON sm.user_id = u.id
-             WHERE sm.space_id = :space_id
-             ORDER BY sm.role ASC, u.username ASC",
-            ['space_id' => $spaceId]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('sm')
+            ->join('users as u', 'u.id', '=', 'sm.user_id')
+            ->where('sm.space_id', $spaceId)
+            ->orderBy('sm.role')
+            ->orderBy('u.username')
+            ->select('sm.*', 'u.username', 'u.email', 'u.avatar', 'u.restrictions as user_restrictions'));
     }
 
     /**

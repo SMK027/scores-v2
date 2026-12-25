@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle RememberToken - Jetons persistants "Se souvenir de moi".
@@ -11,6 +13,11 @@ namespace App\Models;
 class RememberToken extends Model
 {
     protected $table = 'remember_tokens';
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /**
      * Crée un token persistant.
@@ -47,11 +54,7 @@ class RememberToken extends Model
      */
     public function deleteBySelector(string $selector): bool
     {
-        $stmt = $this->sql(
-            "DELETE FROM {$this->table} WHERE selector = :selector",
-            ['selector' => $selector]
-        );
-        return $stmt->rowCount() > 0;
+        return $this->q()->where('selector', $selector)->delete() > 0;
     }
 
     /**
@@ -59,11 +62,7 @@ class RememberToken extends Model
      */
     public function deleteByUser(int $userId): int
     {
-        $stmt = $this->sql(
-            "DELETE FROM {$this->table} WHERE user_id = :user_id",
-            ['user_id' => $userId]
-        );
-        return $stmt->rowCount();
+        return $this->q()->where('user_id', $userId)->delete();
     }
 
     /**
@@ -71,10 +70,7 @@ class RememberToken extends Model
      */
     public function purgeExpired(): int
     {
-        $stmt = $this->sql(
-            "DELETE FROM {$this->table} WHERE expires_at < NOW()"
-        );
-        return $stmt->rowCount();
+        return $this->q()->where('expires_at', '<', now())->delete();
     }
 
     /**

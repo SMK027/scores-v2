@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle SpaceInvitation - Invitations nominatives aux espaces.
@@ -11,6 +15,26 @@ namespace App\Models;
 class SpaceInvitation extends Model
 {
     protected $table = 'space_invitations';
+
+    public function space(): BelongsTo
+    {
+        return $this->belongsTo(Space::class);
+    }
+
+    public function invitedUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'invited_user_id');
+    }
+
+    public function inviter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'invited_by');
+    }
+
+    public function scopePending(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('status'), 'pending');
+    }
 
     /**
      * Crée une invitation en attente.
@@ -30,13 +54,7 @@ class SpaceInvitation extends Model
      */
     public function hasPendingInvite(int $spaceId, int $userId): bool
     {
-        $stmt = $this->sql(
-            "SELECT 1 FROM {$this->table}
-             WHERE space_id = :space_id AND invited_user_id = :user_id AND status = 'pending'
-             LIMIT 1",
-            ['space_id' => $spaceId, 'user_id' => $userId]
-        );
-        return (bool) $stmt->fetch();
+        return $this->q()->pending()->where(['space_id' => $spaceId, 'invited_user_id' => $userId])->exists();
     }
 
     /**
@@ -44,16 +62,13 @@ class SpaceInvitation extends Model
      */
     public function findPendingForUser(int $userId): array
     {
-        $stmt = $this->sql(
-            "SELECT si.*, s.name AS space_name, u.username AS invited_by_name
-             FROM {$this->table} si
-             INNER JOIN spaces s ON si.space_id = s.id
-             INNER JOIN users u ON si.invited_by = u.id
-             WHERE si.invited_user_id = :user_id AND si.status = 'pending'
-             ORDER BY si.created_at DESC",
-            ['user_id' => $userId]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('si')
+            ->join('spaces as s', 's.id', '=', 'si.space_id')
+            ->join('users as u', 'u.id', '=', 'si.invited_by')
+            ->where('si.invited_user_id', $userId)
+            ->where('si.status', 'pending')
+            ->orderByDesc('si.created_at')
+            ->select('si.*', 's.name as space_name', 'u.username as invited_by_name'));
     }
 
     /**
@@ -61,16 +76,13 @@ class SpaceInvitation extends Model
      */
     public function findPendingForSpace(int $spaceId): array
     {
-        $stmt = $this->sql(
-            "SELECT si.*, u.username AS invited_username, inv.username AS invited_by_name
-             FROM {$this->table} si
-             INNER JOIN users u ON si.invited_user_id = u.id
-             INNER JOIN users inv ON si.invited_by = inv.id
-             WHERE si.space_id = :space_id AND si.status = 'pending'
-             ORDER BY si.created_at DESC",
-            ['space_id' => $spaceId]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('si')
+            ->join('users as u', 'u.id', '=', 'si.invited_user_id')
+            ->join('users as inv', 'inv.id', '=', 'si.invited_by')
+            ->where('si.space_id', $spaceId)
+            ->where('si.status', 'pending')
+            ->orderByDesc('si.created_at')
+            ->select('si.*', 'u.username as invited_username', 'inv.username as invited_by_name'));
     }
 
     /**
@@ -108,11 +120,6 @@ class SpaceInvitation extends Model
      */
     public function countPendingForUser(int $userId): int
     {
-        $stmt = $this->sql(
-            "SELECT COUNT(*) AS cnt FROM {$this->table}
-             WHERE invited_user_id = :user_id AND status = 'pending'",
-            ['user_id' => $userId]
-        );
-        return (int) $stmt->fetch()['cnt'];
+        return $this->q()->pending()->where('invited_user_id', $userId)->count();
     }
 }

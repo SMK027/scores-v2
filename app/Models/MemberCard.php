@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle MemberCard — Cartes de membre numériques.
@@ -17,6 +19,16 @@ class MemberCard extends Model
 {
     protected $table = 'member_cards';
 
+    public function player(): BelongsTo
+    {
+        return $this->belongsTo(Player::class);
+    }
+
+    public function space(): BelongsTo
+    {
+        return $this->belongsTo(Space::class);
+    }
+
     // ----------------------------------------------------------------
     // Lecture
     // ----------------------------------------------------------------
@@ -26,25 +38,20 @@ class MemberCard extends Model
      */
     public function findByPlayerAndSpace(int $playerId, int $spaceId): ?array
     {
-        $stmt = $this->sql(
-            "SELECT mc.*,
-                    p.name          AS player_name,
-                    p.user_id       AS player_user_id,
-                    p.created_at    AS player_joined_at,
-                    s.name          AS space_name,
-                    COALESCE(sm.role, 'joueur') AS space_role
-             FROM {$this->table} mc
-             JOIN players  p  ON p.id = mc.player_id
-             JOIN spaces   s  ON s.id = mc.space_id
-             LEFT JOIN space_members sm
-               ON sm.space_id = p.space_id AND sm.user_id = p.user_id
-             WHERE mc.player_id = :player_id
-               AND mc.space_id  = :space_id
-             LIMIT 1",
-            ['player_id' => $playerId, 'space_id' => $spaceId]
-        );
-        $row = $stmt->fetch();
-        return $row ?: null;
+        return static::row($this->q('mc')
+            ->join('players as p', 'p.id', '=', 'mc.player_id')
+            ->join('spaces as s', 's.id', '=', 'mc.space_id')
+            ->leftJoin('space_members as sm', fn ($join) => $join->on('sm.space_id', '=', 'p.space_id')->on('sm.user_id', '=', 'p.user_id'))
+            ->where('mc.player_id', $playerId)
+            ->where('mc.space_id', $spaceId)
+            ->select(
+                'mc.*',
+                'p.name as player_name',
+                'p.user_id as player_user_id',
+                'p.created_at as player_joined_at',
+                's.name as space_name',
+            )
+            ->selectRaw("COALESCE(sm.role, 'joueur') AS space_role"));
     }
 
     /**
@@ -53,25 +60,20 @@ class MemberCard extends Model
      */
     public function findByReference(string $reference): ?array
     {
-        $stmt = $this->sql(
-            "SELECT mc.*,
-                    p.name          AS player_name,
-                    p.user_id       AS player_user_id,
-                    p.created_at    AS player_joined_at,
-                    p.deleted_at    AS player_deleted_at,
-                    s.name          AS space_name,
-                    COALESCE(sm.role, 'joueur') AS space_role
-             FROM {$this->table} mc
-             JOIN players  p  ON p.id = mc.player_id
-             JOIN spaces   s  ON s.id = mc.space_id
-             LEFT JOIN space_members sm
-               ON sm.space_id = p.space_id AND sm.user_id = p.user_id
-             WHERE mc.reference = :ref
-             LIMIT 1",
-            ['ref' => $reference]
-        );
-        $row = $stmt->fetch();
-        return $row ?: null;
+        return static::row($this->q('mc')
+            ->join('players as p', 'p.id', '=', 'mc.player_id')
+            ->join('spaces as s', 's.id', '=', 'mc.space_id')
+            ->leftJoin('space_members as sm', fn ($join) => $join->on('sm.space_id', '=', 'p.space_id')->on('sm.user_id', '=', 'p.user_id'))
+            ->where('mc.reference', $reference)
+            ->select(
+                'mc.*',
+                'p.name as player_name',
+                'p.user_id as player_user_id',
+                'p.created_at as player_joined_at',
+                'p.deleted_at as player_deleted_at',
+                's.name as space_name',
+            )
+            ->selectRaw("COALESCE(sm.role, 'joueur') AS space_role"));
     }
 
     // ----------------------------------------------------------------
