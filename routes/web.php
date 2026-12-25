@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\AdminController;
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\CompetitionSessionController;
@@ -84,7 +84,7 @@ Route::middleware('auth.user')->group(function (): void {
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead']);
     Route::post('/competition/sessions/{sid}/open', [CompetitionSessionController::class, 'openAssignedSession']);
-    Route::post('/admin/stop-impersonate', [AdminController::class, 'stopImpersonate']);
+    Route::post('/admin/stop-impersonate', [Admin\UserController::class, 'stopImpersonate']);
 
     // Espace : membre (tout rôle) ou personnel global
     Route::middleware('space.role')->group(function (): void {
@@ -190,51 +190,51 @@ Route::middleware('auth.user')->group(function (): void {
 
     // Administration : personnel global (le contrôleur affine admin / superadmin)
     Route::middleware('role:superadmin,admin,moderator')->group(function (): void {
-        Route::get('/admin', [AdminController::class, 'dashboard']);
-        Route::get('/admin/users', [AdminController::class, 'users']);
-        Route::get('/admin/users/create', [AdminController::class, 'createUserForm']);
-        Route::post('/admin/users/create', [AdminController::class, 'createUser']);
-        Route::post('/admin/users/{uid}/role', [AdminController::class, 'updateUserRole']);
-        Route::post('/admin/users/{uid}/bypass-email', [AdminController::class, 'bypassEmailVerification']);
-        Route::post('/admin/users/{uid}/impersonate', [AdminController::class, 'impersonate']);
-        Route::get('/admin/users/{uid}/restrictions', [AdminController::class, 'userRestrictions']);
-        Route::post('/admin/users/{uid}/restrictions', [AdminController::class, 'updateUserRestrictions']);
-        Route::get('/admin/users/{uid}/reset-password', [AdminController::class, 'adminResetPasswordForm']);
-        Route::post('/admin/users/{uid}/reset-password', [AdminController::class, 'adminResetPassword']);
-        Route::get('/admin/players/deleted', [AdminController::class, 'deletedPlayers']);
-        Route::post('/admin/players/{pid}/restore', [AdminController::class, 'restoreDeletedPlayer']);
-        Route::get('/admin/spaces', [AdminController::class, 'spaces']);
-        Route::get('/admin/password-policy', [AdminController::class, 'passwordPolicy']);
-        Route::post('/admin/password-policy', [AdminController::class, 'updatePasswordPolicy']);
-        Route::get('/admin/fail2ban', [AdminController::class, 'fail2ban']);
-        Route::post('/admin/fail2ban', [AdminController::class, 'updateFail2ban']);
-        Route::get('/admin/leaderboard-criteria', [AdminController::class, 'leaderboardCriteria']);
-        Route::post('/admin/leaderboard-criteria', [AdminController::class, 'updateLeaderboardCriteria']);
-        Route::get('/admin/game-types', [AdminController::class, 'globalGameTypes']);
-        Route::get('/admin/game-types/create', [AdminController::class, 'globalGameTypeCreateForm']);
-        Route::post('/admin/game-types/create', [AdminController::class, 'createGlobalGameType']);
-        Route::get('/admin/game-types/{gtid}/edit', [AdminController::class, 'globalGameTypeEditForm']);
-        Route::post('/admin/game-types/{gtid}/edit', [AdminController::class, 'updateGlobalGameType']);
-        Route::post('/admin/game-types/{gtid}/delete', [AdminController::class, 'deleteGlobalGameType']);
-        Route::get('/admin/bans/users', [AdminController::class, 'userBans']);
-        Route::get('/admin/bans/users/search', [AdminController::class, 'searchUsersApi']);
-        Route::get('/admin/bans/users/create', [AdminController::class, 'userBanForm']);
-        Route::post('/admin/bans/users/create', [AdminController::class, 'createUserBan']);
-        Route::post('/admin/bans/users/{bid}/revoke', [AdminController::class, 'revokeUserBan']);
-        Route::get('/admin/bans/ips', [AdminController::class, 'ipBans']);
-        Route::get('/admin/bans/ips/create', [AdminController::class, 'ipBanForm']);
-        Route::post('/admin/bans/ips/create', [AdminController::class, 'createIpBan']);
-        Route::post('/admin/bans/ips/{bid}/revoke', [AdminController::class, 'revokeIpBan']);
-        Route::get('/admin/contact', [AdminController::class, 'contactTickets']);
-        Route::get('/admin/contact/{ticketId}', [AdminController::class, 'contactTicketShow']);
-        Route::post('/admin/contact/{ticketId}/reply', [AdminController::class, 'contactTicketReply']);
-        Route::post('/admin/contact/{ticketId}/status', [AdminController::class, 'contactTicketUpdateStatus']);
-        Route::get('/admin/logs', [AdminController::class, 'activityLogs']);
-        Route::get('/admin/spaces/{id}/restrictions', [AdminController::class, 'spaceRestrictions']);
-        Route::post('/admin/spaces/{id}/restrictions', [AdminController::class, 'updateSpaceRestrictions']);
-        Route::get('/admin/spaces/{id}/schedule-deletion', [AdminController::class, 'scheduleDeletion']);
-        Route::post('/admin/spaces/{id}/schedule-deletion', [AdminController::class, 'updateScheduleDeletion']);
-        Route::post('/admin/spaces/{id}/cancel-deletion', [AdminController::class, 'cancelScheduledDeletion']);
+        Route::get('/admin', [Admin\DashboardController::class, 'dashboard']);
+        Route::get('/admin/users', [Admin\UserController::class, 'users']);
+        Route::get('/admin/users/create', [Admin\UserController::class, 'createUserForm']);
+        Route::post('/admin/users/create', [Admin\UserController::class, 'createUser']);
+        Route::post('/admin/users/{uid}/role', [Admin\UserController::class, 'updateUserRole']);
+        Route::post('/admin/users/{uid}/bypass-email', [Admin\UserController::class, 'bypassEmailVerification']);
+        Route::post('/admin/users/{uid}/impersonate', [Admin\UserController::class, 'impersonate']);
+        Route::get('/admin/users/{uid}/restrictions', [Admin\UserController::class, 'userRestrictions']);
+        Route::post('/admin/users/{uid}/restrictions', [Admin\UserController::class, 'updateUserRestrictions']);
+        Route::get('/admin/users/{uid}/reset-password', [Admin\UserController::class, 'adminResetPasswordForm']);
+        Route::post('/admin/users/{uid}/reset-password', [Admin\UserController::class, 'adminResetPassword']);
+        Route::get('/admin/players/deleted', [Admin\SpaceController::class, 'deletedPlayers']);
+        Route::post('/admin/players/{pid}/restore', [Admin\SpaceController::class, 'restoreDeletedPlayer']);
+        Route::get('/admin/spaces', [Admin\SpaceController::class, 'spaces']);
+        Route::get('/admin/password-policy', [Admin\SecurityController::class, 'passwordPolicy']);
+        Route::post('/admin/password-policy', [Admin\SecurityController::class, 'updatePasswordPolicy']);
+        Route::get('/admin/fail2ban', [Admin\SecurityController::class, 'fail2ban']);
+        Route::post('/admin/fail2ban', [Admin\SecurityController::class, 'updateFail2ban']);
+        Route::get('/admin/leaderboard-criteria', [Admin\LeaderboardController::class, 'leaderboardCriteria']);
+        Route::post('/admin/leaderboard-criteria', [Admin\LeaderboardController::class, 'updateLeaderboardCriteria']);
+        Route::get('/admin/game-types', [Admin\GameTypeController::class, 'globalGameTypes']);
+        Route::get('/admin/game-types/create', [Admin\GameTypeController::class, 'globalGameTypeCreateForm']);
+        Route::post('/admin/game-types/create', [Admin\GameTypeController::class, 'createGlobalGameType']);
+        Route::get('/admin/game-types/{gtid}/edit', [Admin\GameTypeController::class, 'globalGameTypeEditForm']);
+        Route::post('/admin/game-types/{gtid}/edit', [Admin\GameTypeController::class, 'updateGlobalGameType']);
+        Route::post('/admin/game-types/{gtid}/delete', [Admin\GameTypeController::class, 'deleteGlobalGameType']);
+        Route::get('/admin/bans/users', [Admin\SecurityController::class, 'userBans']);
+        Route::get('/admin/bans/users/search', [Admin\SecurityController::class, 'searchUsersApi']);
+        Route::get('/admin/bans/users/create', [Admin\SecurityController::class, 'userBanForm']);
+        Route::post('/admin/bans/users/create', [Admin\SecurityController::class, 'createUserBan']);
+        Route::post('/admin/bans/users/{bid}/revoke', [Admin\SecurityController::class, 'revokeUserBan']);
+        Route::get('/admin/bans/ips', [Admin\SecurityController::class, 'ipBans']);
+        Route::get('/admin/bans/ips/create', [Admin\SecurityController::class, 'ipBanForm']);
+        Route::post('/admin/bans/ips/create', [Admin\SecurityController::class, 'createIpBan']);
+        Route::post('/admin/bans/ips/{bid}/revoke', [Admin\SecurityController::class, 'revokeIpBan']);
+        Route::get('/admin/contact', [Admin\ContactController::class, 'contactTickets']);
+        Route::get('/admin/contact/{ticketId}', [Admin\ContactController::class, 'contactTicketShow']);
+        Route::post('/admin/contact/{ticketId}/reply', [Admin\ContactController::class, 'contactTicketReply']);
+        Route::post('/admin/contact/{ticketId}/status', [Admin\ContactController::class, 'contactTicketUpdateStatus']);
+        Route::get('/admin/logs', [Admin\DashboardController::class, 'activityLogs']);
+        Route::get('/admin/spaces/{id}/restrictions', [Admin\SpaceController::class, 'spaceRestrictions']);
+        Route::post('/admin/spaces/{id}/restrictions', [Admin\SpaceController::class, 'updateSpaceRestrictions']);
+        Route::get('/admin/spaces/{id}/schedule-deletion', [Admin\SpaceController::class, 'scheduleDeletion']);
+        Route::post('/admin/spaces/{id}/schedule-deletion', [Admin\SpaceController::class, 'updateScheduleDeletion']);
+        Route::post('/admin/spaces/{id}/cancel-deletion', [Admin\SpaceController::class, 'cancelScheduledDeletion']);
     });
 });
 
