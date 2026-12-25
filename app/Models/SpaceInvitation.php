@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
-
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Modèle SpaceInvitation - Invitations nominatives aux espaces.
@@ -15,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class SpaceInvitation extends Model
 {
     protected $table = 'space_invitations';
+
+    /** Durée de vie du compteur affiché dans la barre de navigation (oublié à chaque changement). */
+    private const PENDING_COUNT_TTL = 600;
 
     public function space(): BelongsTo
     {
@@ -41,12 +43,15 @@ class SpaceInvitation extends Model
      */
     public function invite(int $spaceId, int $invitedUserId, int $invitedBy, string $role = 'member'): int
     {
-        return $this->insertRow([
+        $id = $this->insertRow([
             'space_id'        => $spaceId,
             'invited_user_id' => $invitedUserId,
             'invited_by'      => $invitedBy,
             'role'            => $role,
         ]);
+        self::forgetPendingCount($invitedUserId);
+
+        return $id;
     }
 
     /**
@@ -90,10 +95,7 @@ class SpaceInvitation extends Model
      */
     public function accept(int $id): bool
     {
-        return $this->updateRow($id, [
-            'status'       => 'accepted',
-            'responded_at' => date('Y-m-d H:i:s'),
-        ]);
+        return $this->respond($id, 'accepted');
     }
 
     /**
@@ -101,10 +103,7 @@ class SpaceInvitation extends Model
      */
     public function decline(int $id): bool
     {
-        return $this->updateRow($id, [
-            'status'       => 'declined',
-            'responded_at' => date('Y-m-d H:i:s'),
-        ]);
+        return $this->respond($id, 'declined');
     }
 
     /**
@@ -112,7 +111,27 @@ class SpaceInvitation extends Model
      */
     public function cancel(int $id): bool
     {
-        return $this->deleteRow($id);
+        $userId = $this->q()->whereKey($id)->value('invited_user_id');
+        $deleted = $this->deleteRow($id);
+        if ($userId !== null) {
+            self::forgetPendingCount((int) $userId);
+        }
+
+        return $deleted;
+    }
+
+    private function respond(int $id, string $status): bool
+    {
+        $userId = $this->q()->whereKey($id)->value('invited_user_id');
+        $updated = $this->updateRow($id, [
+            'status'       => $status,
+            'responded_at' => date('Y-m-d H:i:s'),
+        ]);
+        if ($userId !== null) {
+            self::forgetPendingCount((int) $userId);
+        }
+
+        return $updated;
     }
 
     /**
@@ -121,5 +140,24 @@ class SpaceInvitation extends Model
     public function countPendingForUser(int $userId): int
     {
         return $this->q()->pending()->where('invited_user_id', $userId)->count();
+    }
+
+    /**
+     * Version mise en cache de countPendingForUser(), pour le layout affiché à chaque page.
+     */
+    public function cachedPendingCountForUser(int $userId): int
+    {
+        return (int) Cache::remember(self::pendingCountKey($userId), self::PENDING_COUNT_TTL,
+            fn () => $this->countPendingForUser($userId));
+    }
+
+    public static function forgetPendingCount(int $userId): void
+    {
+        Cache::forget(self::pendingCountKey($userId));
+    }
+
+    private static function pendingCountKey(int $userId): string
+    {
+        return 'layout:pending-invitations:' . $userId;
     }
 }

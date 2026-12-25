@@ -9,25 +9,6 @@
     @include('partials.assets')
 </head>
 <body>
-    @php
-        $__activeUserRestrictionLabels = [];
-        $__activeUserRestrictionReason = null;
-        if (is_authenticated()) {
-            $__userModel = new \App\Models\User();
-            $__uid = (int) current_user_id();
-            $__restrictionMap = $__userModel->getRestrictions($__uid);
-            foreach ($__restrictionMap as $__k => $__v) {
-                if (!empty($__v) && !empty(\App\Models\User::RESTRICTION_KEYS[$__k])) {
-                    $__activeUserRestrictionLabels[] = \App\Models\User::RESTRICTION_KEYS[$__k];
-                }
-            }
-            if (!empty($__activeUserRestrictionLabels)) {
-                $__u = $__userModel->findRow($__uid);
-                $__activeUserRestrictionReason = $__u['restriction_reason'] ?? null;
-            }
-        }
-    
-@endphp
     <!-- Barre de navigation -->
     <nav class="navbar">
         <div class="container navbar-container">
@@ -37,14 +18,10 @@
             </button>
             <div class="navbar-menu" id="navbarMenu">
                 @if (is_authenticated())
-                    @php
-                        $__pendingInvCount = (new \App\Models\SpaceInvitation())->countPendingForUser(current_user_id());
-                    
-@endphp
-                    <a href="/spaces" class="navbar-link">Mes espaces @if ($__pendingInvCount > 0) <span class="badge badge-danger" style="font-size:0.7em;vertical-align:middle;">{!! $__pendingInvCount !!}</span>@endif</a>
+                    <a href="/spaces" class="navbar-link">Mes espaces @if ($layoutPendingInvitations > 0) <span class="badge badge-danger" style="font-size:0.7em;vertical-align:middle;">{!! $layoutPendingInvitations !!}</span>@endif</a>
                     <a href="/leaderboard" class="navbar-link">Leaderboard</a>
                     <a href="/profile/calendar" class="navbar-link">Mon calendrier</a>
-                    @if (\App\Support\SpaceAccess::isGlobalStaff())
+                    @if ($layoutIsGlobalStaff)
                         <a href="/admin" class="navbar-link">Administration</a>
                     @endif
                     <!-- Cloche de notifications -->
@@ -145,24 +122,20 @@
         </aside>
         <main class="main-content with-sidebar">
             @include('partials.flash')
-            @if (!empty($__activeUserRestrictionLabels))
+            @if (!empty($layoutUserRestrictionLabels))
             <div class="alert alert-warning alert-persistent" style="border-left:4px solid var(--warning,#f59e0b);margin-bottom:1rem;">
                 <strong>⚠️ Des restrictions sont actives sur votre compte :</strong>
                 <ul style="margin:0.5rem 0 0 1.25rem;">
-                    @foreach ($__activeUserRestrictionLabels as $__label)
+                    @foreach ($layoutUserRestrictionLabels as $__label)
                         <li>{{ $__label }}</li>
                     @endforeach
                 </ul>
-                @if (!empty($__activeUserRestrictionReason))
-                    <span class="text-muted">Motif : {{ (string) $__activeUserRestrictionReason }}</span>
+                @if (!empty($layoutUserRestrictionReason))
+                    <span class="text-muted">Motif : {{ (string) $layoutUserRestrictionReason }}</span>
                 @endif
             </div>
             @endif
-            @php
-                $__spaceRestrictions = (new \App\Models\Space())->getRestrictions($currentSpace['id']);
-                if (!empty($__spaceRestrictions)):
-            
-@endphp
+            @if (!empty($layoutSpaceRestrictions))
             <div class="alert alert-warning alert-persistent" style="border-left:4px solid var(--danger,#dc3545);margin-bottom:1rem;">
                 <strong>⚠️ Certaines fonctionnalités de cet espace sont temporairement restreintes par l'administration du site.</strong>
                 @if (!empty($currentSpace['restriction_reason']))
@@ -217,16 +190,16 @@
     <main class="main-content">
         <div class="container">
             @include('partials.flash')
-            @if (!empty($__activeUserRestrictionLabels))
+            @if (!empty($layoutUserRestrictionLabels))
             <div class="alert alert-warning alert-persistent" style="border-left:4px solid var(--warning,#f59e0b);margin-bottom:1rem;">
                 <strong>⚠️ Des restrictions sont actives sur votre compte :</strong>
                 <ul style="margin:0.5rem 0 0 1.25rem;">
-                    @foreach ($__activeUserRestrictionLabels as $__label)
+                    @foreach ($layoutUserRestrictionLabels as $__label)
                         <li>{{ $__label }}</li>
                     @endforeach
                 </ul>
-                @if (!empty($__activeUserRestrictionReason))
-                    <span class="text-muted">Motif : {{ (string) $__activeUserRestrictionReason }}</span>
+                @if (!empty($layoutUserRestrictionReason))
+                    <span class="text-muted">Motif : {{ (string) $layoutUserRestrictionReason }}</span>
                 @endif
             </div>
             @endif
