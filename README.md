@@ -52,6 +52,7 @@ Le fichier `docker-compose.yml` est celui du **VPS** (Traefik, réseau `proxy` e
 | `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Connexion MariaDB |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_*` | SMTP |
 | `JWT_SECRET` | Secret de signature des jetons de l'API mobile et des cartes de membre |
+| `SESSION_SECURE_COOKIE` | Cookies de session/CSRF/« se souvenir de moi » en HTTPS uniquement ; `true` par défaut quand `APP_ENV=production` |
 | `TRUSTED_PROXIES` | Optionnel, proxies (IP/CIDR séparés par des virgules) autorisés à transmettre l'IP client via `X-Forwarded-For` ; défaut : localhost + réseaux privés |
 | `EXPO_ACCESS_TOKEN` | Optionnel, authentifie les appels à l'API Expo Push |
 

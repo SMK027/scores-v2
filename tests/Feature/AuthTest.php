@@ -72,6 +72,19 @@ class AuthTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_cookies_are_secure_when_configured(): void
+    {
+        config(['session.secure' => true]);
+        $user = $this->createUser();
+
+        $response = $this->post('/login', ['email' => $user->email, 'password' => 'Secret!Passw0rd', 'remember_me' => '1']);
+
+        foreach ($response->headers->getCookies() as $cookie) {
+            $this->assertTrue($cookie->isSecure(), $cookie->getName() . ' devrait être Secure');
+        }
+        $this->assertNotEmpty($response->headers->getCookies());
+    }
+
     public function test_csrf_middleware_accepts_legacy_field_name(): void
     {
         $middleware = $this->app->make(VerifyCsrfToken::class);

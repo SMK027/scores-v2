@@ -880,7 +880,7 @@ HTML;
     private function setRememberMeCookie(string $value, int $expiresAt): void
     {
         $minutes = max(1, (int) ceil(($expiresAt - time()) / 60));
-        Cookie::queue(cookie(self::REMEMBER_COOKIE, $value, $minutes, '/', null, $this->request()->isSecure(), true, false, 'lax'));
+        Cookie::queue(cookie(self::REMEMBER_COOKIE, $value, $minutes, '/', null, (bool) config('session.secure') || $this->request()->isSecure(), true, false, 'lax'));
     }
 
     /**

@@ -67,6 +67,6 @@ class RestoreRememberedLogin
 
     public static function forget(Request $request): Cookie
     {
-        return Cookie::create(self::COOKIE, '', 1, '/', null, $request->isSecure(), true, false, Cookie::SAMESITE_LAX);
+        return Cookie::create(self::COOKIE, '', 1, '/', null, (bool) config('session.secure') || $request->isSecure(), true, false, Cookie::SAMESITE_LAX);
     }
 }
