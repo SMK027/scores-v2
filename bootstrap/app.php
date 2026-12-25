@@ -10,6 +10,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 
@@ -41,6 +42,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Trop de requêtes : message flash côté web, JSON 429 côté API.
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            $retryAfter = (int) ($e->getHeaders()['Retry-After'] ?? 60);
+            $message = "Trop de tentatives. Réessayez dans {$retryAfter} seconde(s).";
+            if ($request->is('api/*') || $request->ajax() || $request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => $message], 429, $e->getHeaders());
+            }
+            $request->session()->put('flash', ['type' => 'danger', 'message' => $message]);
+
+            return redirect()->to($request->headers->get('referer') ?: '/')->withHeaders($e->getHeaders());
+        });
 
         // Jeton CSRF invalide : même comportement que l'ancienne application.
         $exceptions->render(function (TokenMismatchException $e, Request $request) {

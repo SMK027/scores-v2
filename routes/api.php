@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 
 // API REST mobile : préfixe /api, authentification JWT (Bearer) dans les contrôleurs.
 Route::post('/login', [AuthApiController::class, 'login']);
-Route::post('/register', [AuthApiController::class, 'register']);
+Route::post('/register', [AuthApiController::class, 'register'])->middleware('throttle:auth-email');
 Route::get('/me', [AuthApiController::class, 'me']);
 Route::post('/refresh-token', [AuthApiController::class, 'refreshToken']);
 Route::post('/me/push-token', [AuthApiController::class, 'registerPushToken']);
@@ -82,7 +82,7 @@ Route::get('/spaces/{id}/competitions/{cid}', [CompetitionApiController::class, 
 Route::get('/notifications/poll', [NotificationApiController::class, 'poll']);
 Route::post('/notifications/read-all', [NotificationApiController::class, 'markAllRead']);
 Route::post('/notifications/{id}/read', [NotificationApiController::class, 'markRead']);
-Route::post('/referee/login', [RefereeApiController::class, 'login']);
+Route::post('/referee/login', [RefereeApiController::class, 'login'])->middleware('throttle:auth-code');
 Route::post('/referee/open/{sid}', [RefereeApiController::class, 'openAssigned']);
 Route::get('/referee/assigned', [RefereeApiController::class, 'assigned']);
 Route::get('/referee/dashboard', [RefereeApiController::class, 'dashboard']);
