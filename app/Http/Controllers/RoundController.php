@@ -168,12 +168,24 @@ class RoundController extends Controller
         $msg = $wasCompleted ? 'Scores corrigés.' : 'Scores enregistrés, manche terminée.';
         ActivityLog::logSpace((int) $id, $wasCompleted ? 'round.scores_corrected' : 'round.scores_saved', $this->getCurrentUserId(), 'round', (int) $rid, ['game_id' => (int) $gid]);
 
+        // « Enregistrer et manche suivante » : enchaîne la création de la manche suivante.
+        $nextRoundId = null;
+        if (!$wasCompleted && !empty($this->request()->post()['next_round'])) {
+            try {
+                $nextRoundId = $this->rounds->create($game);
+                ActivityLog::logSpace((int) $id, 'round.create', $this->getCurrentUserId(), 'game', (int) $gid);
+                $msg .= ' Manche suivante démarrée.';
+            } catch (\DomainException $e) {
+                $msg .= ' ' . $e->getMessage();
+            }
+        }
+
         if ($this->isAjax()) {
-            $this->jsonResponse(['success' => true, 'message' => $msg]);
+            $this->jsonResponse(['success' => true, 'message' => $msg, 'next_round_id' => $nextRoundId]);
         }
 
         $this->setFlash('success', $msg);
-        $this->redirect("/spaces/{$id}/games/{$gid}");
+        $this->redirect("/spaces/{$id}/games/{$gid}" . ($nextRoundId ? "#round-{$nextRoundId}" : ''));
     }
 
     /**

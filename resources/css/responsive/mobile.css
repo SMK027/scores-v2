@@ -289,3 +289,10 @@
         width: 100%;
     }
 }
+
+/* Le bouton flottant « Menu » de la barre latérale ne doit pas masquer le bas des pages */
+@media (max-width: 992px) {
+    .main-content.with-sidebar {
+        padding-bottom: 5rem;
+    }
+}

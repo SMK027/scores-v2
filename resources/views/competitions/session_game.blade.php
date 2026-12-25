@@ -90,7 +90,7 @@
                 $dur = $roundDurations[$rid] ?? ['play' => 0, 'pause' => 0];
                 
 @endphp
-                <div class="card mb-2" style="border-left:3px solid {!! $isCompleted ? 'var(--success)' : ($isPaused ? 'var(--warning)' : 'var(--primary)') !!};">
+                <div class="card mb-2" id="round-{!! (int) $rid !!}" style="border-left:3px solid {!! $isCompleted ? 'var(--success)' : ($isPaused ? 'var(--warning)' : 'var(--primary)') !!};">
                     <div class="card-body">
                         <div class="d-flex justify-between align-center mb-1">
                             <strong>Manche {!! (int) $round['round_number'] !!}</strong>
@@ -164,7 +164,7 @@
 
                         @if (!$isCompleted)
                             <!-- Formulaire de saisie des scores -->
-                            <form method="POST" action="/competition/games/{!! $game['id'] !!}/rounds/{!! $rid !!}/scores">
+                            <form method="POST" action="/competition/games/{!! $game['id'] !!}/rounds/{!! $rid !!}/scores" class="score-entry">
                                 {!! csrf_field() !!}
 
                                 @if ($game['win_condition'] === 'win_loss')
@@ -183,18 +183,28 @@
                                         @foreach ($gamePlayers as $gp)
                                             <div class="form-group" style="min-width:100px;flex:1;">
                                                 <label class="form-label text-small">{{ $gp['player_name'] }}</label>
-                                                <input type="number" step="any" name="scores[{!! $gp['player_id'] !!}]"
-                                                       class="form-control form-control-sm"
-                                                       value="{!! isset($rScores[$gp['player_id']]) ? e((string) $rScores[$gp['player_id']]['score']) : '' !!}"
-                                                       placeholder="Score">
+                                                <div class="score-input-row">
+                                                    <input type="number" step="any" name="scores[{!! $gp['player_id'] !!}]"
+                                                           class="form-control form-control-sm" inputmode="decimal" enterkeyhint="next" data-score-input
+                                                           data-total="{!! (float) ($gp['total_score'] ?? 0) !!}" data-saved="{!! (float) ($rScores[$gp['player_id']]['score'] ?? 0) !!}"
+                                                           value="{!! isset($rScores[$gp['player_id']]) ? e((string) $rScores[$gp['player_id']]['score']) : '' !!}"
+                                                           placeholder="Score">
+                                                    <button type="button" class="btn btn-sm btn-outline score-negate" aria-label="Changer le signe du score de {{ $gp['player_name'] }}" title="Changer le signe">±</button>
+                                                </div>
+                                                <small class="score-live-total text-muted" aria-live="polite"></small>
                                             </div>
                                         @endforeach
                                     </div>
                                 @endif
 
-                                <button type="submit" class="btn btn-sm btn-success">
-                                    <i class="bi bi-check-circle"></i> Valider les scores
-                                </button>
+                                <div class="score-actions">
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="bi bi-check-circle" aria-hidden="true"></i> Valider les scores
+                                    </button>
+                                    <button type="submit" name="next_round" value="1" class="btn btn-sm btn-outline">
+                                        Valider + manche suivante
+                                    </button>
+                                </div>
                             </form>
                         @else
                             <!-- Scores affichés (manche terminée) -->

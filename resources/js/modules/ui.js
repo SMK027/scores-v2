@@ -120,7 +120,8 @@ document.addEventListener('DOMContentLoaded', function () {
             e.preventDefault();
 
             const url = this.action;
-            const formData = new FormData(this);
+            // Le bouton émetteur compte (« Enregistrer + manche suivante » envoie next_round=1).
+            const formData = new FormData(this, e.submitter || undefined);
 
             fetch(url, {
                 method: 'POST',
@@ -146,6 +147,12 @@ document.addEventListener('DOMContentLoaded', function () {
                                 totalEl.textContent = data.totals[playerId];
                             }
                         });
+                    }
+                    // Manche suivante créée : recharger directement sur elle (focus sur sa saisie).
+                    if (data.next_round_id) {
+                        window.location.hash = 'round-' + data.next_round_id;
+                        window.location.reload();
+                        return;
                     }
                     // Recharger la page après 1 seconde pour afficher les changements
                     setTimeout(function() {

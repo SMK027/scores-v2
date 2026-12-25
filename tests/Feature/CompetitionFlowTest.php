@@ -93,6 +93,26 @@ class CompetitionFlowTest extends TestCase
         $page->assertOk()->assertSeeInOrder(['Alice', 'Bob']);
     }
 
+    public function test_save_and_next_round_chains_a_new_round(): void
+    {
+        [$competitionId, $password] = $this->competition();
+        $this->refereeLogin($competitionId, $password);
+        $this->post('/competition/games/create', ['game_type_id' => $this->typeId, 'player_ids' => [$this->alice, $this->bob]]);
+        $gameId = (int) DB::table('games')->where('competition_id', $competitionId)->value('id');
+        $this->post("/competition/games/{$gameId}/rounds/create");
+        $roundId = (int) DB::table('rounds')->where('game_id', $gameId)->value('id');
+
+        $page = $this->get("/competition/games/{$gameId}")->assertOk();
+        $page->assertSee('name="next_round"', false)->assertSee('inputmode="decimal"', false)->assertSee("id=\"round-{$roundId}\"", false);
+
+        $response = $this->post("/competition/games/{$gameId}/rounds/{$roundId}/scores", ['scores' => [$this->alice => 3, $this->bob => -2], 'next_round' => '1']);
+        $nextId = (int) DB::table('rounds')->where('game_id', $gameId)->where('id', '!=', $roundId)->value('id');
+        $this->assertGreaterThan(0, $nextId);
+        $response->assertRedirect("/competition/games/{$gameId}#round-{$nextId}");
+        $this->assertSame('completed', DB::table('rounds')->where('id', $roundId)->value('status'));
+        $this->assertNotSame('completed', DB::table('rounds')->where('id', $nextId)->value('status'));
+    }
+
     public function test_referee_cannot_reach_another_sessions_game(): void
     {
         [$competitionId, $password] = $this->competition();

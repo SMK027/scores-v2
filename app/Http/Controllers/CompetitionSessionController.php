@@ -574,7 +574,7 @@ class CompetitionSessionController extends Controller
         [$game, $round] = $this->loadSessionGameAndRound($data, $gid, $rid, withDetails: true);
 
         try {
-            $this->rounds->saveScores($game, $round, (array) ($this->request()->post()['scores'] ?? []));
+            $wasCompleted = $this->rounds->saveScores($game, $round, (array) ($this->request()->post()['scores'] ?? []));
         } catch (\DomainException $e) {
             $this->setFlash('danger', $e->getMessage());
             $this->redirect("/competition/games/{$gid}");
@@ -582,8 +582,20 @@ class CompetitionSessionController extends Controller
 
         ActivityLog::logCompetition($data['competition_id'], 'session.scores_saved', null, 'round', (int) $rid, $data['session_id'], ['game_id' => (int) $gid]);
 
-        $this->setFlash('success', 'Scores enregistrés, manche terminée.');
-        $this->redirect("/competition/games/{$gid}");
+        $msg = 'Scores enregistrés, manche terminée.';
+        $nextRoundId = null;
+        if (!$wasCompleted && !empty($this->request()->post()['next_round'])) {
+            try {
+                $nextRoundId = $this->rounds->create($game);
+                ActivityLog::logCompetition($data['competition_id'], 'session.round_create', null, 'game', (int) $gid, $data['session_id']);
+                $msg .= ' Manche suivante démarrée.';
+            } catch (\DomainException $e) {
+                $msg .= ' ' . $e->getMessage();
+            }
+        }
+
+        $this->setFlash('success', $msg);
+        $this->redirect("/competition/games/{$gid}" . ($nextRoundId ? "#round-{$nextRoundId}" : ''));
     }
 
     /**

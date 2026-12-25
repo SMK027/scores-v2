@@ -50,3 +50,62 @@
 .score-input-row .form-control {
     max-width: 150px;
 }
+
+/* Saisie des scores (formulaires .score-entry) */
+.score-input-row {
+    display: flex;
+    gap: 0.35rem;
+    align-items: stretch;
+}
+
+.score-input-row .form-control {
+    flex: 1;
+    min-width: 0;
+}
+
+.score-negate {
+    min-width: 2.5rem;
+    font-weight: 700;
+}
+
+.score-live-total {
+    display: block;
+    min-height: 1.2em;
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+}
+
+.score-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-self: flex-end;
+}
+
+@media (max-width: 768px) {
+    /* Champs et boutons à taille de doigt ; 16px évite le zoom automatique d'iOS */
+    form.score-entry .form-control,
+    form.score-entry .btn {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    form.score-entry .d-flex > div,
+    form.score-entry .form-group {
+        flex: 1 1 calc(50% - 0.5rem);
+        min-width: 0 !important;
+    }
+
+    .score-actions {
+        width: 100%;
+    }
+
+    .score-actions .btn {
+        flex: 1;
+    }
+}
+
+/* Ancre #round-N : la manche ne passe pas sous la barre de navigation fixe */
+[id^="round-"] {
+    scroll-margin-top: calc(var(--navbar-height) + 1rem);
+}

@@ -173,7 +173,7 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
             <p class="text-muted text-center">Aucune manche enregistrée.</p>
         @else
             @foreach ($rounds as $idx => $round)
-                <div class="round-block mb-2" style="border:1px solid var(--gray-light);border-radius:var(--radius);padding:1rem;">
+                <div class="round-block mb-2" id="round-{!! (int) $round['id'] !!}" style="border:1px solid var(--gray-light);border-radius:var(--radius);padding:1rem;">
                     <div class="d-flex justify-between align-center mb-1">
                         <strong>Manche {!! $idx + 1 !!}</strong>
                         <div class="d-flex gap-1 align-center">
@@ -281,7 +281,7 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
                         @elseif ($game['win_condition'] === 'win_loss')
                             <p class="text-muted text-small mb-1"><em>Cochez le(s) gagnant(s) de cette manche</em></p>
                         @endif
-                        <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/scores" class="score-form">
+                        <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/scores" class="score-form score-entry">
                             {!! csrf_field() !!}
                             <div class="d-flex gap-1 flex-wrap align-center mt-1">
                                 @if ($game['win_condition'] === 'ranking')
@@ -289,8 +289,10 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
                                         <div style="display:flex;flex-direction:column;min-width:100px;">
                                             <label class="text-small">{{ $gp['player_name'] }}</label>
                                             <input type="number" name="scores[{!! $gp['player_id'] !!}]" class="form-control form-control-sm"
-                                                   min="1" step="1" placeholder="Position"
+                                                   min="1" step="1" placeholder="Position" inputmode="numeric" enterkeyhint="next" data-score-input
+                                                   data-total="{!! (float) ($gp['total_score'] ?? 0) !!}" data-saved="{!! (float) ($roundScores[$round['id']][$gp['player_id']]['score'] ?? 0) !!}"
                                                    value="{!! $roundScores[$round['id']][$gp['player_id']]['score'] ?? '' !!}">
+                                            <small class="score-live-total text-muted" aria-live="polite"></small>
                                         </div>
                                     @endforeach
                                 @elseif ($game['win_condition'] === 'win_loss')
@@ -305,13 +307,23 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
                                     @foreach ($gamePlayers as $gp)
                                         <div style="display:flex;flex-direction:column;min-width:100px;">
                                             <label class="text-small">{{ $gp['player_name'] }}</label>
-                                            <input type="number" name="scores[{!! $gp['player_id'] !!}]" class="form-control form-control-sm"
-                                                   step="0.01" placeholder="Score"
-                                                   value="{!! $roundScores[$round['id']][$gp['player_id']]['score'] ?? '' !!}">
+                                            <div class="score-input-row">
+                                                <input type="number" name="scores[{!! $gp['player_id'] !!}]" class="form-control form-control-sm"
+                                                       step="0.01" placeholder="Score" inputmode="decimal" enterkeyhint="next" data-score-input
+                                                       data-total="{!! (float) ($gp['total_score'] ?? 0) !!}" data-saved="{!! (float) ($roundScores[$round['id']][$gp['player_id']]['score'] ?? 0) !!}"
+                                                       value="{!! $roundScores[$round['id']][$gp['player_id']]['score'] ?? '' !!}">
+                                                <button type="button" class="btn btn-sm btn-outline score-negate" aria-label="Changer le signe du score de {{ $gp['player_name'] }}" title="Changer le signe">±</button>
+                                            </div>
+                                            <small class="score-live-total text-muted" aria-live="polite"></small>
                                         </div>
                                     @endforeach
                                 @endif
-                                <button type="submit" class="btn btn-sm btn-primary" style="align-self:flex-end;">Enregistrer</button>
+                                <div class="score-actions">
+                                    <button type="submit" class="btn btn-sm btn-primary">Enregistrer</button>
+                                    @if ($game['status'] !== 'completed')
+                                        <button type="submit" name="next_round" value="1" class="btn btn-sm btn-outline">Enregistrer + manche suivante</button>
+                                    @endif
+                                </div>
                             </div>
                         </form>
                     @elseif ($canCorrectScores)
