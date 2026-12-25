@@ -2,10 +2,10 @@
 
 @section('content')
 @php
-/* Ressources FullCalendar chargées depuis jsDelivr */
+/* Ressources FullCalendar chargées depuis jsDelivr (le CSS est injecté par le bundle JS).
+   Changer de version impose de recalculer les empreintes SRI. */
 $fcVersion = '6.1.15';
 @endphp
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@{!! $fcVersion !!}/index.global.min.css">
 <style>
 .fc-ev-win    { --fc-event-bg-color:#22c55e; --fc-event-border-color:#16a34a; --fc-event-text-color:#fff; }
 .fc-ev-loss   { --fc-event-bg-color:#ef4444; --fc-event-border-color:#b91c1c; --fc-event-text-color:#fff; }
@@ -245,8 +245,8 @@ $queryBase = [
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@{!! $fcVersion !!}/index.global.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@{!! $fcVersion !!}/locales/fr.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@{!! $fcVersion !!}/index.global.min.js" integrity="sha384-B1OFx8Gy9GjPu8UbUyXbGQpzll9ubAUQ9agInFJ8NnD7nYG1u/CLR+Sqr5yifl4q" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@{!! $fcVersion !!}/locales/fr.global.min.js" integrity="sha384-JAvKXRZVkNs+jHQB9thGYPx3J0NTR+B8/bjh00vSzKTuOs7TZUN3ioWKYalj2Yhb" crossorigin="anonymous"></script>
 <script>
 (function () {
     var calendarEl = document.getElementById('fc-calendar');

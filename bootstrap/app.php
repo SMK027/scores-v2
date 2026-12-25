@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnforceBans;
 use App\Http\Middleware\RestoreRememberedLogin;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Les contrôleurs normalisent eux-mêmes les saisies (mots de passe non trimés, '' conservé).
         $middleware->remove([TrimStrings::class, ConvertEmptyStringsToNull::class]);
 
+        $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [RestoreRememberedLogin::class, EnforceBans::class]);
         $middleware->replaceInGroup('web', PreventRequestForgery::class, VerifyCsrfToken::class);
 

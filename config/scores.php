@@ -16,4 +16,7 @@ return [
 
     // Délai de grâce (jours) avant suppression effective d'un compte.
     'account_deletion_grace_days' => 15,
+
+    // Origines supplémentaires autorisées par la CSP pour fetch/WebSocket (connect-src).
+    'csp_connect_src' => array_values(array_filter(array_map('trim', explode(',', (string) env('CSP_CONNECT_SRC', ''))))),
 ];
