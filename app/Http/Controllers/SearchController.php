@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Support\SpaceAccess;
+use App\Models\Comment;
+use App\Models\Game;
+use App\Models\GameType;
+use App\Models\Player;
 use App\Models\Space;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Contrôleur de recherche dans un espace.
@@ -14,12 +17,10 @@ use Illuminate\Support\Facades\DB;
 class SearchController extends Controller
 {
     private Space $spaceModel;
-    private \PDO $pdo;
 
     public function __construct()
     {
         $this->spaceModel = new Space();
-        $this->pdo = DB::connection()->getPdo();
     }
 
     /**
@@ -63,64 +64,58 @@ class SearchController extends Controller
      */
     private function search(int $spaceId, string $query): array
     {
-        $results = [];
         $like = '%' . $query . '%';
 
-        // Recherche dans les joueurs
-        $stmt = $this->pdo->prepare("
-            SELECT id, name, 'player' AS type, NULL AS extra
-            FROM players
-            WHERE space_id = :sid
-              AND deleted_at IS NULL
-              AND name LIKE :q
-            ORDER BY name ASC
-            LIMIT 20
-        ");
-        $stmt->execute(['sid' => $spaceId, 'q' => $like]);
-        $results = array_merge($results, $stmt->fetchAll());
+        $players = Player::rows(Player::query()
+            ->where('space_id', $spaceId)
+            ->whereNull('deleted_at')
+            ->where('name', 'like', $like)
+            ->orderBy('name')
+            ->limit(20)
+            ->select('id', 'name')
+            ->selectRaw("'player' AS type, NULL AS extra")
+            ->toBase()
+            ->get());
 
-        // Recherche dans les types de jeu
-        $stmt = $this->pdo->prepare("
-            SELECT id, name, 'game_type' AS type, description AS extra
-            FROM game_types
-            WHERE space_id = :sid AND (name LIKE :q OR description LIKE :q2)
-            ORDER BY name ASC
-            LIMIT 20
-        ");
-        $stmt->execute(['sid' => $spaceId, 'q' => $like, 'q2' => $like]);
-        $results = array_merge($results, $stmt->fetchAll());
+        $gameTypes = GameType::rows(GameType::query()
+            ->where('space_id', $spaceId)
+            ->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('description', 'like', $like))
+            ->orderBy('name')
+            ->limit(20)
+            ->select('id', 'name')
+            ->selectRaw("'game_type' AS type, description AS extra")
+            ->toBase()
+            ->get());
 
-        // Recherche dans les parties (notes + type de jeu)
-        $stmt = $this->pdo->prepare("
-            SELECT g.id, gt.name AS name, 'game' AS type,
-                   g.status, DATE_FORMAT(g.created_at, '%d/%m/%Y') AS game_date
-            FROM games g
-            JOIN game_types gt ON gt.id = g.game_type_id
-            WHERE g.space_id = :sid AND (gt.name LIKE :q OR g.notes LIKE :q2)
-            ORDER BY g.created_at DESC
-            LIMIT 20
-        ");
-        $stmt->execute(['sid' => $spaceId, 'q' => $like, 'q2' => $like]);
-        $games = $stmt->fetchAll();
+        $games = Game::rows(Game::query()
+            ->from('games as g')
+            ->join('game_types as gt', 'gt.id', '=', 'g.game_type_id')
+            ->where('g.space_id', $spaceId)
+            ->where(fn ($q) => $q->where('gt.name', 'like', $like)->orWhere('g.notes', 'like', $like))
+            ->orderByDesc('g.created_at')
+            ->limit(20)
+            ->select('g.id', 'gt.name as name', 'g.status')
+            ->selectRaw("'game' AS type, DATE_FORMAT(g.created_at, '%d/%m/%Y') AS game_date")
+            ->toBase()
+            ->get());
         foreach ($games as &$game) {
             $game['extra'] = game_status_label($game['status']) . ' - ' . $game['game_date'];
         }
-        $results = array_merge($results, $games);
+        unset($game);
 
-        // Recherche dans les commentaires
-        $stmt = $this->pdo->prepare("
-            SELECT c.game_id AS id, SUBSTRING(c.content, 1, 80) AS name, 'comment' AS type,
-                   u.username AS extra
-            FROM comments c
-            JOIN users u ON u.id = c.user_id
-            JOIN games g ON g.id = c.game_id
-            WHERE g.space_id = :sid AND c.content LIKE :q
-            ORDER BY c.created_at DESC
-            LIMIT 20
-        ");
-        $stmt->execute(['sid' => $spaceId, 'q' => $like]);
-        $results = array_merge($results, $stmt->fetchAll());
+        $comments = Comment::rows(Comment::query()
+            ->from('comments as c')
+            ->join('users as u', 'u.id', '=', 'c.user_id')
+            ->join('games as g', 'g.id', '=', 'c.game_id')
+            ->where('g.space_id', $spaceId)
+            ->where('c.content', 'like', $like)
+            ->orderByDesc('c.created_at')
+            ->limit(20)
+            ->select('c.game_id as id', 'u.username as extra')
+            ->selectRaw("SUBSTRING(c.content, 1, 80) AS name, 'comment' AS type")
+            ->toBase()
+            ->get());
 
-        return $results;
+        return array_merge($players, $gameTypes, $games, $comments);
     }
 }

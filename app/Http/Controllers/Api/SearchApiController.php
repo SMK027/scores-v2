@@ -82,17 +82,16 @@ class SearchApiController extends ApiController
 
     private function searchComments(int $spaceId, string $term): array
     {
-        $db = \Illuminate\Support\Facades\DB::connection()->getPdo();
-        $stmt = $db->prepare("
-            SELECT c.id, c.content, c.created_at, u.username, c.game_id
-            FROM comments c
-            JOIN users u ON u.id = c.user_id
-            JOIN games g ON g.id = c.game_id
-            WHERE g.space_id = :space_id AND c.content LIKE :term
-            ORDER BY c.created_at DESC
-            LIMIT 20
-        ");
-        $stmt->execute(['space_id' => $spaceId, 'term' => $term]);
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+        return Comment::rows(Comment::query()
+            ->from('comments as c')
+            ->join('users as u', 'u.id', '=', 'c.user_id')
+            ->join('games as g', 'g.id', '=', 'c.game_id')
+            ->where('g.space_id', $spaceId)
+            ->where('c.content', 'like', $term)
+            ->orderByDesc('c.created_at')
+            ->limit(20)
+            ->select('c.id', 'c.content', 'c.created_at', 'u.username', 'c.game_id')
+            ->toBase()
+            ->get());
     }
 }

@@ -10,7 +10,6 @@ use App\Models\GameType;
 use App\Models\Model;
 use App\Models\Player;
 use App\Models\Round;
-use App\Models\RoundScore;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -134,34 +133,7 @@ class SpaceStatistics
      */
     public function roundPerformance(int $spaceId): array
     {
-        $scores = RoundScore::query()
-            ->from('round_scores as rs')
-            ->join('rounds as r', 'r.id', '=', 'rs.round_id')
-            ->join('games as g', 'g.id', '=', 'r.game_id')
-            ->join('game_types as gt', 'gt.id', '=', 'g.game_type_id')
-            ->where('g.space_id', $spaceId)
-            ->where('r.status', 'completed')
-            ->select('rs.round_id', 'rs.player_id', 'rs.score', 'gt.win_condition')
-            ->toBase()
-            ->get()
-            ->groupBy('round_id');
-
-        $roundsPlayed = [];
-        $roundsWon = [];
-
-        foreach ($scores as $roundScores) {
-            $values = $roundScores->map(fn ($s) => (float) $s->score);
-            $winCondition = (string) $roundScores->first()->win_condition;
-            $best = in_array($winCondition, ['ranking', 'lowest_score'], true) ? $values->min() : $values->max();
-
-            foreach ($roundScores as $score) {
-                $pid = (int) $score->player_id;
-                $roundsPlayed[$pid] = ($roundsPlayed[$pid] ?? 0) + 1;
-                if ((float) $score->score === $best) {
-                    $roundsWon[$pid] = ($roundsWon[$pid] ?? 0) + 1;
-                }
-            }
-        }
+        ['played' => $roundsPlayed, 'won' => $roundsWon] = RoundTally::count('space_id', $spaceId);
 
         $result = [];
         foreach (Player::query()->where('space_id', $spaceId)->select('id', 'name')->toBase()->get() as $player) {

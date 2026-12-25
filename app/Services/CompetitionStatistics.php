@@ -8,7 +8,6 @@ use App\Models\Game;
 use App\Models\Player;
 use App\Models\Round;
 use App\Models\RoundPause;
-use App\Models\RoundScore;
 
 /**
  * Classement et bilan d'une compétition (pages web et API).
@@ -23,35 +22,7 @@ class CompetitionStatistics
      */
     public function roundTallies(int $competitionId): array
     {
-        $scores = RoundScore::query()
-            ->from('round_scores as rs')
-            ->join('rounds as r', 'r.id', '=', 'rs.round_id')
-            ->join('games as g', 'g.id', '=', 'r.game_id')
-            ->join('game_types as gt', 'gt.id', '=', 'g.game_type_id')
-            ->where('g.competition_id', $competitionId)
-            ->where('r.status', 'completed')
-            ->select('rs.round_id', 'rs.player_id', 'rs.score', 'gt.win_condition')
-            ->toBase()
-            ->get()
-            ->groupBy('round_id');
-
-        $played = [];
-        $won = [];
-        foreach ($scores as $roundScores) {
-            $values = $roundScores->map(fn ($s) => (float) $s->score);
-            $winCondition = (string) $roundScores->first()->win_condition;
-            $best = in_array($winCondition, ['ranking', 'lowest_score'], true) ? $values->min() : $values->max();
-
-            foreach ($roundScores as $score) {
-                $pid = (int) $score->player_id;
-                $played[$pid] = ($played[$pid] ?? 0) + 1;
-                if ((float) $score->score === $best) {
-                    $won[$pid] = ($won[$pid] ?? 0) + 1;
-                }
-            }
-        }
-
-        return ['played' => $played, 'won' => $won];
+        return RoundTally::count('competition_id', $competitionId);
     }
 
     /**
