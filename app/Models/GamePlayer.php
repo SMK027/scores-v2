@@ -44,9 +44,6 @@ class GamePlayer extends Model
         $spaceId = (int) ($game['space_id'] ?? 0);
 
         $normalizedIds = array_values(array_unique(array_map('intval', $playerIds)));
-        if (empty($normalizedIds)) {
-            return;
-        }
 
         $players = static::rows(Player::query()
             ->where('space_id', $spaceId)

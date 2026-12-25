@@ -15,6 +15,15 @@ use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 
 /**
  * Modèle User - Gestion des utilisateurs.
+ *
+ * @property int         $id
+ * @property string      $username
+ * @property string      $email
+ * @property string      $password_hash
+ * @property string      $global_role
+ * @property string|null $account_status
+ * @property bool|int    $is_anonymized
+ * @property string|null $restrictions
  */
 class User extends Model implements AuthenticatableContract
 {

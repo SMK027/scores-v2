@@ -1,0 +1,9 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app
+        - routes
+    # Niveau 1 : variables indéfinies, classes / méthodes inconnues, arguments manquants.
+    level: 1
