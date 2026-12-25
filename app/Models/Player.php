@@ -143,4 +143,40 @@ class Player extends Model
     {
         return $this->q()->whereKey($id)->whereNotNull('deleted_at')->update(['deleted_at' => null]) > 0;
     }
+
+    /**
+     * Joueurs actifs d'un espace parmi les identifiants donnés.
+     *
+     * @param list<int> $playerIds
+     */
+    public function findActiveInSpace(int $spaceId, array $playerIds): array
+    {
+        return static::rows($this->q()->active()
+            ->where('space_id', $spaceId)
+            ->whereIn('id', $playerIds)
+            ->select('id', 'name', 'user_id'));
+    }
+
+    /**
+     * Identifiants des joueurs d'un espace liés à un compte restreint
+     * pour la participation aux parties ou aux compétitions.
+     *
+     * @return list<int>
+     */
+    public function restrictedForCompetitionIds(int $spaceId): array
+    {
+        $userModel = new User();
+        $restricted = [];
+        foreach ($this->q()->active()->where('space_id', $spaceId)->whereNotNull('user_id')->get(['id', 'user_id']) as $player) {
+            $uid = (int) $player->user_id;
+            if ($uid > 0 && (
+                $userModel->isRestricted($uid, 'games_participation')
+                || $userModel->isRestricted($uid, 'competitions_participation')
+            )) {
+                $restricted[] = (int) $player->id;
+            }
+        }
+
+        return $restricted;
+    }
 }

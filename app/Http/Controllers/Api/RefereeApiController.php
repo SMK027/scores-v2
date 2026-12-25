@@ -17,7 +17,6 @@ use App\Models\RoundPause;
 use App\Models\RoundScore;
 use App\Models\User;
 use App\Models\ActivityLog;
-use Illuminate\Support\Facades\DB;
 
 /**
  * API REST pour l'interface arbitre mobile.
@@ -42,7 +41,6 @@ class RefereeApiController extends ApiController
     private Round              $roundModel;
     private RoundScore         $roundScoreModel;
     private RoundPause         $roundPauseModel;
-    private \PDO               $pdo;
 
     public function __construct()
     {
@@ -55,7 +53,6 @@ class RefereeApiController extends ApiController
         $this->roundModel       = new Round();
         $this->roundScoreModel  = new RoundScore();
         $this->roundPauseModel  = new RoundPause();
-        $this->pdo              = DB::connection()->getPdo();
     }
 
     // ================================================================
@@ -159,36 +156,6 @@ class RefereeApiController extends ApiController
         if (!in_array((string) $competition['status'], ['active', 'paused'], true)) {
             $this->error('Cette compétition n\'accepte pas l\'arbitrage actuellement.', 403);
         }
-    }
-
-    /**
-     * Retourne les IDs de joueurs restreints pour les compétitions dans un espace.
-     */
-    private function getRestrictedPlayerIds(int $spaceId): array
-    {
-        $stmt = $this->pdo->prepare("
-            SELECT p.id, p.user_id FROM players p
-            WHERE p.space_id = :sid AND p.user_id IS NOT NULL AND p.deleted_at IS NULL
-        ");
-        $stmt->execute(['sid' => $spaceId]);
-        $rows = $stmt->fetchAll();
-        if (empty($rows)) {
-            return [];
-        }
-
-        $userModel = new User();
-        $restricted = [];
-        foreach ($rows as $row) {
-            $uid = (int) ($row['user_id'] ?? 0);
-            if ($uid > 0 && (
-                $userModel->isRestricted($uid, 'games_participation') ||
-                $userModel->isRestricted($uid, 'competitions_participation')
-            )) {
-                $restricted[] = (int) $row['id'];
-            }
-        }
-
-        return $restricted;
     }
 
     // ================================================================
@@ -353,23 +320,7 @@ class RefereeApiController extends ApiController
     {
         $this->requireAuth();
 
-        $stmt = $this->pdo->prepare("
-            SELECT cs.id, cs.competition_id, cs.session_number, cs.referee_name,
-                   cs.is_active, cs.is_locked, cs.pause_until, cs.closed_at,
-                   c.name  AS competition_name,
-                   c.status AS competition_status,
-                   c.space_id,
-                   s.name  AS space_name,
-                   (SELECT COUNT(*) FROM games g WHERE g.session_id = cs.id) AS game_count
-            FROM competition_sessions cs
-            JOIN competitions c ON c.id = cs.competition_id
-            JOIN spaces s       ON s.id = c.space_id
-            WHERE cs.referee_user_id = :uid
-              AND cs.closed_at IS NULL
-            ORDER BY c.starts_at DESC, cs.session_number ASC
-        ");
-        $stmt->execute(['uid' => $this->userId]);
-        $rows = $stmt->fetchAll();
+        $rows = $this->sessionModel->findOpenAssignedToUser((int) $this->userId);
 
         $sessions = array_map(static function (array $row): array {
             return [
@@ -407,25 +358,14 @@ class RefereeApiController extends ApiController
         $spaceId       = (int) $payload['space_id'];
 
         // Parties de la session
-        $stmt = $this->pdo->prepare("
-            SELECT g.id, g.game_type_id, g.status, g.notes, g.created_at,
-                   gt.name AS game_type_name, gt.win_condition,
-                   (SELECT COUNT(*) FROM game_players WHERE game_id = g.id) AS player_count,
-                   (SELECT COUNT(*) FROM rounds         WHERE game_id = g.id) AS round_count
-            FROM games g
-            JOIN game_types gt ON gt.id = g.game_type_id
-            WHERE g.session_id = :sid
-            ORDER BY g.created_at DESC
-        ");
-        $stmt->execute(['sid' => $sessionId]);
-        $games = $stmt->fetchAll();
+        $games = $this->gameModel->findBySession($sessionId);
 
         // Types de jeu autorisés
         $gameTypes = $this->competitionModel->getAllowedGameTypes($competitionId);
 
         // Joueurs inscrits
         $players = $this->competitionModel->getRegisteredPlayers($competitionId);
-        $restrictedIds = $this->getRestrictedPlayerIds($spaceId);
+        $restrictedIds = $this->playerModel->restrictedForCompetitionIds($spaceId);
 
         $playersFormatted = array_map(static function (array $p) use ($restrictedIds): array {
             return [
@@ -651,13 +591,7 @@ class RefereeApiController extends ApiController
         }
 
         // Joueurs existent dans l'espace ?
-        $placeholders = implode(',', array_fill(0, count($playerIds), '?'));
-        $checkStmt = $this->pdo->prepare("
-            SELECT id, name, user_id FROM players
-            WHERE space_id = ? AND deleted_at IS NULL AND id IN ({$placeholders})
-        ");
-        $checkStmt->execute(array_merge([$spaceId], $playerIds));
-        $selected = $checkStmt->fetchAll();
+        $selected = $this->playerModel->findActiveInSpace($spaceId, $playerIds);
         if (count($selected) !== count($playerIds)) {
             $this->error('Sélection de joueurs invalide.', 422);
         }
@@ -672,7 +606,7 @@ class RefereeApiController extends ApiController
         }
 
         // Joueurs restreints ?
-        $restrictedIds = $this->getRestrictedPlayerIds($spaceId);
+        $restrictedIds = $this->playerModel->restrictedForCompetitionIds($spaceId);
         if (!empty($restrictedIds)) {
             $blocked = array_flip($restrictedIds);
             $restrictedSelected = array_filter($selected, static fn(array $p): bool => isset($blocked[(int) $p['id']]));

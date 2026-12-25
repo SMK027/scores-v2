@@ -15,7 +15,6 @@ use App\Models\Round;
 use App\Models\RoundScore;
 use App\Models\RoundPause;
 use App\Models\MemberCard;
-use Illuminate\Support\Facades\DB;
 use App\Models\ActivityLog;
 
 /**
@@ -37,42 +36,6 @@ class CompetitionSessionController extends Controller
     private Round $round;
     private RoundScore $roundScore;
     private RoundPause $roundPause;
-    private \PDO $pdo;
-
-    /**
-     * Retourne les IDs de joueurs (dans un espace) liés à des comptes
-     * restreints pour la participation aux parties/compétitions.
-     */
-    private function getRestrictedCompetitionPlayerIds(int $spaceId): array
-    {
-        $stmt = $this->pdo->prepare("
-            SELECT p.id, p.user_id
-            FROM players p
-            WHERE p.space_id = :space_id
-              AND p.user_id IS NOT NULL
-              AND p.deleted_at IS NULL
-        ");
-        $stmt->execute(['space_id' => $spaceId]);
-        $rows = $stmt->fetchAll();
-
-        if (empty($rows)) {
-            return [];
-        }
-
-        $userModel = new User();
-        $restricted = [];
-        foreach ($rows as $row) {
-            $uid = (int) ($row['user_id'] ?? 0);
-            if ($uid > 0 && (
-                $userModel->isRestricted($uid, 'games_participation')
-                || $userModel->isRestricted($uid, 'competitions_participation')
-            )) {
-                $restricted[] = (int) $row['id'];
-            }
-        }
-
-        return $restricted;
-    }
 
     public function __construct()
     {
@@ -85,7 +48,6 @@ class CompetitionSessionController extends Controller
         $this->round        = new Round();
         $this->roundScore   = new RoundScore();
         $this->roundPause   = new RoundPause();
-        $this->pdo          = DB::connection()->getPdo();
     }
 
     /**
@@ -354,24 +316,14 @@ class CompetitionSessionController extends Controller
         $data = $this->requireSession();
 
         // Parties de cette session
-        $stmt = $this->pdo->prepare("
-            SELECT g.*, gt.name AS game_type_name,
-                   (SELECT COUNT(*) FROM game_players WHERE game_id = g.id) AS player_count,
-                   (SELECT COUNT(*) FROM rounds WHERE game_id = g.id) AS round_count
-            FROM games g
-            JOIN game_types gt ON gt.id = g.game_type_id
-            WHERE g.session_id = :sid
-            ORDER BY g.created_at DESC
-        ");
-        $stmt->execute(['sid' => $data['session_id']]);
-        $games = $stmt->fetchAll();
+        $games = $this->game->findBySession((int) $data['session_id']);
 
         // Types de jeu de l'espace
         $gameTypes = $this->competition->getAllowedGameTypes((int) $data['competition_id']);
 
         // Joueurs inscrits à la compétition
         $players = $this->competition->getRegisteredPlayers((int) $data['competition_id']);
-        $restrictedPlayerIds = $this->getRestrictedCompetitionPlayerIds((int) $data['space_id']);
+        $restrictedPlayerIds = $this->player->restrictedForCompetitionIds((int) $data['space_id']);
         $memberCardModel = new MemberCard();
         $participantCards = [];
         foreach ($players as $player) {
@@ -599,17 +551,7 @@ class CompetitionSessionController extends Controller
         }
 
         // Vérifier que tous les joueurs sélectionnés existent dans l'espace courant.
-        $playerPlaceholders = implode(',', array_fill(0, count($playerIds), '?'));
-        $playerCheckSql = "
-            SELECT p.id, p.name, p.user_id
-            FROM players p
-            WHERE p.space_id = ?
-            AND p.deleted_at IS NULL
-              AND p.id IN ({$playerPlaceholders})
-        ";
-        $playerCheckStmt = $this->pdo->prepare($playerCheckSql);
-        $playerCheckStmt->execute(array_merge([(int) $data['space_id']], $playerIds));
-        $selectedPlayers = $playerCheckStmt->fetchAll();
+        $selectedPlayers = $this->player->findActiveInSpace((int) $data['space_id'], $playerIds);
         if (count($selectedPlayers) !== count($playerIds)) {
             $this->setFlash('danger', 'Sélection de joueurs invalide pour cette compétition.');
             $this->redirect('/competition/dashboard');
@@ -629,7 +571,7 @@ class CompetitionSessionController extends Controller
         }
 
         // Bloquer les joueurs liés à des comptes restreints pour les compétitions.
-        $restrictedIds = $this->getRestrictedCompetitionPlayerIds((int) $data['space_id']);
+        $restrictedIds = $this->player->restrictedForCompetitionIds((int) $data['space_id']);
         if (!empty($restrictedIds)) {
             $blocked = array_flip($restrictedIds);
             $restrictedSelected = array_values(array_filter($selectedPlayers, static fn(array $p): bool => !empty($blocked[(int) $p['id']])));

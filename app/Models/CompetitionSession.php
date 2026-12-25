@@ -279,4 +279,24 @@ class CompetitionSession extends Model
             ->orderBy('cs.session_number')
             ->select('cs.*', 'c.space_id', 'c.name as competition_name', 'c.status as competition_status'));
     }
+
+    /**
+     * Sessions non clôturées assignées à un compte arbitre, avec compétition, espace et nombre de parties.
+     */
+    public function findOpenAssignedToUser(int $userId): array
+    {
+        return static::rows($this->q('cs')
+            ->join('competitions as c', 'c.id', '=', 'cs.competition_id')
+            ->join('spaces as s', 's.id', '=', 'c.space_id')
+            ->where('cs.referee_user_id', $userId)
+            ->whereNull('cs.closed_at')
+            ->select(
+                'cs.id', 'cs.competition_id', 'cs.session_number', 'cs.referee_name',
+                'cs.is_active', 'cs.is_locked', 'cs.pause_until', 'cs.closed_at',
+                'c.name as competition_name', 'c.status as competition_status', 'c.space_id', 's.name as space_name'
+            )
+            ->selectSub(Game::query()->selectRaw('COUNT(*)')->whereColumn('games.session_id', 'cs.id'), 'game_count')
+            ->orderByDesc('c.starts_at')
+            ->orderBy('cs.session_number'));
+    }
 }

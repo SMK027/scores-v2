@@ -214,4 +214,18 @@ class Game extends Model
     {
         return $this->q()->where('space_id', $spaceId)->whereIn('status', ['pending', 'in_progress', 'paused'])->count();
     }
+
+    /**
+     * Parties d'une session d'arbitrage, avec nombre de joueurs et de manches.
+     */
+    public function findBySession(int $sessionId): array
+    {
+        return static::rows($this->q('g')
+            ->join('game_types as gt', 'gt.id', '=', 'g.game_type_id')
+            ->where('g.session_id', $sessionId)
+            ->select('g.*', 'gt.name as game_type_name', 'gt.win_condition')
+            ->selectSub(GamePlayer::query()->selectRaw('COUNT(*)')->whereColumn('game_players.game_id', 'g.id'), 'player_count')
+            ->selectSub(Round::query()->selectRaw('COUNT(*)')->whereColumn('rounds.game_id', 'g.id'), 'round_count')
+            ->orderByDesc('g.created_at'));
+    }
 }
