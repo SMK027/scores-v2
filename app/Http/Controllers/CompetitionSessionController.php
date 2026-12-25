@@ -17,6 +17,8 @@ use App\Models\RoundPause;
 use App\Models\MemberCard;
 use App\Models\ActivityLog;
 use App\Services\RoundService;
+use App\Services\CompetitionSessionService;
+use App\Exceptions\RefereeActionException;
 
 /**
  * Contrôleur pour l'interface arbitre des sessions de compétition.
@@ -24,9 +26,6 @@ use App\Services\RoundService;
  */
 class CompetitionSessionController extends Controller
 {
-    private const REFEREE_PAUSE_MIN_MINUTES = 5;
-    private const REFEREE_PAUSE_MAX_MINUTES = 30;
-    private const REFEREE_PAUSE_DEFAULT_MINUTES = 15;
 
     private CompetitionSession $sessionModel;
     private Competition $competition;
@@ -37,6 +36,7 @@ class CompetitionSessionController extends Controller
     private Round $round;
     private RoundScore $roundScore;
     private RoundService $rounds;
+    private CompetitionSessionService $sessions;
 
     public function __construct()
     {
@@ -49,6 +49,7 @@ class CompetitionSessionController extends Controller
         $this->round        = new Round();
         $this->roundScore   = new RoundScore();
         $this->rounds       = new RoundService();
+        $this->sessions     = new CompetitionSessionService();
     }
 
     /**
@@ -205,6 +206,7 @@ class CompetitionSessionController extends Controller
             'session_id'     => (int) $session['id'],
             'competition_id' => (int) $session['competition_id'],
             'session_number' => (int) $session['session_number'],
+            'referee_user_id' => !empty($session['referee_user_id']) ? (int) $session['referee_user_id'] : null,
             'referee_name'   => $session['referee_name'],
             'space_id'       => (int) $session['space_id'],
             'competition_name' => $session['competition_name'],
@@ -295,6 +297,7 @@ class CompetitionSessionController extends Controller
             'session_id'     => (int) $session['id'],
             'competition_id' => (int) $session['competition_id'],
             'session_number' => (int) $session['session_number'],
+            'referee_user_id' => !empty($session['referee_user_id']) ? (int) $session['referee_user_id'] : null,
             'referee_name'   => (string) $session['referee_name'],
             'space_id'       => (int) $competition['space_id'],
             'competition_name' => (string) $competition['name'],
@@ -351,9 +354,9 @@ class CompetitionSessionController extends Controller
             'gameTypes' => $gameTypes,
             'players'   => $players,
             'participantCards' => $participantCards,
-            'pauseDurationMinutes' => self::REFEREE_PAUSE_DEFAULT_MINUTES,
-            'pauseMinMinutes' => self::REFEREE_PAUSE_MIN_MINUTES,
-            'pauseMaxMinutes' => self::REFEREE_PAUSE_MAX_MINUTES,
+            'pauseDurationMinutes' => CompetitionSessionService::PAUSE_DEFAULT_MINUTES,
+            'pauseMinMinutes' => CompetitionSessionService::PAUSE_MIN_MINUTES,
+            'pauseMaxMinutes' => CompetitionSessionService::PAUSE_MAX_MINUTES,
             'restrictedCompetitionPlayerIds' => $restrictedPlayerIds,
         ]);
     }
@@ -367,45 +370,11 @@ class CompetitionSessionController extends Controller
 
 
         $playerId = (int) ($this->request()->post()['player_id'] ?? 0);
-        $reference = strtoupper(trim((string) ($this->request()->post()['reference'] ?? '')));
-
-        if ($playerId <= 0 || $reference === '') {
-            $this->setFlash('danger', 'Veuillez sélectionner un compétiteur et une référence de carte.');
+        try {
+            $card = $this->sessions->verifyCard($data, $playerId, (string) ($this->request()->post()['reference'] ?? ''));
+        } catch (RefereeActionException $e) {
+            $this->setFlash('danger', $e->getMessage());
             $this->redirect('/competition/dashboard#member-card-verifier');
-            return;
-        }
-
-        if (!$this->competition->isPlayerRegistered((int) $data['competition_id'], $playerId)) {
-            $this->setFlash('danger', 'Ce joueur n\'est pas inscrit à cette compétition.');
-            $this->redirect('/competition/dashboard#member-card-verifier');
-            return;
-        }
-
-        $cardModel = new MemberCard();
-        $card = $cardModel->findByReference($reference);
-        if (!$card || (int) ($card['space_id'] ?? 0) !== (int) $data['space_id']) {
-            $this->setFlash('danger', 'Aucune carte valide trouvée avec cette référence dans cet espace.');
-            $this->redirect('/competition/dashboard#member-card-verifier');
-            return;
-        }
-
-        if ((int) ($card['player_id'] ?? 0) !== $playerId) {
-            $this->setFlash('danger', 'Association invalide : ce numéro de carte n\'appartient pas au compétiteur sélectionné.');
-            $this->redirect('/competition/dashboard#member-card-verifier');
-            return;
-        }
-
-        $signatureValid = MemberCard::verify($card);
-        if (!$signatureValid) {
-            $this->setFlash('danger', 'Carte invalide : signature numérique incorrecte.');
-            $this->redirect('/competition/dashboard#member-card-verifier');
-            return;
-        }
-
-        if ((int) $card['is_active'] !== 1) {
-            $this->setFlash('danger', 'Carte invalide : cette carte est désactivée.');
-            $this->redirect('/competition/dashboard#member-card-verifier');
-            return;
         }
 
         ActivityLog::logCompetition(
@@ -430,33 +399,12 @@ class CompetitionSessionController extends Controller
         $data = $this->requireSession();
 
 
-        $rawMinutes = $this->request()->post()['pause_minutes'] ?? null;
-        if (!is_string($rawMinutes) && !is_int($rawMinutes)) {
-            $this->setFlash('danger', 'Durée de pause invalide.');
+        try {
+            $minutes = $this->sessions->pause($data, $this->request()->post()['pause_minutes'] ?? null);
+        } catch (RefereeActionException $e) {
+            $this->setFlash($e->level, $e->getMessage());
             $this->redirect('/competition/dashboard');
-            return;
         }
-
-        $rawMinutes = trim((string) $rawMinutes);
-        if ($rawMinutes === '' || !ctype_digit($rawMinutes)) {
-            $this->setFlash('danger', 'Veuillez saisir une durée de pause en minutes.');
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-
-        $minutes = (int) $rawMinutes;
-        if ($minutes > self::REFEREE_PAUSE_MAX_MINUTES) {
-            $this->setFlash('warning', 'Pour une pause supérieure à 30 minutes, merci de contacter un membre de l\'équipe pour suspendre la session.');
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-        if ($minutes < self::REFEREE_PAUSE_MIN_MINUTES) {
-            $this->setFlash('danger', 'La durée de pause doit être comprise entre 5 et 30 minutes.');
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-
-        $this->sessionModel->pauseTemporarily((int) $data['session_id'], $minutes);
 
         ActivityLog::logCompetition(
             (int) $data['competition_id'],
@@ -480,7 +428,7 @@ class CompetitionSessionController extends Controller
         $data = $this->requireSession();
 
 
-        $this->sessionModel->closePermanently((int) $data['session_id']);
+        $this->sessions->close($data);
 
         ActivityLog::logCompetition(
             (int) $data['competition_id'],
@@ -509,100 +457,17 @@ class CompetitionSessionController extends Controller
         $data = $this->requireSession();
 
 
-        $gameTypeId = (int) ($this->request()->post()['game_type_id'] ?? 0);
-        $rawPlayerIds = $this->request()->post()['player_ids'] ?? [];
-        $playerIds = array_values(array_unique(array_map('intval', (array) $rawPlayerIds)));
-        $notes      = trim($this->request()->post()['notes'] ?? '');
-
-        if ($gameTypeId <= 0 || empty($playerIds)) {
-            $this->setFlash('danger', 'Le type de jeu et les joueurs sont requis.');
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-
-        // Vérifier que le type de jeu est autorisé pour cette compétition
-        $allowedTypeIds = $this->competition->getAllowedGameTypeIds((int) $data['competition_id']);
-        if (!in_array($gameTypeId, $allowedTypeIds, true)) {
-            $this->setFlash('danger', 'Type de jeu non autorisé pour cette compétition.');
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-
-        $gameType = $this->gameType->findRow($gameTypeId);
-        if (!$gameType || !$this->gameType->isAccessibleInSpace($gameTypeId, (int) $data['space_id'])) {
-            $this->setFlash('danger', 'Type de jeu invalide pour cet espace.');
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-
-        // Valider le nombre de joueurs
-        $playerCount = count($playerIds);
-        $minPlayers = (int) ($gameType['min_players'] ?? 1);
-        $maxPlayers = $gameType['max_players'] ? (int) $gameType['max_players'] : null;
-
-        if ($playerCount < $minPlayers) {
-            $this->setFlash('danger', "Ce jeu nécessite au minimum {$minPlayers} joueur(s).");
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-        if ($maxPlayers !== null && $playerCount > $maxPlayers) {
-            $this->setFlash('danger', "Ce jeu autorise au maximum {$maxPlayers} joueur(s).");
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-
-        // Vérifier que tous les joueurs sélectionnés existent dans l'espace courant.
-        $selectedPlayers = $this->player->findActiveInSpace((int) $data['space_id'], $playerIds);
-        if (count($selectedPlayers) !== count($playerIds)) {
-            $this->setFlash('danger', 'Sélection de joueurs invalide pour cette compétition.');
-            $this->redirect('/competition/dashboard');
-            return;
-        }
-
-        // Vérifier que tous les joueurs sont inscrits à la compétition.
-        $registeredPlayers = $this->competition->getRegisteredPlayers((int) $data['competition_id']);
-        $registeredIds = array_map(static fn(array $p): int => (int) $p['id'], $registeredPlayers);
-        $registeredSet = array_flip($registeredIds);
-        foreach ($playerIds as $pid) {
-            if (!isset($registeredSet[(int) $pid])) {
-                $this->setFlash('danger', 'Tous les joueurs doivent être inscrits à la compétition.');
-                $this->redirect('/competition/dashboard');
-                return;
-            }
-        }
-
-        // Bloquer les joueurs liés à des comptes restreints pour les compétitions.
-        $restrictedIds = $this->player->restrictedForCompetitionIds((int) $data['space_id']);
-        if (!empty($restrictedIds)) {
-            $blocked = array_flip($restrictedIds);
-            $restrictedSelected = array_values(array_filter($selectedPlayers, static fn(array $p): bool => !empty($blocked[(int) $p['id']])));
-            if (!empty($restrictedSelected)) {
-                $names = array_map(static fn(array $p): string => (string) $p['name'], $restrictedSelected);
-                $this->setFlash('danger', 'Impossible de rattacher à une partie: ' . implode(', ', $names) . '.');
-                $this->redirect('/competition/dashboard');
-                return;
-            }
-        }
-
-        $gameId = $this->game->insertRow([
-            'space_id'       => $data['space_id'],
-            'competition_id' => $data['competition_id'],
-            'session_id'     => $data['session_id'],
-            'game_type_id'   => $gameTypeId,
-            'status'         => 'in_progress',
-            'started_at'     => date('Y-m-d H:i:s'),
-            'notes'          => $notes ?: null,
-            'created_by'     => $this->getCurrentUserId() ?? 1, // fallback si pas connecté en user
-        ]);
-
+        $post = $this->request()->post();
         try {
-            $this->gamePlayer->addPlayers($gameId, $playerIds);
-        } catch (\DomainException $e) {
-            // Nettoyer la partie créée si les joueurs sont refusés.
-            $this->game->deleteRow((int) $gameId);
+            $gameId = $this->sessions->createGame(
+                $data,
+                (int) ($post['game_type_id'] ?? 0),
+                (array) ($post['player_ids'] ?? []),
+                is_string($post['notes'] ?? null) ? $post['notes'] : null
+            );
+        } catch (RefereeActionException $e) {
             $this->setFlash('danger', $e->getMessage());
             $this->redirect('/competition/dashboard');
-            return;
         }
 
         ActivityLog::logCompetition($data['competition_id'], 'session.game_create', null, 'game', $gameId, $data['session_id'], ['referee' => $data['referee_name']]);

@@ -18,6 +18,8 @@ use App\Models\RoundScore;
 use App\Models\User;
 use App\Models\ActivityLog;
 use App\Services\RoundService;
+use App\Services\CompetitionSessionService;
+use App\Exceptions\RefereeActionException;
 
 /**
  * API REST pour l'interface arbitre mobile.
@@ -30,8 +32,6 @@ use App\Services\RoundService;
  */
 class RefereeApiController extends ApiController
 {
-    private const PAUSE_MIN = 5;
-    private const PAUSE_MAX = 30;
 
     private CompetitionSession $sessionModel;
     private Competition        $competitionModel;
@@ -43,6 +43,7 @@ class RefereeApiController extends ApiController
     private RoundScore         $roundScoreModel;
     private RoundPause         $roundPauseModel;
     private RoundService       $rounds;
+    private CompetitionSessionService $sessions;
 
     public function __construct()
     {
@@ -56,6 +57,7 @@ class RefereeApiController extends ApiController
         $this->roundScoreModel  = new RoundScore();
         $this->roundPauseModel  = new RoundPause();
         $this->rounds           = new RoundService();
+        $this->sessions         = new CompetitionSessionService();
     }
 
     // ================================================================
@@ -423,15 +425,13 @@ class RefereeApiController extends ApiController
     public function pauseSession()
     {
         $payload = $this->requireRefereeAuth();
-        $body    = $this->getJsonBody();
-        $minutes = (int) ($body['minutes'] ?? 0);
-
-        if ($minutes < self::PAUSE_MIN || $minutes > self::PAUSE_MAX) {
-            $this->error('La durée de pause doit être entre ' . self::PAUSE_MIN . ' et ' . self::PAUSE_MAX . ' minutes.', 422);
-        }
-
+        $body      = $this->getJsonBody();
         $sessionId = (int) $payload['session_id'];
-        $this->sessionModel->pauseTemporarily($sessionId, $minutes);
+        try {
+            $minutes = $this->sessions->pause($payload, $body['minutes'] ?? null);
+        } catch (RefereeActionException $e) {
+            $this->error($e->getMessage(), $e->status);
+        }
 
         ActivityLog::logCompetition(
             (int) $payload['competition_id'],
@@ -460,7 +460,7 @@ class RefereeApiController extends ApiController
         $payload   = $this->requireRefereeAuth();
         $sessionId = (int) $payload['session_id'];
 
-        $this->sessionModel->closePermanently($sessionId);
+        $this->sessions->close($payload);
 
         ActivityLog::logCompetition(
             (int) $payload['competition_id'],
@@ -488,40 +488,17 @@ class RefereeApiController extends ApiController
         $payload = $this->requireRefereeAuth();
         $body    = $this->getJsonBody();
 
-        $playerId  = (int) ($body['player_id'] ?? 0);
-        $reference = strtoupper(trim((string) ($body['reference'] ?? '')));
-
-        if ($playerId <= 0 || $reference === '') {
-            $this->error('player_id et reference sont requis.', 422);
+        $playerId = (int) ($body['player_id'] ?? 0);
+        try {
+            $card = $this->sessions->verifyCard($payload, $playerId, (string) ($body['reference'] ?? ''));
+        } catch (RefereeActionException $e) {
+            if ($e->status === 200) {
+                // Carte présentée mais non valide : réponse normale, pas une erreur.
+                $this->json(['success' => false, 'valid' => false, 'reason' => $e->getMessage()]);
+            }
+            $this->error($e->getMessage(), $e->status);
         }
-
-        if (!$this->competitionModel->isPlayerRegistered((int) $payload['competition_id'], $playerId)) {
-            $this->error('Ce joueur n\'est pas inscrit à cette compétition.', 404);
-        }
-
-        $cardModel = new MemberCard();
-        $card = $cardModel->findByReference($reference);
-
-        if (!$card || (int) ($card['space_id'] ?? 0) !== (int) $payload['space_id']) {
-            $this->json(['success' => false, 'valid' => false, 'reason' => 'Aucune carte trouvée avec cette référence dans cet espace.']);
-            return;
-        }
-
-        if ((int) ($card['player_id'] ?? 0) !== $playerId) {
-            $this->json(['success' => false, 'valid' => false, 'reason' => 'Cette carte n\'appartient pas au compétiteur sélectionné.']);
-            return;
-        }
-
-        $signatureValid = MemberCard::verify($card);
-        if (!$signatureValid) {
-            $this->json(['success' => false, 'valid' => false, 'reason' => 'Signature numérique invalide.']);
-            return;
-        }
-
-        if ((int) $card['is_active'] !== 1) {
-            $this->json(['success' => false, 'valid' => false, 'reason' => 'Cette carte est désactivée.']);
-            return;
-        }
+        $reference = (string) $card['reference'];
 
         ActivityLog::logCompetition(
             (int) $payload['competition_id'],
@@ -558,83 +535,17 @@ class RefereeApiController extends ApiController
         $payload = $this->requireRefereeAuth();
         $body    = $this->getJsonBody();
 
-        $gameTypeId = (int) ($body['game_type_id'] ?? 0);
-        $playerIds  = array_values(array_unique(array_map('intval', (array) ($body['player_ids'] ?? []))));
-        $notes      = trim((string) ($body['notes'] ?? ''));
-
-        if ($gameTypeId <= 0 || empty($playerIds)) {
-            $this->error('game_type_id et player_ids sont requis.', 422);
-        }
-
         $competitionId = (int) $payload['competition_id'];
-        $spaceId       = (int) $payload['space_id'];
         $sessionId     = (int) $payload['session_id'];
-
-        // Type de jeu autorisé ?
-        $allowedTypeIds = $this->competitionModel->getAllowedGameTypeIds($competitionId);
-        if (!in_array($gameTypeId, $allowedTypeIds, true)) {
-            $this->error('Type de jeu non autorisé pour cette compétition.', 403);
-        }
-
-        $gameType = $this->gameTypeModel->findRow($gameTypeId);
-        if (!$gameType || !$this->gameTypeModel->isAccessibleInSpace($gameTypeId, $spaceId)) {
-            $this->error('Type de jeu invalide pour cet espace.', 404);
-        }
-
-        // Validation count joueurs
-        $count      = count($playerIds);
-        $minPlayers = (int) ($gameType['min_players'] ?? 1);
-        $maxPlayers = $gameType['max_players'] !== null ? (int) $gameType['max_players'] : null;
-
-        if ($count < $minPlayers) {
-            $this->error("Ce jeu nécessite au minimum {$minPlayers} joueur(s).", 422);
-        }
-        if ($maxPlayers !== null && $count > $maxPlayers) {
-            $this->error("Ce jeu autorise au maximum {$maxPlayers} joueur(s).", 422);
-        }
-
-        // Joueurs existent dans l'espace ?
-        $selected = $this->playerModel->findActiveInSpace($spaceId, $playerIds);
-        if (count($selected) !== count($playerIds)) {
-            $this->error('Sélection de joueurs invalide.', 422);
-        }
-
-        // Tous inscrits à la compétition ?
-        $registered    = $this->competitionModel->getRegisteredPlayers($competitionId);
-        $registeredSet = array_flip(array_map(static fn(array $p): int => (int) $p['id'], $registered));
-        foreach ($playerIds as $pid) {
-            if (!isset($registeredSet[$pid])) {
-                $this->error('Tous les joueurs doivent être inscrits à la compétition.', 422);
-            }
-        }
-
-        // Joueurs restreints ?
-        $restrictedIds = $this->playerModel->restrictedForCompetitionIds($spaceId);
-        if (!empty($restrictedIds)) {
-            $blocked = array_flip($restrictedIds);
-            $restrictedSelected = array_filter($selected, static fn(array $p): bool => isset($blocked[(int) $p['id']]));
-            if (!empty($restrictedSelected)) {
-                $names = array_map(static fn(array $p): string => (string) $p['name'], $restrictedSelected);
-                $this->error('Joueurs bloqués : ' . implode(', ', $names) . '.', 403);
-            }
-        }
-
-        $gameId = $this->gameModel->insertRow([
-            'space_id'       => $spaceId,
-            'competition_id' => $competitionId,
-            'session_id'     => $sessionId,
-            'game_type_id'   => $gameTypeId,
-            'status'         => 'in_progress',
-            'started_at'     => date('Y-m-d H:i:s'),
-            'notes'          => $notes ?: null,
-            'created_by'     => !empty($payload['referee_user_id']) ? (int) $payload['referee_user_id'] : null,
-        ]);
-
         try {
-            $this->gamePlayerModel->addPlayers($gameId, $playerIds);
-        } catch (\DomainException $e) {
-            $this->gameModel->deleteRow($gameId);
-            $this->error($e->getMessage(), 422);
+            $gameId = $this->sessions->createGame(
+                $payload,
+                (int) ($body['game_type_id'] ?? 0),
+                (array) ($body['player_ids'] ?? []),
+                is_string($body['notes'] ?? null) ? $body['notes'] : null
+            );
+        } catch (RefereeActionException $e) {
+            $this->error($e->getMessage(), $e->status);
         }
 
         ActivityLog::logCompetition($competitionId, 'session.game_create', null, 'game', $gameId, $sessionId, [
