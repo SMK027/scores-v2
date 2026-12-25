@@ -35,6 +35,10 @@ ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
 RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
 
+# Uploads : moteur PHP désactivé et scripts refusés (défense en profondeur)
+RUN printf '<Directory /var/www/html/public/uploads>\n    php_admin_flag engine off\n    Options -ExecCGI -Indexes\n    AllowOverride None\n    <FilesMatch "\\.(php[0-9]?|phtml|phar|pht|phps)$">\n        Require all denied\n    </FilesMatch>\n</Directory>\n' > /etc/apache2/conf-available/uploads-noexec.conf \
+    && a2enconf uploads-noexec
+
 # Configure PHP
 RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
 RUN echo "upload_max_filesize = 10M" >> "$PHP_INI_DIR/conf.d/custom.ini" \

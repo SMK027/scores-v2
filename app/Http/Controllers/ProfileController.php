@@ -405,48 +405,11 @@ class ProfileController extends Controller
         if ($removeAvatar) {
             $avatarPath = '__REMOVE__';
         } elseif (isset($this->uploadedFiles()['avatar']) && $this->uploadedFiles()['avatar']['error'] === UPLOAD_ERR_OK) {
-            $file = $this->uploadedFiles()['avatar'];
-            $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            $maxSize = 5 * 1024 * 1024; // 5 Mo
-
-            if (!in_array($file['type'], $allowedTypes, true)) {
-                $errors[] = 'Le format d\'image n\'est pas supporté (JPG, PNG, GIF, WebP).';
-            }
-            if ($file['size'] > $maxSize) {
-                $errors[] = 'L\'image ne doit pas dépasser 5 Mo.';
-            }
-
-            if (empty($errors)) {
-                $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
-                $filename = 'avatar_' . $userId . '_' . time() . '.' . $ext;
-                
-                // Utiliser le chemin absolu depuis la racine du projet
-                $uploadDir = public_path('uploads') . '/';
-                
-                // Créer le dossier si nécessaire et forcer les permissions
-                if (!is_dir($uploadDir)) {
-                    @mkdir($uploadDir, 0777, true);
-                }
-                @chmod($uploadDir, 0777);
-
-                $targetPath = $uploadDir . $filename;
-                
-                // Tenter le move avec suppression d'erreur pour voir si ça passe
-                $moved = @move_uploaded_file($file['tmp_name'], $targetPath);
-                
-                if ($moved) {
-                    @chmod($targetPath, 0644);
-                    $avatarPath = '/uploads/' . $filename;
-                } else {
-                    // Si ça échoue toujours, essayer avec copy + unlink
-                    if (@copy($file['tmp_name'], $targetPath)) {
-                        @unlink($file['tmp_name']);
-                        @chmod($targetPath, 0644);
-                        $avatarPath = '/uploads/' . $filename;
-                    } else {
-                        $errors[] = 'Erreur lors du téléchargement de l\'avatar.';
-                    }
-                }
+            $stored = (new \App\Services\AvatarStorage())->store($this->request()->file('avatar'), $userId);
+            if ($stored['error'] !== null) {
+                $errors[] = $stored['error'];
+            } else {
+                $avatarPath = $stored['path'];
             }
         } elseif (isset($this->uploadedFiles()['avatar']) && $this->uploadedFiles()['avatar']['error'] !== UPLOAD_ERR_NO_FILE) {
             // Erreur d'upload
@@ -499,6 +462,9 @@ class ProfileController extends Controller
             $updateData['avatar'] = null;
         } elseif ($avatarPath) {
             $updateData['avatar'] = $avatarPath;
+        }
+        if (array_key_exists('avatar', $updateData)) {
+            (new \App\Services\AvatarStorage())->delete($this->userModel->findRow($userId)['avatar'] ?? null);
         }
 
         $this->userModel->updateProfile($userId, $updateData);

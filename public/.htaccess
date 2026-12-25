@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Uploads : fichiers statiques uniquement, jamais de script exécuté
+    RewriteRule ^uploads/.*\.(php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|sh|htaccess)$ - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
