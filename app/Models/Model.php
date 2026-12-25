@@ -63,7 +63,7 @@ abstract class Model extends EloquentModel
      *
      * @return list<array<string, mixed>>
      */
-    protected static function rows(Builder|QueryBuilder|Collection|iterable $source): array
+    public static function rows(Builder|QueryBuilder|Collection|iterable $source): array
     {
         if ($source instanceof Builder || $source instanceof QueryBuilder) {
             $source = $source->get();
@@ -80,7 +80,7 @@ abstract class Model extends EloquentModel
     /**
      * Premier résultat d'une requête en tableau associatif, ou null.
      */
-    protected static function row(Builder|QueryBuilder|EloquentModel|null $source): ?array
+    public static function row(Builder|QueryBuilder|EloquentModel|null $source): ?array
     {
         if ($source instanceof Builder || $source instanceof QueryBuilder) {
             $source = $source->first();
@@ -94,7 +94,7 @@ abstract class Model extends EloquentModel
      *
      * @return list<mixed>
      */
-    protected static function column(Builder|QueryBuilder $query, string $column): array
+    public static function column(Builder|QueryBuilder $query, string $column): array
     {
         return $query->pluck($column)->all();
     }
@@ -103,7 +103,7 @@ abstract class Model extends EloquentModel
      * Page de résultats au format utilisé par les vues : data, total, page, perPage, lastPage.
      * Le total est compté sur $countQuery (sans jointures d'affichage) quand il est fourni.
      */
-    protected static function paginateRows(Builder|QueryBuilder $query, int $page, int $perPage, Builder|QueryBuilder|null $countQuery = null, int $minLastPage = 0): array
+    public static function paginateRows(Builder|QueryBuilder $query, int $page, int $perPage, Builder|QueryBuilder|null $countQuery = null, int $minLastPage = 0): array
     {
         $page = max(1, $page);
         $counter = $countQuery ?? $query;

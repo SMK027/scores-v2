@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\UserGameHistory;
+use App\Services\WinRateCalculator;
 use App\Services\Mailer;
 use App\Models\User;
 use App\Models\PasswordPolicy;
@@ -37,12 +39,10 @@ class ProfileController extends Controller
             $this->redirect('/');
         }
 
-        $pdo = DB::connection()->getPdo();
-
         return $this->render('profile/show', [
             'title'    => 'Mon profil',
             'user'     => $user,
-            'winStats' => $this->computeGlobalWinRate($userId, $pdo),
+            'winStats' => $this->computeGlobalWinRate($userId),
         ]);
     }
 
@@ -54,7 +54,7 @@ class ProfileController extends Controller
         $this->requireAuth();
 
         $userId = $this->getCurrentUserId();
-        $pdo = DB::connection()->getPdo();
+        $historyService = new UserGameHistory();
 
         $filters = [
             'space_id'     => isset($this->request()->query()['space_id']) && ctype_digit((string) $this->request()->query()['space_id']) ? (int) $this->request()->query()['space_id'] : null,
@@ -87,14 +87,14 @@ class ProfileController extends Controller
             $filters['to'] = '';
         }
 
-        $spaces = $this->getUserSpaces($userId, $pdo);
+        $spaces = $historyService->spaces($userId);
         $spaceIds = array_map(static fn(array $s): int => (int) $s['id'], $spaces);
 
         if ($filters['space_id'] !== null && !in_array($filters['space_id'], $spaceIds, true)) {
             $filters['space_id'] = null;
         }
 
-        $gameTypes = $this->getAvailableGameTypes($userId, $pdo, $filters['space_id']);
+        $gameTypes = $historyService->gameTypes($userId, $filters['space_id']);
         $gameTypeIds = array_map(static fn(array $gt): int => (int) $gt['id'], $gameTypes);
         if ($filters['game_type_id'] !== null && !in_array($filters['game_type_id'], $gameTypeIds, true)) {
             $filters['game_type_id'] = null;
@@ -102,8 +102,7 @@ class ProfileController extends Controller
 
         $page = isset($this->request()->query()['page']) && ctype_digit((string) $this->request()->query()['page']) ? max((int) $this->request()->query()['page'], 1) : 1;
         $perPage = 15;
-        $history = $this->getUserGameHistory($userId, $pdo, $filters, $page, $perPage);
-        $calendarDays = $this->getMonthActivity($userId, $pdo, $filters);
+        $history = $historyService->history($userId, $filters, $page, $perPage);
 
         return $this->render('profile/calendar', [
             'title'      => 'Mon calendrier',
@@ -124,7 +123,7 @@ class ProfileController extends Controller
         $this->requireAuth();
 
         $userId = $this->getCurrentUserId();
-        $pdo    = DB::connection()->getPdo();
+        $historyService = new UserGameHistory();
 
         // FullCalendar envoie start/end en ISO8601 (ex: 2026-03-01T00:00:00)
         $rawStart = $this->request()->query()['start'] ?? '';
@@ -145,59 +144,13 @@ class ProfileController extends Controller
 
         // Vérification que l'espace demandé appartient bien à l'utilisateur
         if ($spaceId !== null) {
-            $userSpaceIds = array_column($this->getUserSpaces($userId, $pdo), 'id');
+            $userSpaceIds = array_map('intval', array_column($historyService->spaces($userId), 'id'));
             if (!in_array($spaceId, $userSpaceIds, true)) {
                 $spaceId = null;
             }
         }
 
-        $where  = ['sm.user_id = :uid_member', 'p_me.user_id = :uid_player'];
-        $params = ['uid_member' => $userId, 'uid_player' => $userId];
-
-        if ($spaceId !== null) {
-            $where[]           = 'g.space_id = :space_id';
-            $params['space_id'] = $spaceId;
-        }
-        if (!empty($status)) {
-            $where[]         = 'g.status = :status';
-            $params['status'] = $status;
-        }
-        if ($gameTypeId !== null) {
-            $where[]               = 'g.game_type_id = :game_type_id';
-            $params['game_type_id'] = $gameTypeId;
-        }
-        if ($dateStart !== null) {
-            $where[]              = 'COALESCE(g.started_at, g.created_at) >= :date_start';
-            $params['date_start'] = $dateStart;
-        }
-        if ($dateEnd !== null) {
-            $where[]            = 'COALESCE(g.started_at, g.created_at) <= :date_end';
-            $params['date_end'] = $dateEnd;
-        }
-
-        $whereSql = implode(' AND ', $where);
-        $sql = "SELECT
-                    g.id, g.space_id, g.status,
-                    g.started_at, g.ended_at, g.created_at,
-                    s.name   AS space_name,
-                    gt.name  AS game_type_name,
-                    gp_me.is_winner AS my_is_winner,
-                    gp_me.rank      AS my_rank,
-                    (SELECT COUNT(*) FROM game_players gp_c WHERE gp_c.game_id = g.id) AS player_count
-                FROM games g
-                INNER JOIN spaces s          ON s.id  = g.space_id
-                INNER JOIN space_members sm  ON sm.space_id = s.id
-                INNER JOIN game_types gt     ON gt.id = g.game_type_id
-                INNER JOIN game_players gp_me ON gp_me.game_id = g.id
-                INNER JOIN players p_me      ON p_me.id = gp_me.player_id
-                WHERE {$whereSql}
-                GROUP BY g.id
-                ORDER BY COALESCE(g.started_at, g.created_at) ASC
-                LIMIT 1000";
-
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $rows = $historyService->calendarGames($userId, $spaceId, $status, $gameTypeId, $dateStart, $dateEnd);
 
         $statusLabels = [
             'completed'   => 'Terminée',
@@ -245,53 +198,7 @@ class ProfileController extends Controller
             ];
         }
 
-        $competitionWhere = ['sm.user_id = :uid_member'];
-        $competitionParams = ['uid_member' => $userId, 'uid_referee' => $userId, 'uid_player' => $userId];
-
-        if ($spaceId !== null) {
-            $competitionWhere[] = 'c.space_id = :space_id';
-            $competitionParams['space_id'] = $spaceId;
-        }
-        if ($dateStart !== null) {
-            $competitionWhere[] = 'c.ends_at >= :date_start';
-            $competitionParams['date_start'] = $dateStart;
-        }
-        if ($dateEnd !== null) {
-            $competitionWhere[] = 'c.starts_at <= :date_end';
-            $competitionParams['date_end'] = $dateEnd;
-        }
-
-        $competitionWhereSql = implode(' AND ', $competitionWhere);
-        $competitionSql = "SELECT
-                    c.id,
-                    c.space_id,
-                    c.name,
-                    c.status,
-                    c.starts_at,
-                    c.ends_at,
-                    s.name AS space_name,
-                                        MAX(CASE WHEN p_me.id IS NOT NULL THEN 1 ELSE 0 END) AS as_player,
-                    MAX(CASE WHEN cs.id IS NOT NULL THEN 1 ELSE 0 END) AS as_referee
-                FROM competitions c
-                INNER JOIN spaces s ON s.id = c.space_id
-                INNER JOIN space_members sm ON sm.space_id = c.space_id
-                                LEFT JOIN games g_cp ON g_cp.competition_id = c.id
-                                LEFT JOIN game_players gp_me ON gp_me.game_id = g_cp.id
-                                LEFT JOIN players p_me
-                                        ON p_me.id = gp_me.player_id
-                                        AND p_me.user_id = :uid_player
-                LEFT JOIN competition_sessions cs
-                    ON cs.competition_id = c.id
-                    AND cs.referee_user_id = :uid_referee
-                WHERE {$competitionWhereSql}
-                                    AND (p_me.id IS NOT NULL OR cs.id IS NOT NULL)
-                GROUP BY c.id
-                ORDER BY c.starts_at ASC
-                LIMIT 1000";
-
-        $competitionStmt = $pdo->prepare($competitionSql);
-        $competitionStmt->execute($competitionParams);
-        $competitionRows = $competitionStmt->fetchAll(\PDO::FETCH_ASSOC);
+        $competitionRows = $historyService->calendarCompetitions($userId, $spaceId, $dateStart, $dateEnd);
 
         $competitionStatusLabels = [
             'planned' => 'Planifiée',
@@ -555,370 +462,11 @@ class ProfileController extends Controller
     }
 
     /**
-     * Calcule le taux de victoire global d'un utilisateur, tous espaces confondus.
-     * Une manche est comptée comme gagnée si le joueur a le meilleur score
-     * selon la win_condition du type de jeu (ex-aequo inclus).
-     * Seules les manches avec status = 'completed' sont prises en compte.
+     * Taux de victoire global d'un utilisateur, avec le détail par espace.
      */
-    private function computeGlobalWinRate(int $userId, \PDO $pdo): ?array
+    private function computeGlobalWinRate(int $userId): ?array
     {
-        // 1. Joueurs liés à l'utilisateur dans ses espaces
-        $stmt = $pdo->prepare("
-            SELECT p.id AS player_id, p.space_id, s.name AS space_name
-            FROM players p
-            JOIN spaces s ON s.id = p.space_id
-            JOIN space_members sm ON sm.space_id = p.space_id AND sm.user_id = :member_user_id
-            WHERE p.user_id = :player_user_id
-        ");
-        $stmt->execute([
-            'member_user_id' => $userId,
-            'player_user_id' => $userId,
-        ]);
-        $playerRows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-
-        if (empty($playerRows)) {
-            return null;
-    }
-
-        $playerIdToSpace = [];
-        $spaceNames = [];
-        foreach ($playerRows as $row) {
-            $playerIdToSpace[(int) $row['player_id']] = (int) $row['space_id'];
-            $spaceNames[(int) $row['space_id']] = $row['space_name'];
-        }
-        $playerIds = array_keys($playerIdToSpace);
-
-        // 2. Manches terminées où ces joueurs ont un score
-        $ph = implode(',', array_fill(0, count($playerIds), '?'));
-        $stmt = $pdo->prepare("
-            SELECT DISTINCT r.id AS round_id, gt.win_condition
-            FROM round_scores rs
-            JOIN rounds r ON r.id = rs.round_id AND r.status = 'completed'
-            JOIN games g ON g.id = r.game_id
-            JOIN game_types gt ON gt.id = g.game_type_id
-            WHERE rs.player_id IN ($ph)
-        ");
-        $stmt->execute($playerIds);
-        $rounds = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-
-        if (empty($rounds)) {
-            return null;
-        }
-
-        $roundIds = array_column($rounds, 'round_id');
-
-        // 3. Tous les scores de ces manches en une seule requête
-        $rph = implode(',', array_fill(0, count($roundIds), '?'));
-        $stmt = $pdo->prepare("
-            SELECT round_id, player_id, score
-            FROM round_scores
-            WHERE round_id IN ($rph)
-        ");
-        $stmt->execute($roundIds);
-        $allScores = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-
-        $scoresByRound = [];
-        foreach ($allScores as $s) {
-            $scoresByRound[(int) $s['round_id']][] = $s;
-        }
-
-        // 4. Comptabilisation par manche
-        $spaceStats  = [];
-        $totalPlayed = 0;
-        $totalWon    = 0;
-
-        foreach ($rounds as $round) {
-            $roundId      = (int) $round['round_id'];
-            $winCondition = $round['win_condition'];
-            $scores       = $scoresByRound[$roundId] ?? [];
-
-            if (empty($scores)) {
-                continue;
-            }
-
-            $vals = array_map(fn($s) => (float) $s['score'], $scores);
-            $best = ($winCondition === 'lowest_score' || $winCondition === 'ranking')
-                ? min($vals)
-                : max($vals);
-
-            foreach ($scores as $s) {
-                $pid = (int) $s['player_id'];
-                if (!isset($playerIdToSpace[$pid])) {
-                    continue;
-                }
-                $sid = $playerIdToSpace[$pid];
-
-                $spaceStats[$sid] = $spaceStats[$sid] ?? ['played' => 0, 'won' => 0];
-                $spaceStats[$sid]['played']++;
-                $totalPlayed++;
-
-                if ((float) $s['score'] === $best) {
-                    $spaceStats[$sid]['won']++;
-                    $totalWon++;
-                }
-            }
-        }
-
-        if ($totalPlayed === 0) {
-            return null;
-        }
-
-        // 5. Détail par espace (espaces sans manche inclus)
-        $breakdown = [];
-        foreach ($spaceNames as $sid => $name) {
-            $st = $spaceStats[$sid] ?? ['played' => 0, 'won' => 0];
-            $breakdown[] = [
-                'space_name' => $name,
-                'played'     => $st['played'],
-                'won'        => $st['won'],
-                'rate'       => $st['played'] > 0
-                    ? round($st['won'] * 100.0 / $st['played'], 1)
-                    : null,
-            ];
-        }
-        usort($breakdown, fn($a, $b) => $b['played'] <=> $a['played']);
-
-        return [
-            'rounds_played' => $totalPlayed,
-            'rounds_won'    => $totalWon,
-            'win_rate'      => round($totalWon * 100.0 / $totalPlayed, 2),
-            'breakdown'     => $breakdown,
-        ];
-    }
-
-    /**
-     * Retourne la liste des espaces du user connecté.
-     */
-    private function getUserSpaces(int $userId, \PDO $pdo): array
-    {
-        $stmt = $pdo->prepare(
-            'SELECT s.id, s.name
-             FROM spaces s
-             INNER JOIN space_members sm ON sm.space_id = s.id
-             WHERE sm.user_id = :user_id
-             ORDER BY s.name ASC'
-        );
-        $stmt->execute(['user_id' => $userId]);
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
-    }
-
-    /**
-     * Retourne les types de jeux disponibles pour le user (et éventuellement un espace).
-     */
-    private function getAvailableGameTypes(int $userId, \PDO $pdo, ?int $spaceId): array
-    {
-        $sql = 'SELECT gt.id, gt.name, gt.space_id, COALESCE(s.name, \'Global\') AS space_name
-                FROM game_types gt
-                LEFT JOIN spaces s ON s.id = gt.space_id
-                LEFT JOIN space_members sm ON sm.space_id = s.id AND sm.user_id = :user_id
-                WHERE (sm.user_id IS NOT NULL OR gt.is_global = 1)';
-        $params = ['user_id' => $userId];
-
-        if ($spaceId !== null) {
-            $sql .= ' AND (gt.space_id = :space_id OR gt.is_global = 1)';
-            $params['space_id'] = $spaceId;
-        }
-
-        $sql .= ' ORDER BY gt.is_global DESC, s.name ASC, gt.name ASC';
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
-    }
-
-    /**
-     * Historique paginé des parties du joueur connecté.
-     */
-    private function getUserGameHistory(int $userId, \PDO $pdo, array $filters, int $page, int $perPage): array
-    {
-        $offset = ($page - 1) * $perPage;
-
-        $where = [
-            'sm.user_id = :user_id_member',
-            'p_me.user_id = :user_id_player',
-        ];
-        $params = [
-            'user_id_member' => $userId,
-            'user_id_player' => $userId,
-        ];
-
-        if ($filters['space_id'] !== null) {
-            $where[] = 'g.space_id = :space_id';
-            $params['space_id'] = $filters['space_id'];
-        }
-        if (!empty($filters['status'])) {
-            $where[] = 'g.status = :status';
-            $params['status'] = $filters['status'];
-        }
-        if ($filters['game_type_id'] !== null) {
-            $where[] = 'g.game_type_id = :game_type_id';
-            $params['game_type_id'] = $filters['game_type_id'];
-        }
-
-        $this->applyPeriodFilter($where, $params, $filters);
-
-        $whereSql = implode(' AND ', $where);
-
-        $countSql = "SELECT COUNT(DISTINCT g.id)
-                     FROM games g
-                     INNER JOIN spaces s ON s.id = g.space_id
-                     INNER JOIN space_members sm ON sm.space_id = s.id
-                     INNER JOIN game_types gt ON gt.id = g.game_type_id
-                     INNER JOIN game_players gp_me ON gp_me.game_id = g.id
-                     INNER JOIN players p_me ON p_me.id = gp_me.player_id
-                     WHERE {$whereSql}";
-
-        $countStmt = $pdo->prepare($countSql);
-        $countStmt->execute($params);
-        $total = (int) $countStmt->fetchColumn();
-
-        $dataSql = "SELECT
-                        g.id,
-                        g.space_id,
-                        g.status,
-                        g.created_at,
-                        g.started_at,
-                        g.ended_at,
-                        s.name AS space_name,
-                        gt.name AS game_type_name,
-                        u.username AS creator_name,
-                        gp_me.total_score AS my_total_score,
-                        gp_me.rank AS my_rank,
-                        gp_me.is_winner AS my_is_winner,
-                        p_me.name AS my_player_name,
-                        (SELECT COUNT(*) FROM game_players gp_cnt WHERE gp_cnt.game_id = g.id) AS player_count,
-                        (SELECT GROUP_CONCAT(pw.name SEPARATOR ', ')
-                         FROM game_players gpw
-                         INNER JOIN players pw ON pw.id = gpw.player_id
-                         WHERE gpw.game_id = g.id AND gpw.is_winner = 1) AS winner_names
-                    FROM games g
-                    INNER JOIN spaces s ON s.id = g.space_id
-                    INNER JOIN space_members sm ON sm.space_id = s.id
-                    INNER JOIN game_types gt ON gt.id = g.game_type_id
-                    LEFT JOIN users u ON u.id = g.created_by
-                    INNER JOIN game_players gp_me ON gp_me.game_id = g.id
-                    INNER JOIN players p_me ON p_me.id = gp_me.player_id
-                    WHERE {$whereSql}
-                    GROUP BY g.id
-                    ORDER BY COALESCE(g.started_at, g.created_at) DESC, g.id DESC
-                    LIMIT :limit OFFSET :offset";
-
-        $dataStmt = $pdo->prepare($dataSql);
-        foreach ($params as $key => $value) {
-            $dataStmt->bindValue(':' . $key, $value, is_int($value) ? \PDO::PARAM_INT : \PDO::PARAM_STR);
-        }
-        $dataStmt->bindValue(':limit', $perPage, \PDO::PARAM_INT);
-        $dataStmt->bindValue(':offset', $offset, \PDO::PARAM_INT);
-        $dataStmt->execute();
-        $rows = $dataStmt->fetchAll(\PDO::FETCH_ASSOC);
-
-        return [
-            'data'     => $rows,
-            'total'    => $total,
-            'page'     => $page,
-            'perPage'  => $perPage,
-            'lastPage' => max(1, (int) ceil($total / $perPage)),
-        ];
-    }
-
-    /**
-     * Données agrégées par jour pour la vue calendrier mensuelle.
-     */
-    private function getMonthActivity(int $userId, \PDO $pdo, array $filters): array
-    {
-        $where = [
-            'sm.user_id = :user_id_member',
-            'p_me.user_id = :user_id_player',
-        ];
-        $params = [
-            'user_id_member' => $userId,
-            'user_id_player' => $userId,
-        ];
-
-        if ($filters['space_id'] !== null) {
-            $where[] = 'g.space_id = :space_id';
-            $params['space_id'] = $filters['space_id'];
-        }
-        if (!empty($filters['status'])) {
-            $where[] = 'g.status = :status';
-            $params['status'] = $filters['status'];
-        }
-        if ($filters['game_type_id'] !== null) {
-            $where[] = 'g.game_type_id = :game_type_id';
-            $params['game_type_id'] = $filters['game_type_id'];
-        }
-
-        // Mois affiché sur la grille calendrier.
-        $monthStart = $filters['month'] . '-01 00:00:00';
-        $monthEnd = date('Y-m-t 23:59:59', strtotime($monthStart));
-        $where[] = 'COALESCE(g.started_at, g.created_at) BETWEEN :month_start AND :month_end';
-        $params['month_start'] = $monthStart;
-        $params['month_end'] = $monthEnd;
-
-        $whereSql = implode(' AND ', $where);
-
-        $sql = "SELECT
-                    DATE(COALESCE(g.started_at, g.created_at)) AS day,
-                    COUNT(DISTINCT g.id) AS game_count,
-                    COUNT(DISTINCT CASE WHEN gp_me.is_winner = 1 THEN g.id END) AS win_count
-                FROM games g
-                INNER JOIN spaces s ON s.id = g.space_id
-                INNER JOIN space_members sm ON sm.space_id = s.id
-                INNER JOIN game_players gp_me ON gp_me.game_id = g.id
-                INNER JOIN players p_me ON p_me.id = gp_me.player_id
-                WHERE {$whereSql}
-                GROUP BY DATE(COALESCE(g.started_at, g.created_at))
-                ORDER BY day ASC";
-
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        $mapped = [];
-        foreach ($rows as $row) {
-            $mapped[$row['day']] = [
-                'game_count' => (int) $row['game_count'],
-                'win_count'  => (int) $row['win_count'],
-            ];
-        }
-
-        return $mapped;
-    }
-
-    /**
-     * Applique le filtre temporel à la requête d'historique.
-     */
-    private function applyPeriodFilter(array &$where, array &$params, array $filters): void
-    {
-        $period = $filters['period'] ?? '30d';
-
-        if ($period === 'custom') {
-            if (!empty($filters['from'])) {
-                $where[] = 'DATE(COALESCE(g.started_at, g.created_at)) >= :date_from';
-                $params['date_from'] = $filters['from'];
-            }
-            if (!empty($filters['to'])) {
-                $where[] = 'DATE(COALESCE(g.started_at, g.created_at)) <= :date_to';
-                $params['date_to'] = $filters['to'];
-            }
-            return;
-        }
-
-        if ($period === 'all') {
-            return;
-        }
-
-        $daysByPeriod = [
-            '7d' => 7,
-            '30d' => 30,
-            '90d' => 90,
-            '365d' => 365,
-        ];
-
-        if (isset($daysByPeriod[$period])) {
-            $periodFrom = date('Y-m-d H:i:s', strtotime('-' . $daysByPeriod[$period] . ' days'));
-            $where[] = 'COALESCE(g.started_at, g.created_at) >= :period_from';
-            $params['period_from'] = $periodFrom;
-        }
+        return (new WinRateCalculator())->forUser($userId);
     }
 
     /**
@@ -948,12 +496,10 @@ class ProfileController extends Controller
             $this->redirect('/leaderboard');
         }
 
-        $pdo = DB::connection()->getPdo();
-
         return $this->render('profile/show_public', [
             'title'    => 'Profil de ' . $user['username'],
             'user'     => $user,
-            'winStats' => $this->computeGlobalWinRate((int) $user['id'], $pdo),
+            'winStats' => $this->computeGlobalWinRate((int) $user['id']),
         ]);
     }
 
