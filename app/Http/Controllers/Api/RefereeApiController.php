@@ -242,7 +242,7 @@ class RefereeApiController extends ApiController
 
         if (!$session) {
             if ($targetSession) {
-                $ip = function_exists('get_client_ip') ? get_client_ip() : ($this->request()->server()['REMOTE_ADDR'] ?? '');
+                $ip = get_client_ip();
                 $this->sessionModel->recordFailedAttempt((int) $targetSession['id'], $ip);
                 $recent = $this->sessionModel->countRecentFailedAttempts((int) $targetSession['id'], 15);
                 if ($recent >= 3) {

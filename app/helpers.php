@@ -12,30 +12,9 @@ declare(strict_types=1);
  */
 function get_client_ip(): string
 {
-    $request = request();
-
-    $forwarded = (string) $request->server('HTTP_X_FORWARDED_FOR', '');
-    if ($forwarded !== '') {
-        // La première IP est celle du client original
-        $clientIp = trim(explode(',', $forwarded)[0]);
-        if (filter_var($clientIp, FILTER_VALIDATE_IP)) {
-            return $clientIp;
-        }
-    }
-
-    $realIp = (string) $request->server('HTTP_X_REAL_IP', '');
-    if ($realIp !== '' && filter_var($realIp, FILTER_VALIDATE_IP)) {
-        return $realIp;
-    }
-
-    $ip = (string) $request->server('REMOTE_ADDR', '127.0.0.1');
-
-    // En développement Docker : la gateway (172.x.x.1) représente le host local
-    if (preg_match('/^172\.(1[6-9]|2[0-9]|3[01])\.\d+\.1$/', $ip)) {
-        return '127.0.0.1';
-    }
-
-    return $ip;
+    // Les en-têtes X-Forwarded-* ne sont pris en compte que s'ils viennent d'un proxy
+    // de confiance (voir trustProxies dans bootstrap/app.php) : un client ne peut plus usurper son IP.
+    return (string) (request()->ip() ?? '');
 }
 
 /**

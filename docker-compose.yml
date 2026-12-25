@@ -5,7 +5,8 @@ services:
     build: .
     container_name: scores_app
     ports:
-      - "8089:80"
+      # Accès direct limité à la machine : le trafic public passe par Traefik.
+      - "127.0.0.1:8089:80"
     volumes:
       - .:/var/www/html
       - ./data/uploads:/var/www/html/public/uploads

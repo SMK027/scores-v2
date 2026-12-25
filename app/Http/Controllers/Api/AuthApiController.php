@@ -37,7 +37,7 @@ class AuthApiController extends ApiController
         $data = $this->getJsonBody();
         $email = trim($data['email'] ?? '');
         $password = $data['password'] ?? '';
-        $clientIp = function_exists('get_client_ip') ? get_client_ip() : $this->request()->server()['REMOTE_ADDR'];
+        $clientIp = get_client_ip();
 
         if (empty($email) || empty($password)) {
             $this->error('Email et mot de passe requis.');

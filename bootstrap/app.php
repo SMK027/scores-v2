@@ -29,7 +29,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: [RestoreRememberedLogin::COOKIE]);
 
         // Proxy inverse (Traefik) : IP client et HTTPS réels.
-        $middleware->trustProxies(at: '*');
+        // Seuls les proxies du réseau Docker (Traefik) sont crus pour X-Forwarded-*.
+        $middleware->trustProxies(at: array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'TRUSTED_PROXIES',
+            '127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'
+        ))))));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
