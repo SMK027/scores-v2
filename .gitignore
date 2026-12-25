@@ -29,8 +29,6 @@ data/uploads/*
 # Logs
 *.log
 
-# Composer
-composer.lock
 
 # PHPUnit
 .phpunit.result.cache
@@ -42,3 +40,12 @@ Prompt.md
 # Mobile APK build artifacts (Expo prebuild/local Android build)
 mobile/android/
 mobile/eas.json
+# Laravel
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+.env.backup
+.env.production
+.phpunit.cache

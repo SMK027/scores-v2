@@ -21,3 +21,7 @@ FIX_UPLOADS.md
 composer.json
 composer.lock
 phpunit.xml
+legacy/
+mobile/
+storage/logs/
+storage/framework/

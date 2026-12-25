@@ -1,38 +1,53 @@
 #!/bin/bash
 set -e
 
-# Fix uploads directory permissions at container startup
-mkdir -p /var/www/html/public/uploads
-chown -R www-data:www-data /var/www/html/public/uploads
-chmod -R 777 /var/www/html/public/uploads
+cd /var/www/html
 
-# Run database migrations
+# Dépendances PHP (bind mount en dev : vendor/ peut être absent)
+if [ ! -f vendor/autoload.php ]; then
+    echo "[entrypoint] Installation des dépendances Composer..."
+    composer install --no-interaction --prefer-dist
+fi
+
+# Répertoires inscriptibles par Apache
+mkdir -p public/uploads storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
+chown -R www-data:www-data public/uploads storage bootstrap/cache
+chmod -R 777 public/uploads
+chmod -R 775 storage bootstrap/cache
+
+# Attendre la base de données puis appliquer les migrations
+echo "[entrypoint] Attente de la base de données..."
+for i in $(seq 1 30); do
+    if php artisan db:show --counts=false >/dev/null 2>&1; then
+        break
+    fi
+    sleep 2
+done
+
 echo "[entrypoint] Exécution des migrations..."
-php /var/www/html/database/migrate.php
+php artisan migrate --force
 echo "[entrypoint] Migrations terminées."
 
-# Configure cron for automatic space purge (every minute) and log archiving (daily)
-touch /var/log/scores-purge.log
-touch /var/log/scores-archive.log
-touch /var/log/scores-account-deletion.log
-chown www-data:www-data /var/log/scores-purge.log /var/log/scores-archive.log /var/log/scores-account-deletion.log
-# Export env vars into crontab so the PHP scripts can connect to DB
+if [ "${APP_ENV:-production}" = "production" ]; then
+    php artisan config:cache
+    php artisan route:cache
+    php artisan view:cache
+else
+    php artisan optimize:clear >/dev/null
+fi
+
+# Planificateur Laravel (purge des espaces, archivage des logs, suppressions de comptes)
+# Les variables d'environnement sont exportées pour cron.
 {
-    echo "DB_HOST=${DB_HOST}"
-    echo "DB_PORT=${DB_PORT}"
-    echo "DB_NAME=${DB_NAME}"
-    echo "DB_USER=${DB_USER}"
-    echo "DB_PASS=${DB_PASS}"
-    echo "APP_DEBUG=${APP_DEBUG:-false}"
+    printenv | grep -E '^(APP_|DB_|MAIL_|SMTP_|JWT_|EXPO_|SESSION_|CACHE_|QUEUE_|LOG_)' | sed 's/^\(.*\)$/\1/'
     echo ""
-    echo "* * * * * /usr/local/bin/php /var/www/html/bin/purge-spaces.php >> /var/log/scores-purge.log 2>&1"
-    echo "0 0 * * * /usr/local/bin/php /var/www/html/bin/archive-logs.php >> /var/log/scores-archive.log 2>&1"
-    echo "10 0 * * * /usr/local/bin/php /var/www/html/bin/process-account-deletions.php >> /var/log/scores-account-deletion.log 2>&1"
+    echo "* * * * * cd /var/www/html && /usr/local/bin/php artisan schedule:run >> /var/log/scores-scheduler.log 2>&1"
 } > /tmp/scores-cron
+touch /var/log/scores-scheduler.log
+chown www-data:www-data /var/log/scores-scheduler.log
 crontab -u www-data /tmp/scores-cron
 rm -f /tmp/scores-cron
 service cron start
-echo "[entrypoint] Cron démarré (purge espaces minute, archivage logs minuit, suppressions comptes 00:10)."
+echo "[entrypoint] Cron démarré (planificateur Laravel chaque minute)."
 
-# Start Apache in foreground
 exec apache2-foreground

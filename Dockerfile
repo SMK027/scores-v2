@@ -1,4 +1,4 @@
-FROM php:8.2-apache
+FROM php:8.4-apache
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
@@ -11,8 +11,9 @@ RUN apt-get update && apt-get install -y \
     git \
     curl \
     cron \
+    mariadb-client \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install gd pdo pdo_mysql zip \
+    && docker-php-ext-install gd pdo pdo_mysql zip opcache bcmath \
     && a2enmod rewrite remoteip \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
@@ -52,10 +53,11 @@ RUN composer install --no-dev --optimize-autoloader 2>/dev/null || true
 # Create uploads directory
 RUN mkdir -p public/uploads && chown -R www-data:www-data public/uploads && chmod -R 777 public/uploads
 
-# Set permissions
+# Set permissions (storage et bootstrap/cache doivent être inscriptibles par Laravel)
 RUN chown -R www-data:www-data /var/www/html \
     && chmod -R 755 /var/www/html \
-    && chmod -R 777 /var/www/html/public/uploads
+    && chmod -R 777 /var/www/html/public/uploads \
+    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
 # Entrypoint to fix bind-mount permissions at startup
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
