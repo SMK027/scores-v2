@@ -29,6 +29,11 @@ php artisan migrate --force
 echo "[entrypoint] Migrations terminées."
 
 if [ "${APP_ENV:-production}" = "production" ]; then
+    case "${APP_DEBUG:-false}" in
+        true|1|on|yes)
+            echo "[entrypoint] ATTENTION : APP_DEBUG est activé en production : les erreurs exposent du code et des secrets. Passez APP_DEBUG=false." >&2
+            ;;
+    esac
     php artisan config:cache
     php artisan route:cache
     php artisan view:cache

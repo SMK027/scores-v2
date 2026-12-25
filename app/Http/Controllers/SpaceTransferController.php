@@ -191,7 +191,11 @@ class SpaceTransferController extends Controller
             $this->setFlash('success', 'Import termine avec succes. Les donnees de l\'espace ont ete remplacees (membres conserves).');
         } catch (\Throwable $e) {
             DB::rollBack();
-            $this->setFlash('danger', 'Import impossible: ' . $e->getMessage());
+            report($e);
+            $detail = ($e instanceof \InvalidArgumentException || $e instanceof \DomainException || config('app.debug'))
+                ? $e->getMessage()
+                : 'le fichier est incomplet ou incompatible.';
+            $this->setFlash('danger', 'Import impossible : ' . $detail);
         }
 
         $this->redirect('/spaces/' . $id . '/edit');

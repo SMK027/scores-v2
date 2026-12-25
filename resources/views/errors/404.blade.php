@@ -1,1 +1,1 @@
-@include('errors.error', ['code' => 404, 'title' => 'Page introuvable', 'message' => $exception->getMessage() ?: 'Page introuvable'])
+@include('errors.error', ['code' => 404, 'title' => 'Page introuvable', 'message' => config('app.debug') && $exception->getMessage() !== '' ? $exception->getMessage() : 'La page demandée n\'existe pas ou a été déplacée.'])

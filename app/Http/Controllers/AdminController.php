@@ -1065,6 +1065,9 @@ class AdminController extends Controller
 
             $datetimeParis = $dt->format('Y-m-d H:i:s');
         } catch (\Exception $e) {
+            if ($e instanceof \Illuminate\Http\Exceptions\HttpResponseException) {
+                throw $e; // redirection émise ci-dessus
+            }
             $this->setFlash('danger', 'Format de date invalide.');
             $this->redirect('/admin/spaces/' . $id . '/schedule-deletion');
             return;

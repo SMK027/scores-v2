@@ -1,1 +1,1 @@
-@include('errors.error', ['code' => 500, 'title' => 'Erreur serveur', 'message' => $exception->getMessage() ?: 'Erreur serveur'])
+@include('errors.error', ['code' => 500, 'title' => 'Erreur serveur', 'message' => config('app.debug') && $exception->getMessage() !== '' ? $exception->getMessage() : 'Une erreur inattendue est survenue. Réessayez dans quelques instants.'])

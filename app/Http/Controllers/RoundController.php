@@ -236,8 +236,10 @@ class RoundController extends Controller
 
                 $this->game->recalculateTotals((int) $gid);
             } catch (\Exception $e) {
+                report($e);
                 if ($this->isAjax()) {
-                    $this->jsonResponse(['success' => false, 'message' => 'Erreur lors de l\'enregistrement: ' . $e->getMessage()]);
+                    $detail = ($e instanceof \DomainException || config('app.debug')) ? ' : ' . $e->getMessage() : '.';
+                    $this->jsonResponse(['success' => false, 'message' => 'Erreur lors de l\'enregistrement' . $detail]);
                 }
                 $this->setFlash('danger', 'Erreur lors de l\'enregistrement des scores.');
                 $this->redirect("/spaces/{$id}/games/{$gid}");

@@ -10,9 +10,13 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -42,6 +46,28 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // API : erreurs au format {success, message} attendu par l'application mobile,
+        // sans détail technique hors mode debug.
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if (! $request->is('api/*')
+                || $e instanceof HttpResponseException
+                || $e instanceof ValidationException
+                || $e instanceof ThrottleRequestsException) {
+                return null;
+            }
+            $status = $e instanceof HttpExceptionInterface ? $e->getStatusCode() : 500;
+            $message = match (true) {
+                config('app.debug') => $e->getMessage() ?: (SymfonyResponse::$statusTexts[$status] ?? 'Erreur'),
+                $status === 404 => 'Ressource introuvable.',
+                $status === 405 => 'Méthode non autorisée.',
+                $status >= 500 => 'Erreur interne du serveur.',
+                default => SymfonyResponse::$statusTexts[$status] ?? 'Erreur',
+            };
+            $headers = $e instanceof HttpExceptionInterface ? $e->getHeaders() : [];
+
+            return response()->json(['success' => false, 'message' => $message], $status, $headers);
+        });
 
         // Trop de requêtes : message flash côté web, JSON 429 côté API.
         $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
