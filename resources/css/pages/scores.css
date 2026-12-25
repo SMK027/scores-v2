@@ -6,7 +6,7 @@
 }
 
 .round-card {
-    background: var(--white);
+    background: var(--surface);
     border-radius: var(--border-radius);
     border: 1px solid var(--gray-light);
     margin-bottom: 1rem;

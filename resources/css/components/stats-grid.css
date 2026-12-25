@@ -9,7 +9,7 @@
 }
 
 .stat-card {
-    background: var(--white);
+    background: var(--surface);
     border-radius: var(--border-radius-lg);
     padding: 1.25rem;
     box-shadow: var(--shadow-sm);

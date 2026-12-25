@@ -33,7 +33,7 @@
 .feature-card {
     text-align: center;
     padding: 2rem 1.5rem;
-    background: var(--white);
+    background: var(--surface);
     border-radius: var(--border-radius-lg);
     box-shadow: var(--shadow-sm);
 }

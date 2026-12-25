@@ -118,7 +118,7 @@
                     <div class="autocomplete-wrapper" style="position:relative;flex:1;min-width:280px;">
                         <input type="text" id="participant_search" class="form-control form-control-sm" placeholder="Rechercher un membre/joueur de l'espace..." autocomplete="off">
                         <input type="hidden" name="player_id" id="participant_player_id" required>
-                        <div id="participant_options" class="autocomplete-list" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:260px;overflow-y:auto;background:#fff;border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);"></div>
+                        <div id="participant_options" class="autocomplete-list" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:260px;overflow-y:auto;background:var(--surface);border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);"></div>
                     </div>
                     <button class="btn btn-sm btn-outline">+ Inscrire</button>
                 </div>
@@ -264,7 +264,7 @@
                     <div
                         id="show_referee_member_options"
                         class="autocomplete-list"
-                        style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:#fff;border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);"
+                        style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:var(--surface);border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);"
                     ></div>
                 </div>
                 <input type="text" name="referee_name" class="form-control form-control-sm" placeholder="Nom de l'arbitre" style="width:150px;">

@@ -41,7 +41,7 @@
                 <div id="selected-game-types" class="d-flex gap-1 flex-wrap" style="margin-bottom:0.5rem;"></div>
                 <div class="autocomplete-wrapper" style="position:relative;max-width:540px;">
                     <input type="text" id="game_type_search" class="form-control" placeholder="Rechercher un type de jeu..." autocomplete="off">
-                    <div id="game_type_options" class="autocomplete-list" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:240px;overflow-y:auto;background:#fff;border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);"></div>
+                    <div id="game_type_options" class="autocomplete-list" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:240px;overflow-y:auto;background:var(--surface);border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);"></div>
                 </div>
                 <span class="form-hint">Seuls ces types seront proposés aux arbitres pendant la compétition.</span>
             </div>
@@ -58,7 +58,7 @@
                     <div class="autocomplete-wrapper" style="position:relative;flex:1;min-width:260px;">
                         <input type="text" class="form-control referee-member-search" placeholder="Membre de l'espace (optionnel)" autocomplete="off">
                         <input type="hidden" name="referee_user_ids[]" class="referee-user-id">
-                        <div class="autocomplete-list referee-member-options" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:#fff;border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);"></div>
+                        <div class="autocomplete-list referee-member-options" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:var(--surface);border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);"></div>
                     </div>
                     <input type="text" name="referee_names[]" class="form-control flex-1" placeholder="Nom de l'arbitre (si pas de membre)">
                     <div style="flex:1;min-width:220px;">
@@ -208,7 +208,7 @@ function addSessionRow() {
     div.innerHTML = '<div class="autocomplete-wrapper" style="position:relative;flex:1;min-width:260px;">' +
         '<input type="text" class="form-control referee-member-search" placeholder="Membre de l\'espace (optionnel)" autocomplete="off">' +
         '<input type="hidden" name="referee_user_ids[]" class="referee-user-id">' +
-        '<div class="autocomplete-list referee-member-options" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:#fff;border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);"></div>' +
+        '<div class="autocomplete-list referee-member-options" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:var(--surface);border:1px solid var(--gray-light);border-radius:var(--radius);margin-top:0.25rem;z-index:1000;box-shadow:0 4px 6px rgba(0,0,0,0.1);"></div>' +
         '</div>' +
         '<input type="text" name="referee_names[]" class="form-control flex-1" placeholder="Nom de l\'arbitre (si pas de membre)">' +
         '<div style="flex:1;min-width:220px;">' +

@@ -2,7 +2,7 @@
    Navbar
    ----------------------------------------------------------- */
 .navbar {
-    background: var(--white);
+    background: var(--surface);
     box-shadow: var(--shadow-sm);
     position: sticky;
     top: 0;
@@ -98,7 +98,7 @@
     align-items: center;
     justify-content: center;
     background: var(--primary-light);
-    color: var(--white);
+    color: var(--on-accent);
     font-size: 0.8rem;
     font-weight: 600;
 }

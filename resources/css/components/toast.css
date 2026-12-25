@@ -14,7 +14,7 @@
 .toast {
     padding: 0.875rem 1.25rem;
     border-radius: var(--border-radius);
-    background: var(--white);
+    background: var(--surface);
     box-shadow: var(--shadow-lg);
     font-size: 0.9rem;
     animation: toastIn 0.3s ease;

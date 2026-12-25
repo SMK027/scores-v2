@@ -30,50 +30,50 @@
 
 .btn-primary {
     background: var(--primary);
-    color: var(--white);
+    color: var(--on-accent);
     border-color: var(--primary);
 }
 
 .btn-primary:hover {
     background: var(--primary-dark);
     border-color: var(--primary-dark);
-    color: var(--white);
+    color: var(--on-accent);
 }
 
 .btn-success {
     background: var(--success);
-    color: var(--white);
+    color: var(--on-accent);
     border-color: var(--success);
 }
 
 .btn-success:hover {
     background: var(--success-dark);
     border-color: var(--success-dark);
-    color: var(--white);
+    color: var(--on-accent);
 }
 
 .btn-warning {
     background: var(--warning);
-    color: var(--dark);
+    color: var(--on-warning);
     border-color: var(--warning);
 }
 
 .btn-warning:hover {
     background: var(--warning-dark);
     border-color: var(--warning-dark);
-    color: var(--dark);
+    color: var(--on-warning);
 }
 
 .btn-danger {
     background: var(--danger);
-    color: var(--white);
+    color: var(--on-accent);
     border-color: var(--danger);
 }
 
 .btn-danger:hover {
     background: var(--danger-dark);
     border-color: var(--danger-dark);
-    color: var(--white);
+    color: var(--on-accent);
 }
 
 .btn-outline {
@@ -84,7 +84,7 @@
 
 .btn-outline:hover {
     background: var(--primary);
-    color: var(--white);
+    color: var(--on-accent);
 }
 
 .btn-outline-danger {
@@ -95,7 +95,7 @@
 
 .btn-outline-danger:hover {
     background: var(--danger);
-    color: var(--white);
+    color: var(--on-accent);
 }
 
 .btn-outline-warning {
@@ -106,7 +106,7 @@
 
 .btn-outline-warning:hover {
     background: var(--warning);
-    color: var(--dark);
+    color: var(--on-warning);
 }
 
 .btn-sm {

@@ -22,17 +22,17 @@
     font-weight: 500;
     border: 1px solid var(--gray-light);
     color: var(--gray);
-    background: var(--white);
+    background: var(--surface);
 }
 
 .pagination a:hover {
     background: var(--primary);
-    color: var(--white);
+    color: var(--on-accent);
     border-color: var(--primary);
 }
 
 .pagination .active {
     background: var(--primary);
-    color: var(--white);
+    color: var(--on-accent);
     border-color: var(--primary);
 }

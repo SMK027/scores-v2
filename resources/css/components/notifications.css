@@ -35,7 +35,7 @@
     top: 1px;
     right: 1px;
     background: var(--danger);
-    color: var(--white);
+    color: var(--on-accent);
     border-radius: 9999px;
     font-size: 0.6rem;
     font-weight: 700;
@@ -53,7 +53,7 @@
     position: absolute;
     right: 0;
     top: calc(100% + 0.5rem);
-    background: var(--white);
+    background: var(--surface);
     color: var(--dark);
     border: 1px solid var(--gray-light);
     border-radius: var(--border-radius-lg);

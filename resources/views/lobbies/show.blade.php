@@ -121,7 +121,7 @@ $alignCount = $config['align_count'] ?? null;
             <div class="card-body">
                 <div class="pos-relative">
                     <input type="text" id="invite-search" placeholder="Rechercher un membre…" autocomplete="off" style="width:100%;padding:.35rem .5rem;border-radius:4px;border:1px solid var(--border,#e5e7eb);">
-                    <div id="invite-results" style="position:absolute;top:100%;left:0;right:0;background:var(--bg-card,#fff);border:1px solid var(--border,#e5e7eb);border-radius:0 0 4px 4px;display:none;max-height:200px;overflow-y:auto;z-index:10;"></div>
+                    <div id="invite-results" style="position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border,#e5e7eb);border-radius:0 0 4px 4px;display:none;max-height:200px;overflow-y:auto;z-index:10;"></div>
                 </div>
                 @if (!empty($lobby['invitations']))
                 <div style="margin-top:.75rem;">

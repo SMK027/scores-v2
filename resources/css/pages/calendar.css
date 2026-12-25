@@ -44,7 +44,7 @@
     min-height: 110px;
     border: 1px solid var(--gray-light);
     border-radius: var(--border-radius);
-    background: var(--white);
+    background: var(--surface);
     padding: 0.5rem;
     display: flex;
     flex-direction: column;
@@ -86,7 +86,7 @@
     border: 1px solid var(--gray-light);
     border-radius: var(--border-radius);
     padding: 0.85rem;
-    background: var(--white);
+    background: var(--surface);
 }
 
 .calendar-history-card-head {

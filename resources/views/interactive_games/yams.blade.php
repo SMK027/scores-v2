@@ -798,7 +798,7 @@ $categories = [
 .yams-help-popover {
     position: absolute;
     z-index: 100;
-    background: #fff;
+    background:var(--surface);
     border: 1px solid var(--border, #e5e7eb);
     border-radius: 8px;
     box-shadow: 0 4px 16px rgba(0,0,0,.12);

@@ -9,7 +9,7 @@
 
 .sidebar {
     width: var(--sidebar-width);
-    background: var(--white);
+    background: var(--surface);
     border-right: 1px solid var(--gray-light);
     display: flex;
     flex-direction: column;

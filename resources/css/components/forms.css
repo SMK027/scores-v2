@@ -20,7 +20,7 @@
     font-family: var(--font-family);
     border: 2px solid var(--gray-light);
     border-radius: var(--border-radius);
-    background: var(--white);
+    background: var(--surface);
     color: var(--dark);
     transition: var(--transition);
     line-height: 1.4;

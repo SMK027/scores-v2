@@ -2,7 +2,7 @@
    Cartes
    ----------------------------------------------------------- */
 .card {
-    background: var(--white);
+    background: var(--surface);
     border-radius: var(--border-radius-lg);
     box-shadow: var(--shadow-sm);
     overflow: hidden;

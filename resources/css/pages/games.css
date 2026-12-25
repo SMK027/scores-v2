@@ -48,7 +48,7 @@
     cursor: pointer;
 }
 .morpion-cell--clickable:hover {
-    background: var(--bg-hover, #f3f4f6);
+    background: var(--bg-hover, var(--gray-lighter));
 }
 
 .morpion-x {
@@ -83,7 +83,7 @@
 
 .yams-die--kept {
     border-color: var(--primary, #6366f1);
-    background: var(--primary-light, #eef2ff);
+    background: var(--primary-light, var(--primary-tint));
     box-shadow: 0 0 0 2px var(--primary, #6366f1);
 }
 
@@ -102,7 +102,7 @@
     user-select: none;
 }
 .yams-section-toggle:hover td {
-    background: var(--bg-hover-alt, #f3f4f6);
+    background: var(--bg-hover-alt, var(--gray-lighter));
 }
 .yams-chevron {
     display: inline-block;
@@ -127,7 +127,7 @@ tr.yams-row-hidden {
     opacity: .6;
 }
 .yams-score--available:hover {
-    background: var(--primary-light, #eef2ff);
+    background: var(--primary-light, var(--primary-tint));
 }
 
 @media (max-width: 480px) {

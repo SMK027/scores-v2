@@ -23,20 +23,20 @@
 
 .badge-success {
     background: rgba(6, 214, 160, 0.15);
-    color: #047857;
+    color: var(--text-success);
 }
 
 .badge-warning {
     background: rgba(255, 209, 102, 0.2);
-    color: #92400e;
+    color: var(--text-warning);
 }
 
 .badge-danger {
     background: rgba(239, 71, 111, 0.15);
-    color: #b91c4a;
+    color: var(--text-danger);
 }
 
 .badge-info {
     background: rgba(17, 138, 178, 0.15);
-    color: var(--info);
+    color: var(--text-info);
 }

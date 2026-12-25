@@ -19,7 +19,7 @@
 }
 
 .modal {
-    background: var(--white);
+    background: var(--surface);
     border-radius: var(--border-radius-lg);
     padding: 2rem;
     max-width: 450px;

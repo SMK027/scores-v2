@@ -20,25 +20,25 @@
 
 .alert-success {
     background: rgba(6, 214, 160, 0.15);
-    color: #047857;
+    color: var(--text-success);
     border: 1px solid rgba(6, 214, 160, 0.3);
 }
 
 .alert-danger {
     background: rgba(239, 71, 111, 0.15);
-    color: #b91c4a;
+    color: var(--text-danger);
     border: 1px solid rgba(239, 71, 111, 0.3);
 }
 
 .alert-warning {
     background: rgba(255, 209, 102, 0.2);
-    color: #92400e;
+    color: var(--text-warning);
     border: 1px solid rgba(255, 209, 102, 0.4);
 }
 
 .alert-info {
     background: rgba(17, 138, 178, 0.15);
-    color: #0e7a9e;
+    color: var(--text-info);
     border: 1px solid rgba(17, 138, 178, 0.3);
 }
 
