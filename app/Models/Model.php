@@ -8,16 +8,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Support\Facades\DB;
-use PDO;
-use PDOStatement;
 
 /**
  * Modèle de base.
  *
- * Modèle Eloquent standard, complété par des helpers d'accès SQL qui renvoient des
- * tableaux associatifs (forme attendue par les contrôleurs et vues). Toutes les
- * requêtes passent par la connexion Laravel et utilisent des requêtes préparées.
+ * Modèle Eloquent standard, complété par des helpers sur le query builder qui renvoient
+ * des tableaux associatifs (forme attendue par les contrôleurs et les vues).
  */
 abstract class Model extends EloquentModel
 {
@@ -25,24 +21,6 @@ abstract class Model extends EloquentModel
     public $timestamps = false;
 
     protected $guarded = [];
-
-    /**
-     * PDO de la connexion Laravel courante (fetch mode associatif).
-     */
-    protected function pdo(): PDO
-    {
-        return $this->getConnection()->getPdo();
-    }
-
-    public function __get($key)
-    {
-        // Compatibilité : $this->db dans les requêtes SQL métier.
-        if ($key === 'db') {
-            return $this->pdo();
-        }
-
-        return parent::__get($key);
-    }
 
     /**
      * Requête Eloquent sur la table du modèle, avec un alias optionnel (« sm » → space_members AS sm).
@@ -193,16 +171,5 @@ abstract class Model extends EloquentModel
     public function countWhere(array $criteria = []): int
     {
         return $this->q()->where($criteria)->count();
-    }
-
-    /**
-     * Exécute une requête préparée personnalisée.
-     */
-    protected function sql(string $sql, array $params = []): PDOStatement
-    {
-        $stmt = $this->pdo()->prepare($sql);
-        $stmt->execute($params);
-
-        return $stmt;
     }
 }

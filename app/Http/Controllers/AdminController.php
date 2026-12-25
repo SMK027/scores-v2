@@ -15,7 +15,8 @@ use App\Models\Fail2banConfig;
 use App\Models\LeaderboardConfig;
 use App\Models\Player;
 use App\Models\GameType;
-use Illuminate\Support\Facades\DB;
+use App\Models\ContactTicket;
+use App\Models\Game;
 use App\Models\ActivityLog;
 use App\Models\SpaceMember;
 use App\Models\PasswordReset;
@@ -29,14 +30,12 @@ class AdminController extends Controller
     private User $userModel;
     private Space $spaceModel;
     private Player $playerModel;
-    private \PDO $pdo;
 
     public function __construct()
     {
         $this->userModel  = new User();
         $this->spaceModel = new Space();
         $this->playerModel = new Player();
-        $this->pdo = DB::connection()->getPdo();
     }
 
     /**
@@ -59,39 +58,32 @@ class AdminController extends Controller
         $this->checkAdmin();
 
         // Stats globales
-        $stats = [];
-        $stats['total_users']   = $this->countTable('users');
-        $stats['total_spaces']  = $this->countTable('spaces');
-        $stats['total_games']   = $this->countTable('games');
-        $stats['total_players'] = $this->countTable('players');
+        $stats = [
+            'total_users'   => User::query()->count(),
+            'total_spaces'  => Space::query()->count(),
+            'total_games'   => Game::query()->count(),
+            'total_players' => Player::query()->count(),
+        ];
 
         // Derniers inscrits
-        $stmt = $this->pdo->prepare("
-            SELECT id, username, email, global_role, created_at
-            FROM users ORDER BY created_at DESC LIMIT 10
-        ");
-        $stmt->execute();
-        $recentUsers = $stmt->fetchAll();
+        $recentUsers = User::rows(User::query()
+            ->select('id', 'username', 'email', 'global_role', 'created_at')
+            ->orderByDesc('created_at')
+            ->limit(10));
 
         // Derniers espaces
-        $stmt = $this->pdo->prepare("
-            SELECT s.id, s.name, s.created_at, u.username AS owner_name
-            FROM spaces s
-            JOIN users u ON u.id = s.created_by
-            ORDER BY s.created_at DESC LIMIT 10
-        ");
-        $stmt->execute();
-        $recentSpaces = $stmt->fetchAll();
+        $recentSpaces = Space::rows(Space::query()
+            ->from('spaces as s')
+            ->join('users as u', 'u.id', '=', 's.created_by')
+            ->select('s.id', 's.name', 's.created_at', 'u.username as owner_name')
+            ->orderByDesc('s.created_at')
+            ->limit(10));
 
         $role = current_global_role();
         $canAdminOnly = in_array($role, ['admin', 'superadmin'], true);
 
         // Tickets non résolus (open + in_progress)
-        $stmt = $this->pdo->prepare("
-            SELECT COUNT(*) FROM contact_tickets WHERE status IN ('open', 'in_progress')
-        ");
-        $stmt->execute();
-        $openTicketsCount = (int) $stmt->fetchColumn();
+        $openTicketsCount = ContactTicket::query()->whereIn('status', ['open', 'in_progress'])->count();
 
         return $this->render('admin/dashboard', [
             'title'           => 'Administration',
@@ -277,48 +269,36 @@ class AdminController extends Controller
         $status = $this->request()->query()['status'] ?? '';
         $sort   = $this->request()->query()['sort'] ?? '';
 
-        $where  = [];
-        $params = [];
+        $query = Space::query()
+            ->from('spaces as s')
+            ->join('users as u', 'u.id', '=', 's.created_by')
+            ->select('s.*', 'u.username as owner_name')
+            ->selectSub(SpaceMember::query()->selectRaw('COUNT(*)')->whereColumn('space_members.space_id', 's.id'), 'member_count')
+            ->selectSub(Game::query()->selectRaw('COUNT(*)')->whereColumn('games.space_id', 's.id'), 'game_count');
 
         if ($search !== '') {
-            $where[] = '(s.name LIKE :search1 OR u.username LIKE :search2)';
-            $params['search1'] = '%' . $search . '%';
-            $params['search2'] = '%' . $search . '%';
+            $like = '%' . $search . '%';
+            $query->where(fn ($q) => $q->where('s.name', 'like', $like)->orWhere('u.username', 'like', $like));
         }
 
-        if ($status === 'restricted') {
-            $where[] = 's.restrictions IS NOT NULL';
-        } elseif ($status === 'deletion') {
-            $where[] = 's.scheduled_deletion_at IS NOT NULL';
-        } elseif ($status === 'clean') {
-            $where[] = 's.restrictions IS NULL AND s.scheduled_deletion_at IS NULL';
-        }
-
-        $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
-
-        $orderSql = match ($sort) {
-            'name'         => 's.name ASC',
-            'members_desc' => 'member_count DESC',
-            'members_asc'  => 'member_count ASC',
-            'games_desc'   => 'game_count DESC',
-            'games_asc'    => 'game_count ASC',
-            'oldest'       => 's.created_at ASC',
-            default        => 's.scheduled_deletion_at IS NOT NULL DESC, s.restrictions IS NOT NULL DESC, s.created_at DESC',
+        match ($status) {
+            'restricted' => $query->whereNotNull('s.restrictions'),
+            'deletion'   => $query->whereNotNull('s.scheduled_deletion_at'),
+            'clean'      => $query->whereNull('s.restrictions')->whereNull('s.scheduled_deletion_at'),
+            default      => null,
         };
 
-        $sql = "
-            SELECT s.*, u.username AS owner_name,
-                   (SELECT COUNT(*) FROM space_members WHERE space_id = s.id) AS member_count,
-                   (SELECT COUNT(*) FROM games WHERE space_id = s.id) AS game_count
-            FROM spaces s
-            JOIN users u ON u.id = s.created_by
-            {$whereSql}
-            ORDER BY {$orderSql}
-        ";
+        match ($sort) {
+            'name'         => $query->orderBy('s.name'),
+            'members_desc' => $query->orderByDesc('member_count'),
+            'members_asc'  => $query->orderBy('member_count'),
+            'games_desc'   => $query->orderByDesc('game_count'),
+            'games_asc'    => $query->orderBy('game_count'),
+            'oldest'       => $query->orderBy('s.created_at'),
+            default        => $query->orderByRaw('s.scheduled_deletion_at IS NOT NULL DESC, s.restrictions IS NOT NULL DESC, s.created_at DESC'),
+        };
 
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute($params);
-        $spaces = $stmt->fetchAll();
+        $spaces = Space::rows($query);
 
         return $this->render('admin/spaces', [
             'title'      => 'Gestion des espaces',
@@ -339,50 +319,26 @@ class AdminController extends Controller
 
         $page = max(1, (int) ($this->request()->query()['page'] ?? 1));
         $perPage = 25;
-        $offset = ($page - 1) * $perPage;
 
         $search = trim((string) ($this->request()->query()['q'] ?? ''));
 
-        $where = ['p.deleted_at IS NOT NULL'];
-        $params = [];
+        $query = Player::query()
+            ->from('players as p')
+            ->join('spaces as s', 's.id', '=', 'p.space_id')
+            ->leftJoin('users as u', 'u.id', '=', 'p.user_id')
+            ->whereNotNull('p.deleted_at')
+            ->select('p.id', 'p.name', 'p.space_id', 'p.user_id', 'p.deleted_at', 's.name as space_name', 'u.username as linked_username')
+            ->orderByDesc('p.deleted_at');
 
         if ($search !== '') {
-            $where[] = '(p.name LIKE :q OR s.name LIKE :q OR u.username LIKE :q)';
-            $params['q'] = '%' . $search . '%';
+            $like = '%' . $search . '%';
+            $query->where(fn ($q) => $q->where('p.name', 'like', $like)->orWhere('s.name', 'like', $like)->orWhere('u.username', 'like', $like));
         }
 
-        $whereSql = 'WHERE ' . implode(' AND ', $where);
-
-        $countStmt = $this->pdo->prepare(
-            "SELECT COUNT(*)
-             FROM players p
-             INNER JOIN spaces s ON s.id = p.space_id
-             LEFT JOIN users u ON u.id = p.user_id
-             {$whereSql}"
-        );
-        $countStmt->execute($params);
-        $total = (int) $countStmt->fetchColumn();
-
-        $listStmt = $this->pdo->prepare(
-            "SELECT p.id, p.name, p.space_id, p.user_id, p.deleted_at,
-                    s.name AS space_name,
-                    u.username AS linked_username
-             FROM players p
-             INNER JOIN spaces s ON s.id = p.space_id
-             LEFT JOIN users u ON u.id = p.user_id
-             {$whereSql}
-             ORDER BY p.deleted_at DESC
-             LIMIT :limit OFFSET :offset"
-        );
-        foreach ($params as $key => $value) {
-            $listStmt->bindValue(':' . $key, $value);
-        }
-        $listStmt->bindValue(':limit', $perPage, \PDO::PARAM_INT);
-        $listStmt->bindValue(':offset', $offset, \PDO::PARAM_INT);
-        $listStmt->execute();
-        $players = $listStmt->fetchAll();
-
-        $lastPage = max(1, (int) ceil($total / $perPage));
+        $result = Player::paginateRows($query, $page, $perPage, null, 1);
+        $players = $result['data'];
+        $total = $result['total'];
+        $lastPage = $result['lastPage'];
 
         return $this->render('admin/deleted_players', [
             'title'      => 'Joueurs supprimés',
@@ -595,14 +551,6 @@ class AdminController extends Controller
         $this->redirect('/admin/password-policy');
     }
 
-    /**
-     * Helper : compter une table.
-     */
-    private function countTable(string $table): int
-    {
-        $stmt = $this->pdo->query("SELECT COUNT(*) FROM {$table}");
-        return (int) $stmt->fetchColumn();
-    }
 
     // =========================================================
     // Gestion des bannissements de comptes
