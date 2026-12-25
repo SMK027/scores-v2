@@ -131,7 +131,7 @@
                             <td class="text-right">
                                 <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/invitations/{!! $inv['id'] !!}/cancel">
                                     {!! csrf_field() !!}
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Annuler cette invitation ?">Annuler</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-undo="Invitation annulée.">Annuler</button>
                                 </form>
                             </td>
                         </tr>

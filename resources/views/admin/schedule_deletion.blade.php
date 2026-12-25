@@ -41,7 +41,7 @@
 
     <form method="POST" action="/admin/spaces/{!! $space['id'] !!}/cancel-deletion" class="mb-3">
         {!! csrf_field() !!}
-        <button type="submit" class="btn btn-success" onclick="return confirm('Annuler la suppression programmée de cet espace ?')">
+        <button type="submit" class="btn btn-success" data-confirm="Annuler la suppression programmée de cet espace ?">
             ✅ Annuler la suppression programmée
         </button>
     </form>
@@ -79,7 +79,7 @@
     </div>
 
     <div class="d-flex gap-1">
-        <button type="submit" class="btn btn-danger" onclick="return confirm('Confirmer la planification de suppression de cet espace ?')">
+        <button type="submit" class="btn btn-danger" data-confirm="Confirmer la planification de suppression de cet espace ?">
             💣 {!! !empty($space['scheduled_deletion_at']) ? 'Modifier la planification' : 'Programmer la suppression' !!}
         </button>
         <a href="/admin/spaces" class="btn btn-outline">Annuler</a>

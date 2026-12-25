@@ -88,16 +88,16 @@
                                         @if (!empty($user['email_verification_required']) && empty($user['email_verified_at']))
                                             <form class="d-inline" method="POST" action="/admin/users/{!! $user['id'] !!}/bypass-email">
                                                 {!! csrf_field() !!}
-                                                <button type="submit" class="btn btn-sm btn-outline" onclick="return confirm('Bypass la vérification email pour {{ $user['username'] }} ?')">📧 Bypass email</button>
+                                                <button type="submit" class="btn btn-sm btn-outline" data-confirm="Bypass la vérification email pour {{ $user['username'] }} ?">📧 Bypass email</button>
                                             </form>
                                         @endif
 
                                         @if (current_global_role() === 'superadmin' && $user['id'] != current_user_id())
-                                            <button type="button" class="btn btn-sm btn-outline" onclick="openRoleModal({!! $user['id'] !!}, '{{ $user['username'] }}', '{!! $user['global_role'] !!}')">👑 Rôle</button>
+                                            <button type="button" class="btn btn-sm btn-outline" data-user-id="{!! (int) $user['id'] !!}" data-username="{{ $user['username'] }}" data-role="{{ $user['global_role'] }}" onclick="openRoleModal(+this.dataset.userId, this.dataset.username, this.dataset.role)">👑 Rôle</button>
                                             @if ($user['global_role'] !== 'superadmin')
                                             <form class="d-inline" method="POST" action="/admin/users/{!! $user['id'] !!}/impersonate">
                                                 {!! csrf_field() !!}
-                                                <button type="submit" class="btn btn-sm btn-outline-warning" onclick="return confirm('Prendre le contrôle du compte de {{ $user['username'] }} ?')">🎭 Contrôler</button>
+                                                <button type="submit" class="btn btn-sm btn-outline-warning" data-confirm="Prendre le contrôle du compte de {{ $user['username'] }} ?">🎭 Contrôler</button>
                                             </form>
                                             @endif
                                         @elseif ($user['id'] == current_user_id())

@@ -233,7 +233,7 @@
     participantForm.addEventListener('submit', (event) => {
         if (!participantHidden.value) {
             event.preventDefault();
-            alert('Veuillez sélectionner un compétiteur via l\'auto-complétion.');
+            ScoresDialog.alert('Veuillez sélectionner un compétiteur via l\'auto-complétion.');
         }
     });
 

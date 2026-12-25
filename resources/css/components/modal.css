@@ -49,3 +49,11 @@
 .modal .btn-group {
     justify-content: flex-end;
 }
+
+body.modal-open {
+    overflow: hidden;
+}
+
+.modal p {
+    white-space: pre-line;
+}

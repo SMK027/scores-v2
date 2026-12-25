@@ -1,5 +1,6 @@
 // Point d'entrée Vite. Les modules s'exécutent après l'analyse du document
 // (script de type module, donc différé), comme l'ancien <script> placé en fin de <body>.
+import './modules/dialog.js';
 import './modules/ui.js';
 import './modules/password-toggle.js';
 import './modules/notifications.js';

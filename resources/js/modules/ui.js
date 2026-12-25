@@ -95,54 +95,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 5000);
     });
 
-    // =========================================================
-    // Confirmations de suppression
-    // =========================================================
-    document.querySelectorAll('[data-confirm]').forEach(function (el) {
-        el.addEventListener('click', function (e) {
-            const message = this.getAttribute('data-confirm') || 'Êtes-vous sûr de vouloir effectuer cette action ?';
-
-            // Créer le modal de confirmation
-            const overlay = document.createElement('div');
-            overlay.className = 'modal-overlay active';
-            overlay.innerHTML = `
-                <div class="modal">
-                    <h3>Confirmation</h3>
-                    <p>${message}</p>
-                    <div class="btn-group">
-                        <button class="btn btn-outline modal-cancel">Annuler</button>
-                        <button class="btn btn-danger modal-confirm">Confirmer</button>
-                    </div>
-                </div>
-            `;
-
-            document.body.appendChild(overlay);
-
-            // Si c'est un lien ou un bouton dans un formulaire
-            e.preventDefault();
-
-            const form = this.closest('form');
-
-            overlay.querySelector('.modal-cancel').addEventListener('click', function () {
-                overlay.remove();
-            });
-
-            overlay.querySelector('.modal-confirm').addEventListener('click', function () {
-                overlay.remove();
-                if (form) {
-                    form.submit();
-                } else if (el.tagName === 'A') {
-                    window.location.href = el.href;
-                }
-            });
-
-            overlay.addEventListener('click', function (e) {
-                if (e.target === overlay) {
-                    overlay.remove();
-                }
-            });
-        });
-    });
+    // Confirmations (data-confirm) et actions annulables (data-undo) : voir modules/dialog.js
 
     // =========================================================
     // Formulaire de scores dynamiques (AJAX)

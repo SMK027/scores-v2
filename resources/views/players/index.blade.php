@@ -59,7 +59,7 @@
                                             <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/players/{!! $player['id'] !!}/delete">
                                                 {!! csrf_field() !!}
                                                 <button type="submit" class="btn btn-sm btn-outline-danger"
-                                                        data-confirm="Supprimer ce joueur ?">Supprimer</button>
+                                                        data-undo="Joueur supprimé.">Supprimer</button>
                                             </form>
                                         </div>
                                     @elseif (!empty($player['user_id']) && (int)$player['user_id'] === (int)current_user_id())

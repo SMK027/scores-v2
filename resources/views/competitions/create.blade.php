@@ -313,7 +313,7 @@ document.querySelectorAll('#sessionsContainer .session-row').forEach((row) => {
     form.addEventListener('submit', (event) => {
         if (selectedIds.size === 0) {
             event.preventDefault();
-            alert('Veuillez sélectionner au moins un type de jeu autorisé.');
+            ScoresDialog.alert('Veuillez sélectionner au moins un type de jeu autorisé.');
         }
     });
 })();

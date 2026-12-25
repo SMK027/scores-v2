@@ -500,12 +500,12 @@ if (
     participantCardForm.addEventListener('submit', (event) => {
         if (!participantCardHidden.value) {
             event.preventDefault();
-            alert('Veuillez sélectionner un compétiteur inscrit.');
+            ScoresDialog.alert('Veuillez sélectionner un compétiteur inscrit.');
             return;
         }
         if (!participantCardReferenceInput.value.trim()) {
             event.preventDefault();
-            alert('Veuillez sélectionner une référence de carte.');
+            ScoresDialog.alert('Veuillez sélectionner une référence de carte.');
             return;
         }
 
@@ -517,7 +517,7 @@ if (
 
         if (!associationOk) {
             event.preventDefault();
-            alert('Le numéro de carte ne correspond pas au compétiteur sélectionné.');
+            ScoresDialog.alert('Le numéro de carte ne correspond pas au compétiteur sélectionné.');
         }
     });
 }

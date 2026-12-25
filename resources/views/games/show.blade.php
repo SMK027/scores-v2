@@ -203,7 +203,7 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
                             @if ($canDeleteGame)
                                 <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/rounds/{!! $round['id'] !!}/delete">
                                     {!! csrf_field() !!}
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Supprimer cette manche et ses scores ?" title="Supprimer">🗑</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-undo="Manche supprimée." title="Supprimer">🗑</button>
                                 </form>
                             @endif
                         </div>
@@ -393,7 +393,7 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
                                 @if ($comment['user_id'] == current_user_id() || in_array($spaceRole, ['admin', 'manager']))
                                     <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/comments/{!! $comment['id'] !!}/delete">
                                         {!! csrf_field() !!}
-                                        <button type="submit" class="btn btn-sm btn-danger" data-confirm="Supprimer ce commentaire ?" style="padding:0.1rem 0.4rem;font-size:0.7rem;">×</button>
+                                        <button type="submit" class="btn btn-sm btn-danger" data-undo="Commentaire supprimé." style="padding:0.1rem 0.4rem;font-size:0.7rem;">×</button>
                                     </form>
                                 @endif
                             </div>
