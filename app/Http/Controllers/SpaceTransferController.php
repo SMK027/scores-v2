@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Support\SpaceAccess;
 use Illuminate\Support\Facades\DB;
 use App\Models\Space;
+use Illuminate\Support\Facades\Gate;
 use App\Models\User;
 use App\Models\ActivityLog;
 use App\Models\Comment;
@@ -46,8 +46,7 @@ class SpaceTransferController extends Controller
         $this->requireAuth();
 
         $spaceId = (int) $id;
-        $member = SpaceAccess::checkSpaceAccess($spaceId, (int) $this->getCurrentUserId(), ['admin']);
-        if (!$member) {
+        if (Gate::denies('space.settings', $spaceId)) {
             $this->setFlash('danger', 'Permissions insuffisantes.');
             $this->redirect('/spaces/' . $id);
             return;
@@ -103,8 +102,7 @@ class SpaceTransferController extends Controller
         $spaceId = (int) $id;
         $currentUserId = (int) $this->getCurrentUserId();
 
-        $member = SpaceAccess::checkSpaceAccess($spaceId, $currentUserId, ['admin']);
-        if (!$member) {
+        if (Gate::denies('space.settings', $spaceId)) {
             $this->setFlash('danger', 'Permissions insuffisantes.');
             $this->redirect('/spaces/' . $id);
             return;

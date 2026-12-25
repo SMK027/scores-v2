@@ -30,6 +30,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->remove([TrimStrings::class, ConvertEmptyStringsToNull::class]);
 
         $middleware->append(SecurityHeaders::class);
+        $middleware->alias([
+            'auth.user'  => \App\Http\Middleware\Authenticate::class,
+            'role'       => \App\Http\Middleware\RequireGlobalRole::class,
+            'space.role' => \App\Http\Middleware\RequireSpaceRole::class,
+        ]);
         $middleware->web(append: [RestoreRememberedLogin::class, EnforceBans::class]);
         $middleware->replaceInGroup('web', PreventRequestForgery::class, VerifyCsrfToken::class);
 

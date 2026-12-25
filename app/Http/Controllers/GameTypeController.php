@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\GameTypeRequest;
+use Illuminate\Support\Facades\Gate;
 use App\Support\SpaceAccess;
 use App\Models\GameType;
 use App\Models\Space;
@@ -130,15 +131,13 @@ class GameTypeController extends Controller
         $this->checkSpaceRestriction((int) $id, 'game_types');
 
         $existing = $this->gameTypeModel->findRow((int) $gtid);
-        if (!$existing || (empty($existing['is_global']) && (int) $existing['space_id'] !== (int) $id)) {
-            $this->setFlash('danger', 'Type de jeu introuvable.');
-            $this->redirect("/spaces/{$id}/game-types");
-            return;
-        }
         if (!empty($existing['is_global'])) {
             $this->setFlash('danger', 'Les types de jeux globaux ne peuvent être modifiés que depuis l\'administration.');
             $this->redirect("/spaces/{$id}/game-types");
-            return;
+        }
+        if (!$existing || Gate::denies('game-type.manage', [$existing, (int) $id])) {
+            $this->setFlash('danger', 'Type de jeu introuvable.');
+            $this->redirect("/spaces/{$id}/game-types");
         }
 
         $data = $this->form(GameTypeRequest::class)->values();
@@ -160,15 +159,13 @@ class GameTypeController extends Controller
         $this->checkSpaceRestriction((int) $id, 'game_types');
 
         $existing = $this->gameTypeModel->findRow((int) $gtid);
-        if (!$existing || (empty($existing['is_global']) && (int) $existing['space_id'] !== (int) $id)) {
-            $this->setFlash('danger', 'Type de jeu introuvable.');
-            $this->redirect("/spaces/{$id}/game-types");
-            return;
-        }
         if (!empty($existing['is_global'])) {
             $this->setFlash('danger', 'Les types de jeux globaux ne peuvent être supprimés que depuis l\'administration.');
             $this->redirect("/spaces/{$id}/game-types");
-            return;
+        }
+        if (!$existing || Gate::denies('game-type.manage', [$existing, (int) $id])) {
+            $this->setFlash('danger', 'Type de jeu introuvable.');
+            $this->redirect("/spaces/{$id}/game-types");
         }
 
         ActivityLog::logSpace((int) $id, 'game_type.delete', $this->getCurrentUserId(), 'game_type', (int) $gtid);

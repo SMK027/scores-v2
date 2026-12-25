@@ -113,22 +113,8 @@ abstract class Controller
      */
     protected function requireAuth(): void
     {
-        if (! Auth::check()) {
-            if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'message' => 'Vous devez être connecté.'], 401);
-            }
-            $this->setFlash('warning', 'Vous devez être connecté pour accéder à cette page.');
-            $this->redirect('/login');
-        }
-
-        /** @var User $user */
-        $user = Auth::user();
-        $status = (string) ($user->account_status ?? User::ACCOUNT_STATUS_ACTIVE);
-        $isImpersonating = session('impersonator_id') !== null;
-        if (($status !== User::ACCOUNT_STATUS_ACTIVE || ! empty($user->is_anonymized)) && ! $isImpersonating) {
-            $this->logoutSession();
-            $this->setFlash('warning', 'Votre compte est désactivé ou suspendu.');
-            $this->redirect('/login');
+        if ($response = \App\Http\Middleware\Authenticate::deny($this->request())) {
+            throw new HttpResponseException($response);
         }
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SpaceRequest;
+use Illuminate\Support\Facades\Gate;
 use App\Services\ExpoPushNotifier;
 use App\Support\SpaceAccess;
 use App\Models\ActivityLog;
@@ -158,22 +159,16 @@ class SpaceController extends Controller
             $this->redirect('/spaces');
         }
 
-        $member = SpaceAccess::checkSpaceAccess((int) $id, $this->getCurrentUserId(), ['admin']);
-        if (!$member) {
+        // Administrateur de l'espace ; parmi le personnel global, seul le super administrateur.
+        if (Gate::denies('space.settings', (int) $id)) {
             $this->setFlash('danger', 'Permissions insuffisantes.');
-            $this->redirect('/spaces/' . $id);
-        }
-        
-        // Les admins globaux (non superadmin) ne peuvent pas modifier les paramètres
-        if (!empty($member['is_global_staff']) && !SpaceAccess::isSuperAdmin()) {
-            $this->setFlash('danger', 'Seul le super administrateur peut modifier les paramètres de l\'espace.');
             $this->redirect('/spaces/' . $id);
         }
 
         return $this->render('spaces/edit', [
             'title'        => 'Modifier l\'espace',
             'currentSpace' => $space,
-            'spaceRole'    => $member['role'],
+            'spaceRole'    => 'admin',
             'activeMenu'   => 'settings',
         ]);
     }
@@ -185,15 +180,9 @@ class SpaceController extends Controller
     {
         $this->requireAuth();
 
-        $member = SpaceAccess::checkSpaceAccess((int) $id, $this->getCurrentUserId(), ['admin']);
-        if (!$member) {
+        // Administrateur de l'espace ; parmi le personnel global, seul le super administrateur.
+        if (Gate::denies('space.settings', (int) $id)) {
             $this->setFlash('danger', 'Permissions insuffisantes.');
-            $this->redirect('/spaces/' . $id);
-        }
-        
-        // Les admins globaux (non superadmin) ne peuvent pas modifier les paramètres
-        if (!empty($member['is_global_staff']) && !SpaceAccess::isSuperAdmin()) {
-            $this->setFlash('danger', 'Seul le super administrateur peut modifier les paramètres de l\'espace.');
             $this->redirect('/spaces/' . $id);
         }
 
@@ -218,15 +207,9 @@ class SpaceController extends Controller
     {
         $this->requireAuth();
 
-        $member = SpaceAccess::checkSpaceAccess((int) $id, $this->getCurrentUserId(), ['admin']);
-        if (!$member) {
+        // Administrateur de l'espace ; parmi le personnel global, seul le super administrateur.
+        if (Gate::denies('space.settings', (int) $id)) {
             $this->setFlash('danger', 'Permissions insuffisantes.');
-            $this->redirect('/spaces/' . $id);
-        }
-        
-        // Les admins globaux (non superadmin) ne peuvent pas supprimer les espaces
-        if (!empty($member['is_global_staff']) && !SpaceAccess::isSuperAdmin()) {
-            $this->setFlash('danger', 'Seul le super administrateur peut supprimer un espace.');
             $this->redirect('/spaces/' . $id);
         }
 

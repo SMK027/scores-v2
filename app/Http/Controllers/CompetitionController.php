@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CompetitionRequest;
+use Illuminate\Support\Facades\Gate;
 use App\Services\Mailer;
 use App\Support\SpaceAccess;
 use App\Models\Competition;
@@ -45,7 +46,11 @@ class CompetitionController extends Controller
      */
     private function requireStaff(): void
     {
-        $this->requireGlobalRole(['moderator', 'admin', 'superadmin']);
+        $this->requireAuth();
+        if (Gate::denies('competition.organize')) {
+            $this->setFlash('danger', 'Vous n\'avez pas les permissions nécessaires.');
+            $this->redirect('/');
+        }
         $this->checkUserRestriction('competitions_participation', null, '/spaces');
     }
 
