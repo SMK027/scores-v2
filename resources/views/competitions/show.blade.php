@@ -277,6 +277,16 @@
         @endif
     </div>
     <div class="card-body">
+        @if ($isStaff && session()->has('referee_passwords'))
+            <div class="alert alert-warning" role="status">
+                <strong>Mots de passe générés — notez-les maintenant, ils ne seront plus affichés :</strong>
+                <ul style="margin:0.5rem 0 0;">
+                    @foreach (session('referee_passwords') as $generated)
+                        <li>Session <strong>#{!! (int) $generated['session_number'] !!}</strong> ({{ $generated['referee_name'] }}) : <code>{{ $generated['password'] }}</code></li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         @if (empty($sessions))
             <p class="text-muted text-center">Aucune session.</p>
         @else
@@ -286,9 +296,6 @@
                         <tr>
                             <th>#</th>
                             <th>Arbitre</th>
-                            @if ($isStaff)
-                                <th>Mot de passe</th>
-                            @endif
                             <th>Parties</th>
                             <th>Statut</th>
                             @if ($isStaff)
@@ -309,14 +316,6 @@
                                     <span class="text-muted text-small">({{ $s['referee_email'] }})</span>
                                 @endif
                             </td>
-                            @if ($isStaff)
-                                <td>
-                                    <span class="session-password" data-hidden="true" style="cursor:pointer;" onclick="this.dataset.hidden=this.dataset.hidden==='true'?'false':'true';this.querySelector('.pw-mask').style.display=this.dataset.hidden==='true'?'inline':'none';this.querySelector('.pw-value').style.display=this.dataset.hidden==='true'?'none':'inline';">
-                                        <span class="pw-mask">••••••••••••</span>
-                                        <code class="pw-value" style="display:none;">{{ $s['password'] }}</code>
-                                    </span>
-                                </td>
-                            @endif
                             <td>{!! (int) $s['game_count'] !!}</td>
                             <td>
                                 @if ($s['is_locked'])
@@ -352,26 +351,15 @@
                 </table>
             </div>
 
-            @if ($isStaff && $competition['status'] === 'active')
+            @if ($isStaff)
                 <div class="card mt-2" style="background:var(--bg-secondary); border:1px dashed var(--border-color);">
                     <div class="card-body text-small">
-                        <strong>Codes de connexion arbitres :</strong>
-                        <button type="button" class="btn btn-sm btn-outline" onclick="var el=this.nextElementSibling;el.style.display=el.style.display==='none'?'block':'none';" style="margin-left:0.5rem;">Consulter les mots de passe</button>
-                        <div style="display:none;">
-                            <p class="text-muted mt-1">Competition ID : <code>{!! (int) $competition['id'] !!}</code></p>
-                            <p class="text-muted">URL de connexion : <code>/competition/login</code></p>
-                            <ul style="list-style:none;padding:0;">
-                                @foreach ($sessions as $s)
-                                    @if ($s['is_active'])
-                                    <li>
-                                        Session <strong>#{!! (int) $s['session_number'] !!}</strong>
-                                        ({{ $s['referee_name'] }}) —
-                                        Mot de passe : <code>{{ $s['password'] }}</code>
-                                    </li>
-                                    @endif
-                                @endforeach
-                            </ul>
-                        </div>
+                        <strong>Connexion des arbitres :</strong>
+                        Competition ID <code>{!! (int) $competition['id'] !!}</code>, URL <code>/competition/login</code>.
+                        <p class="text-muted mt-1" style="margin-bottom:0;">
+                            Les mots de passe ne sont affichés qu'à leur création et envoyés par email aux arbitres.
+                            En cas d'oubli, utilisez 🔑 pour en générer un nouveau.
+                        </p>
                     </div>
                 </div>
             @endif

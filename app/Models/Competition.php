@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Support\Facades\DB;
 
 /**
  * Modèle Competition – Compétitions organisées sur un espace.
@@ -164,7 +165,7 @@ class Competition extends Model
             throw new \InvalidArgumentException('Un ou plusieurs types de jeu sélectionnés ne sont pas valides pour cet espace.');
         }
 
-        $this->db->beginTransaction();
+        DB::beginTransaction();
         try {
             $delete = $this->db->prepare("DELETE FROM competition_game_types WHERE competition_id = :cid");
             $delete->execute(['cid' => $competitionId]);
@@ -176,11 +177,9 @@ class Competition extends Model
                 $insert->execute(['cid' => $competitionId, 'gtid' => $gtId]);
             }
 
-            $this->db->commit();
+            DB::commit();
         } catch (\Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
+            DB::rollBack();
             throw $e;
         }
     }

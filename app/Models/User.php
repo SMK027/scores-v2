@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 
@@ -558,14 +559,14 @@ class User extends Model implements AuthenticatableContract
         }
 
         try {
-            $this->db->beginTransaction();
+            DB::beginTransaction();
 
             $stmt = $this->db->prepare("SELECT * FROM {$this->table} WHERE id = :id FOR UPDATE");
             $stmt->execute(['id' => $id]);
             $user = $stmt->fetch();
 
             if (!$user || ($user['account_status'] ?? '') !== self::ACCOUNT_STATUS_PENDING_DELETION) {
-                $this->db->rollBack();
+                DB::rollBack();
                 return false;
             }
 
@@ -608,12 +609,10 @@ class User extends Model implements AuthenticatableContract
             $revokeRemember = $this->db->prepare("DELETE FROM remember_tokens WHERE user_id = :uid");
             $revokeRemember->execute(['uid' => $id]);
 
-            $this->db->commit();
+            DB::commit();
             return true;
         } catch (\Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
+            DB::rollBack();
             throw $e;
         }
     }

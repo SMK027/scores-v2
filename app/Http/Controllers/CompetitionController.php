@@ -216,6 +216,7 @@ class CompetitionController extends Controller
 
         // Envoyer les emails aux arbitres
         $emailResult = $this->sendSessionEmails($created, $data['name'], $competitionId);
+        $this->flashGeneratedPasswords($created);
 
         $msg = 'Compétition créée avec ' . count($referees) . ' session(s).';
         if ($emailResult['sent'] > 0) {
@@ -667,6 +668,7 @@ class CompetitionController extends Controller
         ActivityLog::logCompetition((int) $cid, 'session.add', $this->getCurrentUserId(), 'competition_session', null, null, ['referee' => $refereeName]);
 
         $emailResult = $this->sendSessionEmails($created, $competition['name'], (int) $cid);
+        $this->flashGeneratedPasswords($created);
 
         $msg = 'Session ajoutée.';
         if ($emailResult['sent'] > 0) {
@@ -704,7 +706,12 @@ class CompetitionController extends Controller
         ActivityLog::logCompetition((int) $cid, 'session.password_reset', $this->getCurrentUserId(), 'competition_session', (int) $sid, (int) $sid, ['session_number' => $session['session_number']]);
 
         // Envoyer l'email si l'arbitre a un email
-        $msg = 'Mot de passe réinitialisé pour la session #' . $session['session_number'] . '. Nouveau : ' . $newPassword;
+        $this->flashGeneratedPasswords([[
+            'session_number' => $session['session_number'],
+            'referee_name'   => $session['referee_name'],
+            'password'       => $newPassword,
+        ]]);
+        $msg = 'Mot de passe réinitialisé pour la session #' . $session['session_number'] . '.';
         if (!empty($session['referee_email'])) {
             $emailResult = $this->sendSessionEmails([
                 [
@@ -810,9 +817,20 @@ class CompetitionController extends Controller
     }
 
     /**
-     * Envoie un email de connexion à chaque arbitre ayant un email.
+     * Mots de passe en clair affichés une seule fois à l'organisateur (seule l'empreinte est stockée).
      */
+    private function flashGeneratedPasswords(array $sessions): void
+    {
+        session()->flash('referee_passwords', array_map(static fn (array $s): array => [
+            'session_number' => (int) $s['session_number'],
+            'referee_name'   => (string) $s['referee_name'],
+            'password'       => (string) $s['password'],
+        ], $sessions));
+    }
+
     /**
+     * Envoie un email de connexion à chaque arbitre ayant un email.
+     *
      * @return array{sent: int, failed: string[]}
      */
     private function sendSessionEmails(array $sessions, string $competitionName, int $competitionId): array

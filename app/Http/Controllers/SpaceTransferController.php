@@ -176,13 +176,13 @@ class SpaceTransferController extends Controller
         }
 
         try {
-            $this->pdo->beginTransaction();
+            DB::beginTransaction();
 
             $this->applySpaceMetadataFromImport($spaceId, $decoded['space'] ?? [], $currentUserId);
             $this->wipeSpaceData($spaceId);
             $this->importAllData($spaceId, $data, $currentUserId);
 
-            $this->pdo->commit();
+            DB::commit();
 
             ActivityLog::logSpace($spaceId, 'space.import', $currentUserId, 'space', $spaceId, [
                 'source_exported_at' => $decoded['exported_at'] ?? null,
@@ -190,9 +190,7 @@ class SpaceTransferController extends Controller
 
             $this->setFlash('success', 'Import termine avec succes. Les donnees de l\'espace ont ete remplacees (membres conserves).');
         } catch (\Throwable $e) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
+            DB::rollBack();
             $this->setFlash('danger', 'Import impossible: ' . $e->getMessage());
         }
 
@@ -408,7 +406,8 @@ class SpaceTransferController extends Controller
                     'session_number' => (int) ($session['session_number'] ?? 1),
                     'referee_name'   => (string) ($session['referee_name'] ?? 'Arbitre'),
                     'referee_email'  => $session['referee_email'] ?? null,
-                    'password'       => (string) ($session['password'] ?? CompetitionSession::generatePassword()),
+                    // Les mots de passe ne sont pas exportés : l'organisateur les réinitialise après import.
+                    'password'       => CompetitionSession::hashPassword(CompetitionSession::generatePassword()),
                     'is_active'      => isset($session['is_active']) ? (int) $session['is_active'] : 1,
                     'is_locked'      => isset($session['is_locked']) ? (int) $session['is_locked'] : 0,
                     'created_at'     => $this->normalizeDateTime($session['created_at'] ?? null) ?? date('Y-m-d H:i:s'),
@@ -631,7 +630,10 @@ class SpaceTransferController extends Controller
         $sessionStmt = $this->pdo->prepare('SELECT * FROM competition_sessions WHERE competition_id = :competition_id ORDER BY session_number ASC, id ASC');
         foreach ($competitions as &$competition) {
             $sessionStmt->execute(['competition_id' => (int) $competition['id']]);
-            $competition['sessions'] = $sessionStmt->fetchAll(\PDO::FETCH_ASSOC);
+            $competition['sessions'] = array_map(static function (array $session): array {
+                unset($session['password']);
+                return $session;
+            }, $sessionStmt->fetchAll(\PDO::FETCH_ASSOC));
         }
         unset($competition);
 

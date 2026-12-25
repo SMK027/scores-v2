@@ -73,17 +73,27 @@ class CompetitionSession extends Model
             JOIN competitions c ON c.id = cs.competition_id
             WHERE cs.competition_id = :competition_id
               AND cs.session_number = :session_number
-              AND cs.password = :password
               AND cs.is_active = 1
               AND cs.is_locked = 0
         ");
         $stmt->execute([
             'competition_id' => $competitionId,
             'session_number' => $sessionNumber,
-            'password'       => $password,
         ]);
         $result = $stmt->fetch();
-        return $result ?: null;
+        if (! $result || ! password_verify($password, (string) $result['password'])) {
+            return null;
+        }
+        unset($result['password']);
+        return $result;
+    }
+
+    /**
+     * Empreinte stockée en base : le mot de passe en clair n'est jamais conservé.
+     */
+    public static function hashPassword(string $password): string
+    {
+        return password_hash($password, PASSWORD_DEFAULT);
     }
 
     // ================================================================
@@ -142,7 +152,7 @@ class CompetitionSession extends Model
     {
         $newPassword = self::generatePassword();
         $this->updateRow($sessionId, [
-            'password'  => $newPassword,
+            'password'  => self::hashPassword($newPassword),
             'is_locked' => 0,
             'is_active' => 1,
         ]);
@@ -169,13 +179,8 @@ class CompetitionSession extends Model
     /**
      * Crée N sessions pour une compétition.
      *
-     * @return array Les sessions créées (avec id, session_number, password)
-     */
-    /**
-     * Crée N sessions pour une compétition.
-     *
      * @param array $referees  Tableau de ['name' => ..., 'email' => ...]
-     * @return array Les sessions créées (avec id, session_number, password, referee_email)
+     * @return array Les sessions créées (avec id, session_number, referee_email et le mot de passe en clair, à transmettre une seule fois)
      */
     public function createBatch(int $competitionId, array $referees): array
     {
@@ -194,7 +199,7 @@ class CompetitionSession extends Model
                 'referee_name'   => $name,
                 'referee_email'  => $email ?: null,
                 'referee_user_id' => $userId > 0 ? $userId : null,
-                'password'       => $password,
+                'password'       => self::hashPassword($password),
                 'is_active'      => 1,
             ]);
             $created[] = [

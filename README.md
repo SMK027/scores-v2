@@ -67,6 +67,11 @@ Les anciens noms (`DB_NAME`, `DB_USER`, `DB_PASS`, `SMTP_*`) restent acceptés e
    (table `migrations`) et n'applique que celles qui manquent. Laravel suit ses propres migrations
    dans `laravel_migrations`.
 4. Les tâches cron `bin/*.php` sont remplacées par le planificateur (voir plus bas).
+5. Les mots de passe des sessions d'arbitrage sont hachés par la migration : ils restent valides mais ne
+   sont plus consultables. Un nouveau mot de passe s'affiche une seule fois à la création ou après 🔑.
+   Les exports d'espace ne contiennent plus ces mots de passe (à réinitialiser après un import).
+6. Lancer `bin/audit-uploads.sh data/uploads` pour repérer d'éventuels fichiers déposés via l'ancien
+   formulaire d'avatar (le script ne supprime rien).
 
 Les sessions en cours sont perdues (nouveau gestionnaire de sessions) ; les cookies « Se souvenir de moi »
 restent valides.
