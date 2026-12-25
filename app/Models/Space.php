@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle Space - Gestion des espaces de jeu.
@@ -12,21 +18,50 @@ class Space extends Model
 {
     protected $table = 'spaces';
 
+    public function members(): HasMany
+    {
+        return $this->hasMany(SpaceMember::class);
+    }
+
+    public function players(): HasMany
+    {
+        return $this->hasMany(Player::class);
+    }
+
+    public function games(): HasMany
+    {
+        return $this->hasMany(Game::class);
+    }
+
+    public function competitions(): HasMany
+    {
+        return $this->hasMany(Competition::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Sous-requête COUNT(*) des lignes rattachées à l'espace « s » (colonne space_id).
+     */
+    private static function countFor(Builder $query): Builder
+    {
+        return $query->selectRaw('COUNT(*)')->whereColumn($query->qualifyColumn('space_id'), 's.id');
+    }
+
     /**
      * Retourne les espaces dont l'utilisateur est membre.
      */
     public function findByUser(int $userId): array
     {
-        $stmt = $this->sql(
-            "SELECT s.*, sm.role as user_role, u.username as creator_name,
-                    (SELECT COUNT(*) FROM space_members WHERE space_id = s.id) as member_count
-             FROM {$this->table} s
-             INNER JOIN space_members sm ON s.id = sm.space_id AND sm.user_id = :user_id
-             LEFT JOIN users u ON s.created_by = u.id
-             ORDER BY s.updated_at DESC",
-            ['user_id' => $userId]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('s')
+            ->join('space_members as sm', fn ($join) => $join->on('sm.space_id', '=', 's.id')->where('sm.user_id', '=', $userId))
+            ->leftJoin('users as u', 'u.id', '=', 's.created_by')
+            ->select('s.*', 'sm.role as user_role', 'u.username as creator_name')
+            ->selectSub(static::countFor(SpaceMember::query()), 'member_count')
+            ->orderByDesc('s.updated_at'));
     }
 
     /**
@@ -34,19 +69,18 @@ class Space extends Model
      */
     public function findWithDetails(int $id): ?array
     {
-        $stmt = $this->sql(
-            "SELECT s.*, u.username as creator_name,
-                    (SELECT COUNT(*) FROM space_members WHERE space_id = s.id) as member_count,
-                    (SELECT COUNT(*) FROM games WHERE space_id = s.id) as game_count,
-                  (SELECT COUNT(*) FROM players WHERE space_id = s.id AND deleted_at IS NULL) as player_count,
-                    (SELECT COUNT(*) FROM game_types WHERE space_id = s.id OR is_global = 1) as game_type_count
-             FROM {$this->table} s
-             LEFT JOIN users u ON s.created_by = u.id
-             WHERE s.id = :id",
-            ['id' => $id]
-        );
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return static::row($this->q('s')
+            ->leftJoin('users as u', 'u.id', '=', 's.created_by')
+            ->where('s.id', $id)
+            ->select('s.*', 'u.username as creator_name')
+            ->selectSub(static::countFor(SpaceMember::query()), 'member_count')
+            ->selectSub(static::countFor(Game::query()), 'game_count')
+            ->selectSub(static::countFor(Player::query()->whereNull('players.deleted_at')), 'player_count')
+            ->selectSub(
+                GameType::query()->selectRaw('COUNT(*)')
+                    ->where(fn (Builder $q) => $q->whereColumn('game_types.space_id', 's.id')->orWhere('game_types.is_global', 1)),
+                'game_type_count'
+            ));
     }
 
     /**
@@ -92,22 +126,12 @@ class Space extends Model
         $active = array_filter($restrictions);
         $json = empty($active) ? null : json_encode($active, JSON_UNESCAPED_UNICODE);
 
-        $stmt = $this->sql(
-            "UPDATE {$this->table}
-             SET restrictions = :restrictions,
-                 restriction_reason = :reason,
-                 restricted_by = :admin_id,
-                 restricted_at = :at
-             WHERE id = :id",
-            [
-                'restrictions' => $json,
-                'reason'       => empty($active) ? null : $reason,
-                'admin_id'     => empty($active) ? null : $adminId,
-                'at'           => empty($active) ? null : date('Y-m-d H:i:s'),
-                'id'           => $id,
-            ]
-        );
-        return $stmt->rowCount() > 0;
+        return $this->q()->whereKey($id)->update([
+            'restrictions'       => $json,
+            'restriction_reason' => empty($active) ? null : $reason,
+            'restricted_by'      => empty($active) ? null : $adminId,
+            'restricted_at'      => empty($active) ? null : date('Y-m-d H:i:s'),
+        ]) > 0;
     }
 
     /**
@@ -125,20 +149,11 @@ class Space extends Model
      */
     public function scheduleDeletion(int $id, string $datetimeParis, string $reason, int $adminId): bool
     {
-        $stmt = $this->sql(
-            "UPDATE {$this->table}
-             SET scheduled_deletion_at = :dt,
-                 deletion_reason = :reason,
-                 deletion_scheduled_by = :admin_id
-             WHERE id = :id",
-            [
-                'dt'       => $datetimeParis,
-                'reason'   => $reason,
-                'admin_id' => $adminId,
-                'id'       => $id,
-            ]
-        );
-        return $stmt->rowCount() > 0;
+        return $this->q()->whereKey($id)->update([
+            'scheduled_deletion_at' => $datetimeParis,
+            'deletion_reason'       => $reason,
+            'deletion_scheduled_by' => $adminId,
+        ]) > 0;
     }
 
     /**
@@ -146,15 +161,11 @@ class Space extends Model
      */
     public function cancelDeletion(int $id): bool
     {
-        $stmt = $this->sql(
-            "UPDATE {$this->table}
-             SET scheduled_deletion_at = NULL,
-                 deletion_reason = NULL,
-                 deletion_scheduled_by = NULL
-             WHERE id = :id",
-            ['id' => $id]
-        );
-        return $stmt->rowCount() > 0;
+        return $this->q()->whereKey($id)->update([
+            'scheduled_deletion_at' => null,
+            'deletion_reason'       => null,
+            'deletion_scheduled_by' => null,
+        ]) > 0;
     }
 
     /**
@@ -172,12 +183,6 @@ class Space extends Model
     public function findDueForDeletion(): array
     {
         $now = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->format('Y-m-d H:i:s');
-        $stmt = $this->sql(
-            "SELECT * FROM {$this->table}
-             WHERE scheduled_deletion_at IS NOT NULL
-               AND scheduled_deletion_at <= :now",
-            ['now' => $now]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q()->whereNotNull('scheduled_deletion_at')->where('scheduled_deletion_at', '<=', $now));
     }
 }

@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Support\Facades\DB;
+
+use Illuminate\Database\Eloquent\Builder;
+
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle Game - Parties de jeu.
@@ -12,24 +20,49 @@ class Game extends Model
 {
     protected $table = 'games';
 
+    public function space(): BelongsTo
+    {
+        return $this->belongsTo(Space::class);
+    }
+
+    public function gameType(): BelongsTo
+    {
+        return $this->belongsTo(GameType::class);
+    }
+
+    public function competition(): BelongsTo
+    {
+        return $this->belongsTo(Competition::class);
+    }
+
+    public function participants(): HasMany
+    {
+        return $this->hasMany(GamePlayer::class);
+    }
+
+    public function rounds(): HasMany
+    {
+        return $this->hasMany(Round::class);
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
     /**
      * Récupère les parties récentes d'un espace.
      */
     public function getRecentBySpace(int $spaceId, int $limit = 5): array
     {
-        $stmt = $this->sql(
-            "SELECT g.*, gt.name as game_type_name, gt.win_condition,
-                    u.username as creator_name,
-                    (SELECT COUNT(*) FROM game_players WHERE game_id = g.id) as player_count
-             FROM {$this->table} g
-             INNER JOIN game_types gt ON g.game_type_id = gt.id
-             LEFT JOIN users u ON g.created_by = u.id
-             WHERE g.space_id = :space_id
-             ORDER BY g.created_at DESC
-             LIMIT {$limit}",
-            ['space_id' => $spaceId]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('g')
+            ->join('game_types as gt', 'gt.id', '=', 'g.game_type_id')
+            ->leftJoin('users as u', 'u.id', '=', 'g.created_by')
+            ->select('g.*', 'gt.name as game_type_name', 'gt.win_condition', 'u.username as creator_name')
+            ->selectSub(GamePlayer::query()->selectRaw('COUNT(*)')->whereColumn('game_players.game_id', 'g.id'), 'player_count')
+            ->where('g.space_id', $spaceId)
+            ->orderByDesc('g.created_at')
+            ->limit($limit));
     }
 
     /**
@@ -37,58 +70,27 @@ class Game extends Model
      */
     public function findBySpace(int $spaceId, int $page = 1, int $perPage = 15, array $filters = []): array
     {
-        $offset = ($page - 1) * $perPage;
-        $params = ['space_id' => $spaceId];
-        $where = "g.space_id = :space_id";
+        $dateFrom = match ($filters['period'] ?? '') {
+            'week'  => date('Y-m-d', strtotime('-7 days')),
+            'month' => date('Y-m-d', strtotime('-30 days')),
+            'year'  => date('Y-m-d', strtotime('-365 days')),
+            default => null,
+        };
 
-        if (!empty($filters['status'])) {
-            $where .= " AND g.status = :status";
-            $params['status'] = $filters['status'];
-        }
-        if (!empty($filters['game_type_id'])) {
-            $where .= " AND g.game_type_id = :game_type_id";
-            $params['game_type_id'] = $filters['game_type_id'];
-        }
-        if (!empty($filters['period'])) {
-            $dateFrom = match($filters['period']) {
-                'week'  => date('Y-m-d', strtotime('-7 days')),
-                'month' => date('Y-m-d', strtotime('-30 days')),
-                'year'  => date('Y-m-d', strtotime('-365 days')),
-                default => null,
-            };
-            if ($dateFrom !== null) {
-                $where .= " AND g.created_at >= :date_from";
-                $params['date_from'] = $dateFrom;
-            }
-        }
+        $filtered = $this->q('g')
+            ->where('g.space_id', $spaceId)
+            ->when(!empty($filters['status']), fn (Builder $q) => $q->where('g.status', $filters['status']))
+            ->when(!empty($filters['game_type_id']), fn (Builder $q) => $q->where('g.game_type_id', $filters['game_type_id']))
+            ->when($dateFrom !== null, fn (Builder $q) => $q->where('g.created_at', '>=', $dateFrom));
 
-        // Count
-        $countStmt = $this->sql("SELECT COUNT(*) FROM {$this->table} g WHERE {$where}", $params);
-        $total = (int) $countStmt->fetchColumn();
+        $rows = (clone $filtered)
+            ->join('game_types as gt', 'gt.id', '=', 'g.game_type_id')
+            ->leftJoin('users as u', 'u.id', '=', 'g.created_by')
+            ->select('g.*', 'gt.name as game_type_name', 'gt.win_condition', 'u.username as creator_name')
+            ->selectSub(GamePlayer::query()->selectRaw('COUNT(*)')->whereColumn('game_players.game_id', 'g.id'), 'player_count')
+            ->orderByDesc('g.created_at');
 
-        // Data
-        $params['limit'] = $perPage;
-        $params['offset'] = $offset;
-        $stmt = $this->sql(
-            "SELECT g.*, gt.name as game_type_name, gt.win_condition,
-                    u.username as creator_name,
-                    (SELECT COUNT(*) FROM game_players WHERE game_id = g.id) as player_count
-             FROM {$this->table} g
-             INNER JOIN game_types gt ON g.game_type_id = gt.id
-             LEFT JOIN users u ON g.created_by = u.id
-             WHERE {$where}
-             ORDER BY g.created_at DESC
-             LIMIT :limit OFFSET :offset",
-            $params
-        );
-
-        return [
-            'data'     => $stmt->fetchAll(),
-            'total'    => $total,
-            'page'     => $page,
-            'perPage'  => $perPage,
-            'lastPage' => (int) ceil($total / $perPage),
-        ];
+        return static::paginateRows($rows, $page, $perPage, $filtered);
     }
 
     /**
@@ -96,17 +98,11 @@ class Game extends Model
      */
     public function findWithDetails(int $id): ?array
     {
-        $stmt = $this->sql(
-            "SELECT g.*, gt.name as game_type_name, gt.win_condition, gt.description as game_type_description,
-                    u.username as creator_name
-             FROM {$this->table} g
-             INNER JOIN game_types gt ON g.game_type_id = gt.id
-             LEFT JOIN users u ON g.created_by = u.id
-             WHERE g.id = :id",
-            ['id' => $id]
-        );
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return static::row($this->q('g')
+            ->join('game_types as gt', 'gt.id', '=', 'g.game_type_id')
+            ->leftJoin('users as u', 'u.id', '=', 'g.created_by')
+            ->where('g.id', $id)
+            ->select('g.*', 'gt.name as game_type_name', 'gt.win_condition', 'gt.description as game_type_description', 'u.username as creator_name'));
     }
 
     /**
@@ -119,82 +115,48 @@ class Game extends Model
 
         $winCondition = $game['win_condition'];
 
-        if ($winCondition === 'win_loss') {
-            // Pour win_loss : compter le nombre de victoires (score = 1)
-            $this->sql(
-                "UPDATE game_players gp
-                 SET total_score = (
-                     SELECT COALESCE(SUM(rs.score), 0)
-                     FROM round_scores rs
-                     INNER JOIN rounds r ON rs.round_id = r.id
-                     WHERE r.game_id = :game_id AND rs.player_id = gp.player_id
-                 )
-                 WHERE gp.game_id = :game_id2",
-                ['game_id' => $gameId, 'game_id2' => $gameId]
-            );
-        } elseif ($winCondition === 'ranking') {
-            // Pour ranking : sommer les positions (plus bas = meilleur)
-            $this->sql(
-                "UPDATE game_players gp
-                 SET total_score = (
-                     SELECT COALESCE(SUM(rs.score), 0)
-                     FROM round_scores rs
-                     INNER JOIN rounds r ON rs.round_id = r.id
-                     WHERE r.game_id = :game_id AND rs.player_id = gp.player_id
-                 )
-                 WHERE gp.game_id = :game_id2",
-                ['game_id' => $gameId, 'game_id2' => $gameId]
-            );
-        } else {
-            // Pour highest_score et lowest_score : sommer les scores
-            $this->sql(
-                "UPDATE game_players gp
-                 SET total_score = (
-                     SELECT COALESCE(SUM(rs.score), 0)
-                     FROM round_scores rs
-                     INNER JOIN rounds r ON rs.round_id = r.id
-                     WHERE r.game_id = :game_id AND rs.player_id = gp.player_id
-                 )
-                 WHERE gp.game_id = :game_id2",
-                ['game_id' => $gameId, 'game_id2' => $gameId]
-            );
+        // Total de chaque joueur = somme de ses scores de manche (nombre de victoires en win_loss,
+        // somme des positions en ranking).
+        $totals = RoundScore::query()
+            ->join('rounds', 'rounds.id', '=', 'round_scores.round_id')
+            ->where('rounds.game_id', $gameId)
+            ->groupBy('round_scores.player_id')
+            ->select('round_scores.player_id')
+            ->selectRaw('SUM(round_scores.score) AS total')
+            ->toBase()
+            ->pluck('total', 'player_id');
+
+        $players = static::rows(GamePlayer::query()->where('game_id', $gameId)->select('id', 'player_id'));
+        foreach ($players as &$player) {
+            $player['total_score'] = $totals[$player['player_id']] ?? 0;
         }
+        unset($player);
 
-        // Réinitialiser les gagnants
-        $this->sql("UPDATE game_players SET is_winner = 0, `rank` = NULL WHERE game_id = :game_id", ['game_id' => $gameId]);
+        // Classement : plus petit total en tête pour ranking / lowest_score, plus grand sinon.
+        $ascending = $winCondition === 'ranking' || $winCondition === 'lowest_score';
+        usort($players, static fn (array $a, array $b): int => $ascending
+            ? (float) $a['total_score'] <=> (float) $b['total_score']
+            : (float) $b['total_score'] <=> (float) $a['total_score']);
 
-        // Déterminer le classement selon la condition de victoire
-        if ($winCondition === 'ranking' || $winCondition === 'lowest_score') {
-            $order = 'ASC';
-        } else {
-            $order = 'DESC';
-        }
-
-        $playersStmt = $this->sql(
-            "SELECT id, player_id, total_score FROM game_players WHERE game_id = :game_id ORDER BY total_score {$order}",
-            ['game_id' => $gameId]
-        );
-        $players = $playersStmt->fetchAll();
-
-        // Classement avec gestion des égalités (dense rank)
+        // Égalités : même rang, le suivant saute (1, 1, 3).
         $currentRank = 0;
         $lastScore = null;
 
-        foreach ($players as $index => $player) {
-            $score = (float) $player['total_score'];
+        DB::transaction(function () use ($players, &$currentRank, &$lastScore): void {
+            foreach ($players as $index => $player) {
+                $score = (float) $player['total_score'];
+                if ($lastScore === null || $score !== $lastScore) {
+                    $currentRank = $index + 1;
+                }
+                $lastScore = $score;
 
-            // Nouveau rang seulement si le score diffère du précédent
-            if ($lastScore === null || $score !== $lastScore) {
-                $currentRank = $index + 1;
+                GamePlayer::query()->whereKey($player['id'])->update([
+                    'total_score' => $player['total_score'],
+                    'rank'        => $currentRank,
+                    'is_winner'   => $currentRank === 1 ? 1 : 0,
+                ]);
             }
-            $lastScore = $score;
-
-            $isWinner = ($currentRank === 1) ? 1 : 0;
-            $this->sql(
-                "UPDATE game_players SET `rank` = :rank, is_winner = :is_winner WHERE id = :id",
-                ['rank' => $currentRank, 'is_winner' => $isWinner, 'id' => $player['id']]
-            );
-        }
+        });
     }
 
     /**
@@ -228,10 +190,6 @@ class Game extends Model
      */
     public function countInProgressBySpace(int $spaceId): int
     {
-        $stmt = $this->sql(
-            "SELECT COUNT(*) FROM {$this->table} WHERE space_id = :space_id AND status IN ('pending', 'in_progress', 'paused')",
-            ['space_id' => $spaceId]
-        );
-        return (int) $stmt->fetchColumn();
+        return $this->q()->where('space_id', $spaceId)->whereIn('status', ['pending', 'in_progress', 'paused'])->count();
     }
 }

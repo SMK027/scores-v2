@@ -2,23 +2,43 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Facades\DB;
+
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 class Round extends Model
 {
     protected $table = 'rounds';
+
+    public function game(): BelongsTo
+    {
+        return $this->belongsTo(Game::class);
+    }
+
+    public function scores(): HasMany
+    {
+        return $this->hasMany(RoundScore::class);
+    }
+
+    public function pauses(): HasMany
+    {
+        return $this->hasMany(RoundPause::class);
+    }
+
+    private function nextRoundNumber(int $gameId): int
+    {
+        return (int) $this->q()->where('game_id', $gameId)->max('round_number') + 1;
+    }
 
     /**
      * Récupère toutes les manches d'une partie, triées par numéro
      */
     public function findByGame(int $gameId): array
     {
-        $stmt = $this->db->prepare("
-            SELECT * FROM {$this->table}
-            WHERE game_id = :game_id
-            ORDER BY round_number ASC
-        ");
-        $stmt->execute(['game_id' => $gameId]);
-        return $stmt->fetchAll();
+        return static::rows($this->q()->where('game_id', $gameId)->orderBy('round_number'));
     }
 
     /**
@@ -30,25 +50,13 @@ class Round extends Model
             throw new \DomainException('Terminez la manche en cours avant d\'en créer une nouvelle.');
         }
 
-        // Récupérer le prochain numéro de manche
-        $stmt = $this->db->prepare("
-            SELECT COALESCE(MAX(round_number), 0) + 1 AS next_number
-            FROM {$this->table}
-            WHERE game_id = :game_id
-        ");
-        $stmt->execute(['game_id' => $gameId]);
-        $nextNumber = (int) $stmt->fetchColumn();
-
-        $stmt = $this->db->prepare("
-            INSERT INTO {$this->table} (game_id, round_number, status, started_at, created_at)
-            VALUES (:game_id, :round_number, 'in_progress', NOW(), NOW())
-        ");
-        $stmt->execute([
+        return $this->insertRow([
             'game_id'      => $gameId,
-            'round_number' => $nextNumber,
+            'round_number' => $this->nextRoundNumber($gameId),
+            'status'       => 'in_progress',
+            'started_at'   => DB::raw('NOW()'),
+            'created_at'   => DB::raw('NOW()'),
         ]);
-
-        return (int) $this->db->lastInsertId();
     }
 
     /**
@@ -63,25 +71,14 @@ class Round extends Model
 
         $durationSeconds = max(0, $durationSeconds);
 
-        $stmt = $this->db->prepare("
-            SELECT COALESCE(MAX(round_number), 0) + 1 AS next_number
-            FROM {$this->table}
-            WHERE game_id = :game_id
-        ");
-        $stmt->execute(['game_id' => $gameId]);
-        $nextNumber = (int) $stmt->fetchColumn();
-
-        $stmt = $this->db->prepare("
-            INSERT INTO {$this->table} (game_id, round_number, status, started_at, ended_at, created_at)
-            VALUES (:game_id, :round_number, 'completed', DATE_SUB(NOW(), INTERVAL :duration SECOND), NOW(), NOW())
-        ");
-        $stmt->execute([
+        return $this->insertRow([
             'game_id'      => $gameId,
-            'round_number' => $nextNumber,
-            'duration'     => $durationSeconds,
+            'round_number' => $this->nextRoundNumber($gameId),
+            'status'       => 'completed',
+            'started_at'   => DB::raw('DATE_SUB(NOW(), INTERVAL ' . $durationSeconds . ' SECOND)'),
+            'ended_at'     => DB::raw('NOW()'),
+            'created_at'   => DB::raw('NOW()'),
         ]);
-
-        return (int) $this->db->lastInsertId();
     }
 
     /**
@@ -89,12 +86,7 @@ class Round extends Model
      */
     public function hasActiveRound(int $gameId): bool
     {
-        $stmt = $this->db->prepare("
-            SELECT COUNT(*) FROM {$this->table}
-            WHERE game_id = :game_id AND status != 'completed'
-        ");
-        $stmt->execute(['game_id' => $gameId]);
-        return (int) $stmt->fetchColumn() > 0;
+        return $this->q()->where('game_id', $gameId)->where('status', '!=', 'completed')->exists();
     }
 
     /**
@@ -102,20 +94,12 @@ class Round extends Model
      */
     public function updateStatus(int $id, string $status): bool
     {
-        $sets = ['status = :status'];
-        $params = ['id' => $id, 'status' => $status];
-
+        $values = ['status' => $status];
         if ($status === 'completed') {
-            $sets[] = 'ended_at = NOW()';
+            $values['ended_at'] = DB::raw('NOW()');
         }
 
-        $setStr = implode(', ', $sets);
-        $stmt = $this->db->prepare("
-            UPDATE {$this->table}
-            SET {$setStr}
-            WHERE id = :id
-        ");
-        return $stmt->execute($params);
+        return $this->updateRow($id, $values);
     }
 
     /**
@@ -125,12 +109,7 @@ class Round extends Model
     public function backfillStartedAt(int $id, int $durationSeconds): bool
     {
         $durationSeconds = max(1, $durationSeconds);
-        $stmt = $this->db->prepare("
-            UPDATE {$this->table}
-            SET started_at = DATE_SUB(ended_at, INTERVAL :duration SECOND)
-            WHERE id = :id
-        ");
-        return $stmt->execute(['id' => $id, 'duration' => $durationSeconds]);
+        return $this->updateRow($id, ['started_at' => DB::raw('DATE_SUB(ended_at, INTERVAL ' . $durationSeconds . ' SECOND)')]);
     }
 
     /**
@@ -147,19 +126,9 @@ class Round extends Model
      */
     public function renumberRounds(int $gameId): void
     {
-        $stmt = $this->db->prepare("
-            SELECT id FROM {$this->table}
-            WHERE game_id = :game_id
-            ORDER BY round_number ASC, id ASC
-        ");
-        $stmt->execute(['game_id' => $gameId]);
-        $rows = $stmt->fetchAll(\PDO::FETCH_COLUMN);
-
-        $update = $this->db->prepare("
-            UPDATE {$this->table} SET round_number = :num WHERE id = :id
-        ");
-        foreach ($rows as $i => $roundId) {
-            $update->execute(['num' => $i + 1, 'id' => $roundId]);
+        $ids = static::column($this->q()->where('game_id', $gameId)->orderBy('round_number')->orderBy('id'), 'id');
+        foreach ($ids as $i => $roundId) {
+            $this->updateRow((int) $roundId, ['round_number' => $i + 1]);
         }
     }
 
@@ -168,12 +137,7 @@ class Round extends Model
      */
     public function countByGame(int $gameId): int
     {
-        $stmt = $this->db->prepare("
-            SELECT COUNT(*) FROM {$this->table}
-            WHERE game_id = :game_id
-        ");
-        $stmt->execute(['game_id' => $gameId]);
-        return (int) $stmt->fetchColumn();
+        return $this->q()->where('game_id', $gameId)->count();
     }
 
     /**

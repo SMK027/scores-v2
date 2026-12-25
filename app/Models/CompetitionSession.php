@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle CompetitionSession – Sessions de saisie d'une compétition.
@@ -11,6 +15,33 @@ namespace App\Models;
 class CompetitionSession extends Model
 {
     protected $table = 'competition_sessions';
+
+    protected $hidden = ['password'];
+
+    public function competition(): BelongsTo
+    {
+        return $this->belongsTo(Competition::class);
+    }
+
+    public function refereeUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'referee_user_id');
+    }
+
+    public function games(): HasMany
+    {
+        return $this->hasMany(Game::class, 'session_id');
+    }
+
+    public function loginAttempts(): HasMany
+    {
+        return $this->hasMany(SessionLoginAttempt::class, 'session_id');
+    }
+
+    private function clearFailedAttempts(int $sessionId): void
+    {
+        SessionLoginAttempt::query()->where('session_id', $sessionId)->delete();
+    }
 
     /**
      * Génère un mot de passe aléatoire de 12 caractères (lettres + chiffres).
@@ -30,16 +61,12 @@ class CompetitionSession extends Model
      */
     public function findByCompetition(int $competitionId): array
     {
-        $stmt = $this->db->prepare("
-            SELECT cs.*, u.username AS referee_user_username,
-                   (SELECT COUNT(*) FROM games g WHERE g.session_id = cs.id) AS game_count
-            FROM {$this->table} cs
-            LEFT JOIN users u ON u.id = cs.referee_user_id
-            WHERE cs.competition_id = :competition_id
-            ORDER BY cs.session_number ASC
-        ");
-        $stmt->execute(['competition_id' => $competitionId]);
-        return $stmt->fetchAll();
+        return static::rows($this->q('cs')
+            ->leftJoin('users as u', 'u.id', '=', 'cs.referee_user_id')
+            ->where('cs.competition_id', $competitionId)
+            ->select('cs.*', 'u.username as referee_user_username')
+            ->selectSub(Game::query()->selectRaw('COUNT(*)')->whereColumn('games.session_id', 'cs.id'), 'game_count')
+            ->orderBy('cs.session_number'));
     }
 
     /**
@@ -47,17 +74,7 @@ class CompetitionSession extends Model
      */
     public function findByCompetitionAndNumber(int $competitionId, int $sessionNumber): ?array
     {
-        $stmt = $this->db->prepare("
-            SELECT * FROM {$this->table}
-            WHERE competition_id = :competition_id
-              AND session_number = :session_number
-        ");
-        $stmt->execute([
-            'competition_id' => $competitionId,
-            'session_number' => $sessionNumber,
-        ]);
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return $this->findOneBy(['competition_id' => $competitionId, 'session_number' => $sessionNumber]);
     }
 
     /**
@@ -66,21 +83,13 @@ class CompetitionSession extends Model
      */
     public function authenticate(int $competitionId, int $sessionNumber, string $password): ?array
     {
-        $stmt = $this->db->prepare("
-            SELECT cs.*, c.space_id, c.name AS competition_name, c.status AS competition_status,
-                   c.starts_at, c.ends_at
-            FROM {$this->table} cs
-            JOIN competitions c ON c.id = cs.competition_id
-            WHERE cs.competition_id = :competition_id
-              AND cs.session_number = :session_number
-              AND cs.is_active = 1
-              AND cs.is_locked = 0
-        ");
-        $stmt->execute([
-            'competition_id' => $competitionId,
-            'session_number' => $sessionNumber,
-        ]);
-        $result = $stmt->fetch();
+        $result = static::row($this->q('cs')
+            ->join('competitions as c', 'c.id', '=', 'cs.competition_id')
+            ->where('cs.competition_id', $competitionId)
+            ->where('cs.session_number', $sessionNumber)
+            ->where('cs.is_active', 1)
+            ->where('cs.is_locked', 0)
+            ->select('cs.*', 'c.space_id', 'c.name as competition_name', 'c.status as competition_status', 'c.starts_at', 'c.ends_at'));
         if (! $result || ! password_verify($password, (string) $result['password'])) {
             return null;
         }
@@ -105,10 +114,7 @@ class CompetitionSession extends Model
      */
     public function recordFailedAttempt(int $sessionId, string $ip): void
     {
-        $stmt = $this->db->prepare("
-            INSERT INTO session_login_attempts (session_id, ip_address) VALUES (:sid, :ip)
-        ");
-        $stmt->execute(['sid' => $sessionId, 'ip' => $ip]);
+        SessionLoginAttempt::query()->insert(['session_id' => $sessionId, 'ip_address' => $ip]);
     }
 
     /**
@@ -116,15 +122,10 @@ class CompetitionSession extends Model
      */
     public function countRecentFailedAttempts(int $sessionId, int $windowMinutes = 15): int
     {
-        $stmt = $this->db->prepare("
-            SELECT COUNT(*) FROM session_login_attempts
-            WHERE session_id = :sid
-              AND attempted_at >= DATE_SUB(NOW(), INTERVAL :minutes MINUTE)
-        ");
-        $stmt->bindValue(':sid', $sessionId, \PDO::PARAM_INT);
-        $stmt->bindValue(':minutes', $windowMinutes, \PDO::PARAM_INT);
-        $stmt->execute();
-        return (int) $stmt->fetchColumn();
+        return SessionLoginAttempt::query()
+            ->where('session_id', $sessionId)
+            ->where('attempted_at', '>=', now()->subMinutes($windowMinutes))
+            ->count();
     }
 
     /**
@@ -140,8 +141,7 @@ class CompetitionSession extends Model
      */
     public function unlock(int $sessionId): bool
     {
-        $stmt = $this->db->prepare("DELETE FROM session_login_attempts WHERE session_id = :sid");
-        $stmt->execute(['sid' => $sessionId]);
+        $this->clearFailedAttempts($sessionId);
         return $this->updateRow($sessionId, ['is_locked' => 0]);
     }
 
@@ -156,9 +156,7 @@ class CompetitionSession extends Model
             'is_locked' => 0,
             'is_active' => 1,
         ]);
-        // Effacer les tentatives échouées
-        $stmt = $this->db->prepare("DELETE FROM session_login_attempts WHERE session_id = :sid");
-        $stmt->execute(['sid' => $sessionId]);
+        $this->clearFailedAttempts($sessionId);
         return $newPassword;
     }
 
@@ -167,13 +165,7 @@ class CompetitionSession extends Model
      */
     public function nextSessionNumber(int $competitionId): int
     {
-        $stmt = $this->db->prepare("
-            SELECT COALESCE(MAX(session_number), 0) + 1
-            FROM {$this->table}
-            WHERE competition_id = :competition_id
-        ");
-        $stmt->execute(['competition_id' => $competitionId]);
-        return (int) $stmt->fetchColumn();
+        return (int) $this->q()->where('competition_id', $competitionId)->max('session_number') + 1;
     }
 
     /**
@@ -251,18 +243,15 @@ class CompetitionSession extends Model
      */
     public function reactivateIfPauseExpired(int $sessionId): bool
     {
-        $stmt = $this->db->prepare(
-            "UPDATE {$this->table}
-             SET is_active = 1,
-                 pause_until = NULL
-             WHERE id = :sid
-               AND is_active = 0
-               AND pause_until IS NOT NULL
-               AND pause_until <= NOW()
-               AND closed_at IS NULL"
-        );
+        $this->q()
+            ->whereKey($sessionId)
+            ->where('is_active', 0)
+            ->whereNotNull('pause_until')
+            ->where('pause_until', '<=', now())
+            ->whereNull('closed_at')
+            ->update(['is_active' => 1, 'pause_until' => null]);
 
-        return $stmt->execute(['sid' => $sessionId]);
+        return true;
     }
 
     /**
@@ -282,18 +271,12 @@ class CompetitionSession extends Model
      */
     public function findAssignedSession(int $competitionId, int $userId): ?array
     {
-        $stmt = $this->db->prepare(
-            "SELECT cs.*, c.space_id, c.name AS competition_name, c.status AS competition_status
-             FROM {$this->table} cs
-             INNER JOIN competitions c ON c.id = cs.competition_id
-             WHERE cs.competition_id = :cid
-               AND cs.referee_user_id = :uid
-               AND cs.is_active = 1
-             ORDER BY cs.session_number ASC
-             LIMIT 1"
-        );
-        $stmt->execute(['cid' => $competitionId, 'uid' => $userId]);
-        $row = $stmt->fetch();
-        return $row ?: null;
+        return static::row($this->q('cs')
+            ->join('competitions as c', 'c.id', '=', 'cs.competition_id')
+            ->where('cs.competition_id', $competitionId)
+            ->where('cs.referee_user_id', $userId)
+            ->where('cs.is_active', 1)
+            ->orderBy('cs.session_number')
+            ->select('cs.*', 'c.space_id', 'c.name as competition_name', 'c.status as competition_status'));
     }
 }

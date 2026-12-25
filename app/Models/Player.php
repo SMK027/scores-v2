@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Support\Facades\DB;
+
+use Illuminate\Database\Eloquent\Builder;
+
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 /**
  * Modèle Player - Joueurs d'un espace.
@@ -12,21 +20,38 @@ class Player extends Model
 {
     protected $table = 'players';
 
+    public function space(): BelongsTo
+    {
+        return $this->belongsTo(Space::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function participations(): HasMany
+    {
+        return $this->hasMany(GamePlayer::class);
+    }
+
+    /** Joueurs non supprimés (suppression logique via deleted_at). */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull($query->qualifyColumn('deleted_at'));
+    }
+
     /**
      * Liste les joueurs d'un espace.
      */
     public function findBySpace(int $spaceId): array
     {
-        $stmt = $this->sql(
-            "SELECT p.*, u.username as linked_username
-             FROM {$this->table} p
-             LEFT JOIN users u ON p.user_id = u.id
-             WHERE p.space_id = :space_id
-               AND p.deleted_at IS NULL
-             ORDER BY p.name ASC",
-            ['space_id' => $spaceId]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('p')
+            ->leftJoin('users as u', 'u.id', '=', 'p.user_id')
+            ->where('p.space_id', $spaceId)
+            ->whereNull('p.deleted_at')
+            ->orderBy('p.name')
+            ->select('p.*', 'u.username as linked_username'));
     }
 
     /**
@@ -35,16 +60,10 @@ class Player extends Model
      */
     public function isUserLinkedInSpace(int $spaceId, int $userId, ?int $excludePlayerId = null): bool
     {
-        $sql = "SELECT COUNT(*) FROM {$this->table} WHERE space_id = :space_id AND user_id = :user_id AND deleted_at IS NULL";
-        $params = ['space_id' => $spaceId, 'user_id' => $userId];
-
-        if ($excludePlayerId !== null) {
-            $sql .= " AND id != :exclude_id";
-            $params['exclude_id'] = $excludePlayerId;
-        }
-
-        $stmt = $this->sql($sql, $params);
-        return (int) $stmt->fetchColumn() > 0;
+        return $this->q()->active()
+            ->where(['space_id' => $spaceId, 'user_id' => $userId])
+            ->when($excludePlayerId !== null, fn (Builder $q) => $q->where('id', '!=', $excludePlayerId))
+            ->exists();
     }
 
     /**
@@ -53,16 +72,10 @@ class Player extends Model
      */
     public function getLinkedUserIds(int $spaceId, ?int $excludePlayerId = null): array
     {
-        $sql = "SELECT user_id FROM {$this->table} WHERE space_id = :space_id AND user_id IS NOT NULL AND deleted_at IS NULL";
-        $params = ['space_id' => $spaceId];
-
-        if ($excludePlayerId !== null) {
-            $sql .= " AND id != :exclude_id";
-            $params['exclude_id'] = $excludePlayerId;
-        }
-
-        $stmt = $this->sql($sql, $params);
-        return array_column($stmt->fetchAll(), 'user_id');
+        return static::column($this->q()->active()
+            ->where('space_id', $spaceId)
+            ->whereNotNull('user_id')
+            ->when($excludePlayerId !== null, fn (Builder $q) => $q->where('id', '!=', $excludePlayerId)), 'user_id');
     }
 
     /**
@@ -70,18 +83,17 @@ class Player extends Model
      */
     public function findWithStats(int $id): ?array
     {
-        $stmt = $this->sql(
-            "SELECT p.*, u.username as linked_username,
-                    (SELECT COUNT(DISTINCT gp.game_id) FROM game_players gp WHERE gp.player_id = p.id) as game_count,
-                    (SELECT COUNT(*) FROM game_players gp WHERE gp.player_id = p.id AND gp.is_winner = 1) as win_count,
-                    (SELECT AVG(gp.total_score) FROM game_players gp WHERE gp.player_id = p.id) as avg_score
-             FROM {$this->table} p
-             LEFT JOIN users u ON p.user_id = u.id
-             WHERE p.id = :id",
-            ['id' => $id]
-        );
-        $result = $stmt->fetch();
-        return $result ?: null;
+        $participations = fn (string $aggregate) => GamePlayer::query()
+            ->selectRaw($aggregate)
+            ->whereColumn('game_players.player_id', 'p.id');
+
+        return static::row($this->q('p')
+            ->leftJoin('users as u', 'u.id', '=', 'p.user_id')
+            ->where('p.id', $id)
+            ->select('p.*', 'u.username as linked_username')
+            ->selectSub($participations('COUNT(DISTINCT game_players.game_id)'), 'game_count')
+            ->selectSub($participations('COUNT(*)')->where('game_players.is_winner', 1), 'win_count')
+            ->selectSub($participations('AVG(game_players.total_score)'), 'avg_score'));
     }
 
     /**
@@ -89,20 +101,7 @@ class Player extends Model
      */
     public function isActiveInSpace(int $playerId, int $spaceId): bool
     {
-        $stmt = $this->sql(
-            "SELECT 1
-             FROM {$this->table}
-             WHERE id = :id
-               AND space_id = :space_id
-               AND deleted_at IS NULL
-             LIMIT 1",
-            [
-                'id' => $playerId,
-                'space_id' => $spaceId,
-            ]
-        );
-
-        return (bool) $stmt->fetchColumn();
+        return $this->q()->active()->whereKey($playerId)->where('space_id', $spaceId)->exists();
     }
 
     /**
@@ -110,21 +109,7 @@ class Player extends Model
      */
     public function findActiveByIdInSpace(int $playerId, int $spaceId): ?array
     {
-        $stmt = $this->sql(
-            "SELECT *
-             FROM {$this->table}
-             WHERE id = :id
-               AND space_id = :space_id
-               AND deleted_at IS NULL
-             LIMIT 1",
-            [
-                'id' => $playerId,
-                'space_id' => $spaceId,
-            ]
-        );
-
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return static::row($this->q()->active()->whereKey($playerId)->where('space_id', $spaceId));
     }
 
     /**
@@ -132,17 +117,7 @@ class Player extends Model
      */
     public function findByUserInSpace(int $spaceId, int $userId): ?array
     {
-        $stmt = $this->sql(
-            "SELECT *
-             FROM {$this->table}
-             WHERE space_id = :space_id
-               AND user_id = :user_id
-               AND deleted_at IS NULL
-             LIMIT 1",
-            ['space_id' => $spaceId, 'user_id' => $userId]
-        );
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return static::row($this->q()->active()->where(['space_id' => $spaceId, 'user_id' => $userId]));
     }
 
     /**
@@ -150,15 +125,7 @@ class Player extends Model
      */
     public function softDelete(int $id): bool
     {
-        $stmt = $this->sql(
-            "UPDATE {$this->table}
-             SET deleted_at = NOW(), user_id = NULL
-             WHERE id = :id
-               AND deleted_at IS NULL",
-            ['id' => $id]
-        );
-
-        return $stmt->rowCount() > 0;
+        return $this->q()->active()->whereKey($id)->update(['deleted_at' => DB::raw('NOW()'), 'user_id' => null]) > 0;
     }
 
     /**
@@ -166,17 +133,7 @@ class Player extends Model
      */
     public function findDeletedById(int $id): ?array
     {
-        $stmt = $this->sql(
-            "SELECT *
-             FROM {$this->table}
-             WHERE id = :id
-               AND deleted_at IS NOT NULL
-             LIMIT 1",
-            ['id' => $id]
-        );
-
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return static::row($this->q()->whereKey($id)->whereNotNull('deleted_at'));
     }
 
     /**
@@ -184,14 +141,6 @@ class Player extends Model
      */
     public function restore(int $id): bool
     {
-        $stmt = $this->sql(
-            "UPDATE {$this->table}
-             SET deleted_at = NULL
-             WHERE id = :id
-               AND deleted_at IS NOT NULL",
-            ['id' => $id]
-        );
-
-        return $stmt->rowCount() > 0;
+        return $this->q()->whereKey($id)->whereNotNull('deleted_at')->update(['deleted_at' => null]) > 0;
     }
 }

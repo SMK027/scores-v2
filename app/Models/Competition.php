@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -13,21 +21,50 @@ class Competition extends Model
 {
     protected $table = 'competitions';
 
+    public function space(): BelongsTo
+    {
+        return $this->belongsTo(Space::class);
+    }
+
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(CompetitionSession::class);
+    }
+
+    public function games(): HasMany
+    {
+        return $this->hasMany(Game::class);
+    }
+
+    public function allowedGameTypes(): BelongsToMany
+    {
+        return $this->belongsToMany(GameType::class, 'competition_game_types');
+    }
+
+    public function players(): BelongsToMany
+    {
+        return $this->belongsToMany(Player::class, 'competition_players')->withPivot('added_by', 'created_at');
+    }
+
+    /**
+     * Sous-requête COUNT(*) des lignes rattachées à la compétition « c » (colonne competition_id).
+     */
+    private static function countFor(Builder $query): Builder
+    {
+        return $query->selectRaw('COUNT(*)')->whereColumn($query->qualifyColumn('competition_id'), 'c.id');
+    }
+
     /**
      * Compétitions d'un espace, triées par date de début desc.
      */
     public function findBySpace(int $spaceId): array
     {
-        $stmt = $this->sql(
-            "SELECT c.*, u.username AS creator_name,
-                   (SELECT COUNT(*) FROM competition_sessions cs WHERE cs.competition_id = c.id) AS session_count
-            FROM {$this->table} c
-            LEFT JOIN users u ON u.id = c.created_by
-            WHERE c.space_id = :space_id
-            ORDER BY c.starts_at DESC",
-            ['space_id' => $spaceId]
-        );
-        return $stmt->fetchAll();
+        return static::rows($this->q('c')
+            ->leftJoin('users as u', 'u.id', '=', 'c.created_by')
+            ->select('c.*', 'u.username as creator_name')
+            ->selectSub(static::countFor(CompetitionSession::query()), 'session_count')
+            ->where('c.space_id', $spaceId)
+            ->orderByDesc('c.starts_at'));
     }
 
     /**
@@ -35,20 +72,14 @@ class Competition extends Model
      */
     public function findNextBySpace(int $spaceId): ?array
     {
-        $stmt = $this->sql(
-            "SELECT c.*, u.username AS creator_name,
-                   (SELECT COUNT(*) FROM competition_sessions cs WHERE cs.competition_id = c.id) AS session_count
-            FROM {$this->table} c
-            LEFT JOIN users u ON u.id = c.created_by
-            WHERE c.space_id = :space_id
-              AND c.status = 'planned'
-              AND c.starts_at >= NOW()
-            ORDER BY c.starts_at ASC
-            LIMIT 1",
-            ['space_id' => $spaceId]
-        );
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return static::row($this->q('c')
+            ->leftJoin('users as u', 'u.id', '=', 'c.created_by')
+            ->select('c.*', 'u.username as creator_name')
+            ->selectSub(static::countFor(CompetitionSession::query()), 'session_count')
+            ->where('c.space_id', $spaceId)
+            ->where('c.status', 'planned')
+            ->where('c.starts_at', '>=', now())
+            ->orderBy('c.starts_at'));
     }
 
     /**
@@ -56,20 +87,16 @@ class Competition extends Model
      */
     public function findWithDetails(int $id): ?array
     {
-        $stmt = $this->sql(
-            "SELECT c.*, u.username AS creator_name, s.name AS space_name,
-                   (SELECT COUNT(*) FROM competition_sessions cs WHERE cs.competition_id = c.id) AS session_count,
-                   (SELECT COUNT(*) FROM games g WHERE g.competition_id = c.id) AS game_count,
-                   (SELECT COUNT(*) FROM competition_game_types cgt WHERE cgt.competition_id = c.id) AS allowed_game_type_count,
-                   (SELECT COUNT(*) FROM competition_players cp WHERE cp.competition_id = c.id) AS participant_count
-            FROM {$this->table} c
-            LEFT JOIN users u ON u.id = c.created_by
-            LEFT JOIN spaces s ON s.id = c.space_id
-            WHERE c.id = :id",
-            ['id' => $id]
-        );
-        $result = $stmt->fetch();
-        return $result ?: null;
+        return static::row($this->q('c')
+            ->leftJoin('users as u', 'u.id', '=', 'c.created_by')
+            ->select('c.*', 'u.username as creator_name')
+            ->selectSub(static::countFor(CompetitionSession::query()), 'session_count')
+            ->leftJoin('spaces as s', 's.id', '=', 'c.space_id')
+            ->addSelect('s.name as space_name')
+            ->selectSub(static::countFor(Game::query()), 'game_count')
+            ->selectSub(static::countFor(CompetitionGameType::query()), 'allowed_game_type_count')
+            ->selectSub(static::countFor(CompetitionPlayer::query()), 'participant_count')
+            ->where('c.id', $id));
     }
 
     /**
@@ -77,10 +104,7 @@ class Competition extends Model
      */
     public function closeCompetition(int $id): void
     {
-        $this->sql(
-            "UPDATE competition_sessions SET is_active = 0 WHERE competition_id = :id",
-            ['id' => $id]
-        );
+        CompetitionSession::query()->where('competition_id', $id)->update(['is_active' => 0]);
 
         $this->updateRow($id, ['status' => 'closed']);
     }
@@ -114,15 +138,11 @@ class Competition extends Model
      */
     public function getAllowedGameTypes(int $competitionId): array
     {
-        $stmt = $this->db->prepare(
-            "SELECT gt.*
-             FROM competition_game_types cgt
-             INNER JOIN game_types gt ON gt.id = cgt.game_type_id
-             WHERE cgt.competition_id = :cid
-             ORDER BY gt.name ASC"
-        );
-        $stmt->execute(['cid' => $competitionId]);
-        return $stmt->fetchAll();
+        return static::rows(GameType::query()
+            ->join('competition_game_types as cgt', 'cgt.game_type_id', '=', 'game_types.id')
+            ->where('cgt.competition_id', $competitionId)
+            ->orderBy('game_types.name')
+            ->select('game_types.*'));
     }
 
     /**
@@ -130,13 +150,7 @@ class Competition extends Model
      */
     public function getAllowedGameTypeIds(int $competitionId): array
     {
-        $stmt = $this->db->prepare(
-            "SELECT game_type_id
-             FROM competition_game_types
-             WHERE competition_id = :cid"
-        );
-        $stmt->execute(['cid' => $competitionId]);
-        return array_map('intval', array_column($stmt->fetchAll(), 'game_type_id'));
+        return array_map('intval', static::column(CompetitionGameType::query()->where('competition_id', $competitionId), 'game_type_id'));
     }
 
     /**
@@ -149,39 +163,21 @@ class Competition extends Model
             throw new \InvalidArgumentException('Au moins un type de jeu doit être autorisé pour la compétition.');
         }
 
-        $placeholders = implode(',', array_fill(0, count($gameTypeIds), '?'));
-        $params = array_merge([$spaceId], $gameTypeIds);
-
-        $check = $this->db->prepare(
-            "SELECT id
-             FROM game_types
-             WHERE (space_id = ? OR is_global = 1)
-               AND id IN ({$placeholders})"
-        );
-        $check->execute($params);
-        $validIds = array_map('intval', array_column($check->fetchAll(), 'id'));
+        $validIds = array_map('intval', static::column(GameType::query()
+            ->where(fn (Builder $q) => $q->where('space_id', $spaceId)->orWhere('is_global', 1))
+            ->whereIn('id', $gameTypeIds), 'id'));
 
         if (count($validIds) !== count($gameTypeIds)) {
             throw new \InvalidArgumentException('Un ou plusieurs types de jeu sélectionnés ne sont pas valides pour cet espace.');
         }
 
-        DB::beginTransaction();
-        try {
-            $delete = $this->db->prepare("DELETE FROM competition_game_types WHERE competition_id = :cid");
-            $delete->execute(['cid' => $competitionId]);
-
-            $insert = $this->db->prepare(
-                "INSERT INTO competition_game_types (competition_id, game_type_id) VALUES (:cid, :gtid)"
-            );
-            foreach ($validIds as $gtId) {
-                $insert->execute(['cid' => $competitionId, 'gtid' => $gtId]);
-            }
-
-            DB::commit();
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        DB::transaction(function () use ($competitionId, $validIds): void {
+            CompetitionGameType::query()->where('competition_id', $competitionId)->delete();
+            CompetitionGameType::query()->insert(array_map(
+                static fn (int $gtId): array => ['competition_id' => $competitionId, 'game_type_id' => $gtId],
+                $validIds
+            ));
+        });
     }
 
     /**
@@ -189,17 +185,14 @@ class Competition extends Model
      */
     public function getRegisteredPlayers(int $competitionId): array
     {
-        $stmt = $this->db->prepare(
-            "SELECT p.*, u.username AS linked_username, cp.added_by, cp.created_at AS registered_at
-             FROM competition_players cp
-             INNER JOIN players p ON p.id = cp.player_id
-             LEFT JOIN users u ON u.id = p.user_id
-             WHERE cp.competition_id = :cid
-                    AND p.deleted_at IS NULL
-             ORDER BY p.name ASC"
-        );
-        $stmt->execute(['cid' => $competitionId]);
-        return $stmt->fetchAll();
+        return static::rows(Player::query()
+            ->from('players as p')
+            ->join('competition_players as cp', 'cp.player_id', '=', 'p.id')
+            ->leftJoin('users as u', 'u.id', '=', 'p.user_id')
+            ->where('cp.competition_id', $competitionId)
+            ->whereNull('p.deleted_at')
+            ->orderBy('p.name')
+            ->select('p.*', 'u.username as linked_username', 'cp.added_by', 'cp.created_at as registered_at'));
     }
 
     /**
@@ -207,14 +200,7 @@ class Competition extends Model
      */
     public function isPlayerRegistered(int $competitionId, int $playerId): bool
     {
-        $stmt = $this->db->prepare(
-            "SELECT 1
-             FROM competition_players
-             WHERE competition_id = :cid AND player_id = :pid
-             LIMIT 1"
-        );
-        $stmt->execute(['cid' => $competitionId, 'pid' => $playerId]);
-        return (bool) $stmt->fetchColumn();
+        return CompetitionPlayer::query()->where(['competition_id' => $competitionId, 'player_id' => $playerId])->exists();
     }
 
     /**
@@ -222,14 +208,10 @@ class Competition extends Model
      */
     public function registerPlayer(int $competitionId, int $playerId, ?int $addedBy = null): void
     {
-        $stmt = $this->db->prepare(
-            "INSERT IGNORE INTO competition_players (competition_id, player_id, added_by)
-             VALUES (:cid, :pid, :added_by)"
-        );
-        $stmt->execute([
-            'cid' => $competitionId,
-            'pid' => $playerId,
-            'added_by' => $addedBy,
+        CompetitionPlayer::query()->insertOrIgnore([
+            'competition_id' => $competitionId,
+            'player_id'      => $playerId,
+            'added_by'       => $addedBy,
         ]);
     }
 
@@ -238,10 +220,6 @@ class Competition extends Model
      */
     public function unregisterPlayer(int $competitionId, int $playerId): void
     {
-        $stmt = $this->db->prepare(
-            "DELETE FROM competition_players
-             WHERE competition_id = :cid AND player_id = :pid"
-        );
-        $stmt->execute(['cid' => $competitionId, 'pid' => $playerId]);
+        CompetitionPlayer::query()->where(['competition_id' => $competitionId, 'player_id' => $playerId])->delete();
     }
 }

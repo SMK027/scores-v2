@@ -2,25 +2,33 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 
 class RoundScore extends Model
 {
     protected $table = 'round_scores';
+
+    public function round(): BelongsTo
+    {
+        return $this->belongsTo(Round::class);
+    }
+
+    public function player(): BelongsTo
+    {
+        return $this->belongsTo(Player::class);
+    }
 
     /**
      * Récupère les scores d'une manche avec les noms des joueurs
      */
     public function findByRound(int $roundId): array
     {
-        $stmt = $this->db->prepare("
-            SELECT rs.*, p.name AS player_name
-            FROM {$this->table} rs
-            JOIN players p ON p.id = rs.player_id
-            WHERE rs.round_id = :round_id
-            ORDER BY p.name ASC
-        ");
-        $stmt->execute(['round_id' => $roundId]);
-        return $stmt->fetchAll();
+        return static::rows($this->q('rs')
+            ->join('players as p', 'p.id', '=', 'rs.player_id')
+            ->where('rs.round_id', $roundId)
+            ->orderBy('p.name')
+            ->select('rs.*', 'p.name as player_name'));
     }
 
     /**
@@ -42,44 +50,38 @@ class RoundScore extends Model
     public function saveScores(int $roundId, array $scores, string $winCondition = 'highest_score', int $gameId = 0): void
     {
         // Supprimer les scores existants pour cette manche
-        $stmt = $this->db->prepare("DELETE FROM {$this->table} WHERE round_id = :round_id");
-        $stmt->execute(['round_id' => $roundId]);
+        $this->q()->where('round_id', $roundId)->delete();
 
         // Pour win_loss, récupérer tous les joueurs de la partie
         if ($winCondition === 'win_loss' && $gameId > 0) {
-            $stmt = $this->db->prepare("SELECT player_id FROM game_players WHERE game_id = :game_id");
-            $stmt->execute(['game_id' => $gameId]);
-            $allPlayers = $stmt->fetchAll(\PDO::FETCH_COLUMN);
-            
+            $allPlayers = static::column(GamePlayer::query()->where('game_id', $gameId), 'player_id');
+
             // Insérer tous les joueurs : 1 pour victoire, 0 pour défaite
-            $stmt = $this->db->prepare("
-                INSERT INTO {$this->table} (round_id, player_id, score)
-                VALUES (:round_id, :player_id, :score)
-            ");
-            
+            $rows = [];
             foreach ($allPlayers as $playerId) {
-                $score = isset($scores[$playerId]) && $scores[$playerId] == 1 ? 1 : 0;
-                $stmt->execute([
+                $rows[] = [
                     'round_id'  => $roundId,
                     'player_id' => (int) $playerId,
-                    'score'     => $score,
-                ]);
+                    'score'     => isset($scores[$playerId]) && $scores[$playerId] == 1 ? 1 : 0,
+                ];
+            }
+            if ($rows !== []) {
+                $this->q()->insert($rows);
             }
         } else {
             // Pour les autres conditions, insérer uniquement les scores saisis
-            $stmt = $this->db->prepare("
-                INSERT INTO {$this->table} (round_id, player_id, score)
-                VALUES (:round_id, :player_id, :score)
-            ");
-
+            $rows = [];
             foreach ($scores as $playerId => $score) {
                 if ($score !== '' && $score !== null) {
-                    $stmt->execute([
+                    $rows[] = [
                         'round_id'  => $roundId,
                         'player_id' => (int) $playerId,
                         'score'     => (float) $score,
-                    ]);
+                    ];
                 }
+            }
+            if ($rows !== []) {
+                $this->q()->insert($rows);
             }
         }
     }
@@ -89,16 +91,13 @@ class RoundScore extends Model
      */
     public function findByGame(int $gameId): array
     {
-        $stmt = $this->db->prepare("
-            SELECT rs.*, p.name AS player_name
-            FROM {$this->table} rs
-            JOIN rounds r ON r.id = rs.round_id
-            JOIN players p ON p.id = rs.player_id
-            WHERE r.game_id = :game_id
-            ORDER BY r.round_number ASC, p.name ASC
-        ");
-        $stmt->execute(['game_id' => $gameId]);
-        $rows = $stmt->fetchAll();
+        $rows = static::rows($this->q('rs')
+            ->join('rounds as r', 'r.id', '=', 'rs.round_id')
+            ->join('players as p', 'p.id', '=', 'rs.player_id')
+            ->where('r.game_id', $gameId)
+            ->orderBy('r.round_number')
+            ->orderBy('p.name')
+            ->select('rs.*', 'p.name as player_name'));
 
         $grouped = [];
         foreach ($rows as $row) {
