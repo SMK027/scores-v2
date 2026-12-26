@@ -3,28 +3,37 @@
    ----------------------------------------------------------- */
 .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
     margin-bottom: 1.5rem;
 }
 
 .stat-card {
     background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: var(--border-radius-lg);
-    padding: 1.25rem;
+    padding: 0.875rem 1rem;
     box-shadow: var(--shadow-sm);
-    text-align: center;
+    text-align: left;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.25rem;
 }
 
 .stat-card .stat-value {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--primary);
-    line-height: 1.2;
+    font-size: 1.625rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--dark);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
 }
 
 .stat-card .stat-label {
-    font-size: 0.85rem;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     color: var(--gray);
-    margin-top: 0.25rem;
 }

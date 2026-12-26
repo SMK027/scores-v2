@@ -2,44 +2,49 @@
    Alertes / Messages Flash
    ----------------------------------------------------------- */
 .alert {
-    padding: 0.875rem 1.25rem;
+    padding: 0.625rem 0.875rem;
     border-radius: var(--border-radius);
-    margin-bottom: 1.25rem;
+    border-left-width: 3px !important;
+    margin-bottom: 1rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    font-size: 0.9rem;
-    animation: slideDown 0.3s ease;
+    font-size: var(--text-base);
+    animation: slideDown 0.2s ease;
 }
 
 @keyframes slideDown {
-    from { opacity: 0; transform: translateY(-10px); }
+    from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
 .alert-success {
-    background: rgba(6, 214, 160, 0.15);
+    background: var(--success-tint);
     color: var(--text-success);
-    border: 1px solid rgba(6, 214, 160, 0.3);
+    border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
+    border-left-color: var(--success);
 }
 
 .alert-danger {
-    background: rgba(239, 71, 111, 0.15);
+    background: var(--danger-tint);
     color: var(--text-danger);
-    border: 1px solid rgba(239, 71, 111, 0.3);
+    border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+    border-left-color: var(--danger);
 }
 
 .alert-warning {
-    background: rgba(255, 209, 102, 0.2);
+    background: var(--warning-tint);
     color: var(--text-warning);
-    border: 1px solid rgba(255, 209, 102, 0.4);
+    border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+    border-left-color: var(--warning);
 }
 
 .alert-info {
-    background: rgba(17, 138, 178, 0.15);
+    background: var(--info-tint);
     color: var(--text-info);
-    border: 1px solid rgba(17, 138, 178, 0.3);
+    border: 1px solid color-mix(in srgb, var(--info) 30%, transparent);
+    border-left-color: var(--info);
 }
 
 .alert-close {

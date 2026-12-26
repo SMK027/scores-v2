@@ -4,39 +4,50 @@
 .badge {
     display: inline-flex;
     align-items: center;
-    padding: 0.25rem 0.625rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    border-radius: 20px;
+    gap: 0.25rem;
+    padding: 0.0625rem 0.5rem;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    line-height: 1.5;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--gray-lighter);
+    color: var(--gray);
     white-space: nowrap;
 }
 
 .badge-primary {
-    background: rgba(67, 97, 238, 0.15);
+    background: var(--primary-tint);
     color: var(--primary);
+    border-color: color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
 .badge-secondary {
     background: var(--gray-lighter);
     color: var(--gray);
+    border-color: var(--border);
 }
 
 .badge-success {
-    background: rgba(6, 214, 160, 0.15);
+    background: var(--success-tint);
     color: var(--text-success);
+    border-color: color-mix(in srgb, var(--success) 25%, transparent);
 }
 
 .badge-warning {
-    background: rgba(255, 209, 102, 0.2);
+    background: var(--warning-tint);
     color: var(--text-warning);
+    border-color: color-mix(in srgb, var(--warning) 40%, transparent);
 }
 
 .badge-danger {
-    background: rgba(239, 71, 111, 0.15);
+    background: var(--danger-tint);
     color: var(--text-danger);
+    border-color: color-mix(in srgb, var(--danger) 25%, transparent);
 }
 
 .badge-info {
-    background: rgba(17, 138, 178, 0.15);
+    background: var(--info-tint);
     color: var(--text-info);
+    border-color: color-mix(in srgb, var(--info) 25%, transparent);
 }

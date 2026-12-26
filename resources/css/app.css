@@ -1,4 +1,5 @@
 /* Point d'entrée Vite : l'ordre des imports conserve la cascade de l'ancien style.css. */
+@import '@fontsource-variable/inter';
 @import './base/variables.css';
 @import './base/reset.css';
 @import './base/typography.css';

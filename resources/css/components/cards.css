@@ -3,38 +3,50 @@
    ----------------------------------------------------------- */
 .card {
     background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: var(--border-radius-lg);
     box-shadow: var(--shadow-sm);
     overflow: hidden;
-    transition: var(--transition);
-}
-
-.card:hover {
-    box-shadow: var(--shadow);
 }
 
 .card-header {
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid var(--gray-light);
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 0.5rem;
+    min-height: 52px;
 }
 
 .card-header h2,
 .card-header h3 {
     margin: 0;
+    font-size: var(--text-md);
+    font-weight: 600;
 }
 
 .card-body {
-    padding: 1.25rem;
+    padding: 1rem;
+}
+
+/* Un tableau posé directement dans une carte occupe toute la largeur */
+.card-body > .table-responsive:only-child,
+.card > .table-responsive {
+    margin: -1rem;
+    border-radius: 0;
+    border: 0;
+}
+
+.card > .table-responsive {
+    margin: 0;
 }
 
 .card-footer {
-    padding: 1rem 1.25rem;
-    border-top: 1px solid var(--gray-light);
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--border);
+    background: var(--gray-lighter);
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -51,7 +63,11 @@
     color: inherit;
 }
 
+.card-link .card {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
 .card-link:hover .card {
-    box-shadow: var(--shadow-lg);
-    transform: translateY(-2px);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow);
 }

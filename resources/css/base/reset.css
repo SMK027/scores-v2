@@ -16,9 +16,13 @@ html {
 
 body {
     font-family: var(--font-family);
+    font-size: var(--text-base);
     color: var(--dark);
     background-color: var(--light);
-    line-height: 1.6;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: 'cv11', 'ss01';
     min-height: 100vh;
     display: flex;
     flex-direction: column;

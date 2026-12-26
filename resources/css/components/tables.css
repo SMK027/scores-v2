@@ -1,38 +1,160 @@
 /* -----------------------------------------------------------
    Tableaux
+   Pensés pour de gros volumes : en-têtes collants, densité
+   réglable (--cell-py / --cell-px), chiffres tabulaires.
    ----------------------------------------------------------- */
 .table-responsive {
-    overflow-x: auto;
+    overflow: auto;
     -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--border);
     border-radius: var(--border-radius);
+    background: var(--surface);
+    /* Hauteur bornée : l'en-tête reste visible pendant le défilement */
+    max-height: min(75vh, 900px);
+    overscroll-behavior-x: contain;
 }
 
 .table {
     width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9rem;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
 }
 
 .table th,
 .table td {
-    padding: 0.75rem 1rem;
+    padding: var(--cell-py) var(--cell-px);
     text-align: left;
-    border-bottom: 1px solid var(--gray-light);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
 }
 
-.table th {
-    font-weight: 600;
+.table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    font-weight: 500;
     color: var(--gray);
-    font-size: 0.8rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
-    letter-spacing: 0.5px;
-    background: var(--light);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    background: var(--gray-lighter);
+    box-shadow: inset 0 -1px 0 var(--border);
+    border-bottom: 0;
+}
+
+.table tbody tr {
+    transition: background-color 0.1s ease;
 }
 
 .table tbody tr:hover {
-    background: rgba(67, 97, 238, 0.02);
+    background: var(--row-hover);
+}
+
+.table-striped tbody tr:nth-child(even) {
+    background: var(--row-stripe);
 }
 
 .table td .btn-group {
     justify-content: flex-end;
+    flex-wrap: nowrap;
+}
+
+/* Colonnes numériques : alignées à droite */
+.table .num,
+.table th.num,
+.table td.num {
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* Lignes masquées par le filtre rapide */
+.table tr[hidden] {
+    display: none;
+}
+
+/* Barre d'outils au-dessus d'un tableau */
+.table-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.625rem;
+}
+
+.table-toolbar .table-filter {
+    flex: 1 1 220px;
+    max-width: 340px;
+    min-height: 32px;
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+}
+
+.table-toolbar .table-count {
+    font-size: var(--text-xs);
+    color: var(--gray);
+    font-variant-numeric: tabular-nums;
+}
+
+.table-toolbar .table-density {
+    margin-left: auto;
+}
+
+.density-toggle {
+    display: inline-flex;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--border-radius-sm);
+    overflow: hidden;
+    background: var(--surface);
+}
+
+.density-toggle button {
+    border: 0;
+    background: transparent;
+    color: var(--gray);
+    padding: 0.25rem 0.5rem;
+    font-size: var(--text-xs);
+    font-family: inherit;
+    cursor: pointer;
+    min-height: 30px;
+}
+
+.density-toggle button + button {
+    border-left: 1px solid var(--border-strong);
+}
+
+.density-toggle button[aria-pressed="true"] {
+    background: var(--gray-lighter);
+    color: var(--dark);
+    font-weight: 600;
+}
+
+.table-empty-filter {
+    padding: 1rem;
+    text-align: center;
+    color: var(--gray);
+    font-size: var(--text-sm);
+}
+
+/* Petits écrans : première colonne collante pour garder le repère */
+@media (max-width: 768px) {
+    .table-responsive .table th:first-child,
+    .table-responsive .table td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background: var(--surface);
+        box-shadow: inset -1px 0 0 var(--border);
+    }
+
+    .table-responsive .table thead th:first-child {
+        z-index: 3;
+        background: var(--gray-lighter);
+    }
 }

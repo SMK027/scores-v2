@@ -99,7 +99,7 @@
 }
 
 .notif-item.unread {
-    background: rgba(67, 97, 238, 0.05);
+    background: var(--primary-tint);
 }
 
 .notif-item.unread .notif-title {
