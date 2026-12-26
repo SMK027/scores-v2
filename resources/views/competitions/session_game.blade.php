@@ -142,7 +142,7 @@
                             </form>
                             <form method="POST" action="/competition/games/{!! $game['id'] !!}/rounds/{!! $rid !!}/delete" style="padding:0 1rem 1rem;">
                                 {!! csrf_field() !!}
-                                <p class="text-muted text-small mt-0">Indiquez un motif obligatoire. Cette suppression sera enregistree dans les logs.</p>
+                                <p class="text-muted text-small mt-0">Indiquez un motif obligatoire. Cette suppression sera enregistrée dans le journal.</p>
                                 <div class="form-group">
                                     <label for="delete-round-reason-{!! $rid !!}" class="form-label">Motif</label>
                                     <input
@@ -152,7 +152,7 @@
                                         class="form-control"
                                         maxlength="255"
                                         required
-                                        placeholder="Exemple: erreur de saisie ou manche creee par erreur"
+                                        placeholder="Exemple : erreur de saisie ou manche créée par erreur"
                                     >
                                 </div>
                                 <div class="d-flex gap-1 justify-between align-center" style="margin-top:1rem;flex-wrap:wrap;">

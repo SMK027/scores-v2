@@ -45,14 +45,14 @@
                 <div class="most-active-main">
                     <p class="most-active-name">🥇 {{ $mostActivePlayer['name'] }}</p>
                     <p class="most-active-subtitle">
-                        Classement base sur les manches jouees dans cet espace.
-                        Taux = manches gagnees / manches jouees.
+                        Classement basé sur les manches jouées dans cet espace.
+                        Taux = manches gagnées / manches jouées.
                     </p>
                 </div>
                 <div class="most-active-metrics">
-                    <span class="badge badge-primary">Manches jouees: {!! (int) $mostActivePlayer['rounds_played'] !!}</span>
-                    <span class="badge badge-success">Manches gagnees: {!! (int) $mostActivePlayer['rounds_won'] !!}</span>
-                    <span class="badge badge-info">Taux: {!! number_format((float) $mostActivePlayer['win_rate'], 1) !!}%</span>
+                    <span class="badge badge-primary">Manches jouées : {!! (int) $mostActivePlayer['rounds_played'] !!}</span>
+                    <span class="badge badge-success">Manches gagnées : {!! (int) $mostActivePlayer['rounds_won'] !!}</span>
+                    <span class="badge badge-info">Taux : {!! number_format((float) $mostActivePlayer['win_rate'], 1, ',', ' ') !!} %</span>
                 </div>
             </div>
         @endif

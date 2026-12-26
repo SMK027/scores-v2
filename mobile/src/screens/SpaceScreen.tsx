@@ -608,7 +608,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
       if (err instanceof ApiError) {
         setCompetitionsError(err.message);
       } else {
-        setCompetitionsError("Impossible de charger les competitions.");
+        setCompetitionsError("Impossible de charger les compétitions.");
       }
     } finally {
       setCompetitionsLoading(false);

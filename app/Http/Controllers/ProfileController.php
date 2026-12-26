@@ -230,7 +230,7 @@ class ProfileController extends Controller
 
             $events[] = [
                 'id'    => 'competition-' . (int) $c['id'] . '-' . str_replace(' ', '-', $roleLabel),
-                'title' => 'Competition: ' . $c['name'] . ' (' . $roleLabel . ')',
+                'title' => 'Compétition : ' . $c['name'] . ' (' . $roleLabel . ')',
                 'start' => $c['starts_at'],
                 'end'   => $c['ends_at'],
                 'url'   => '/spaces/' . $c['space_id'] . '/competitions/' . $c['id'],

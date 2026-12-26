@@ -20,7 +20,7 @@
             <p class="text-small text-muted">
                 Session #{!! (int) $session['session_number'] !!} — {{ $session['referee_name'] }}
             </p>
-            <a href="/competition/dashboard" class="btn btn-outline btn-sm">Rafraichir</a>
+            <a href="/competition/dashboard" class="btn btn-outline btn-sm">Rafraîchir</a>
             <a href="/competition/logout" class="btn btn-outline btn-sm">Se déconnecter</a>
         </div>
     </div>

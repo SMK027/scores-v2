@@ -196,7 +196,7 @@ class SpaceTransferController extends Controller
                 'source_exported_at' => $decoded['exported_at'] ?? null,
             ]);
 
-            $this->setFlash('success', 'Import termine avec succes. Les donnees de l\'espace ont ete remplacees (membres conserves).');
+            $this->setFlash('success', 'Import terminé avec succès. Les données de l\'espace ont été remplacées (membres conservés).');
         } catch (\Throwable $e) {
             DB::rollBack();
             report($e);

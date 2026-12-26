@@ -5,7 +5,7 @@ export function getRoleLabel(role?: string): string {
     case "admin":
       return "Administrateur";
     case "moderator":
-      return "Moderateur";
+      return "Modérateur";
     case "manager":
       return "Gestionnaire";
     case "member":

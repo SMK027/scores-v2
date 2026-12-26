@@ -33,7 +33,7 @@
                 </button>
             </form>
         </div>
-        <p class="text-muted text-small" style="margin-top:0.35rem;">Pause arbitre: entre 5 et 30 minutes. Au-dela, un membre de l'equipe doit suspendre la session.</p>
+        <p class="text-muted text-small" style="margin-top:0.35rem;">Pause arbitre : entre 5 et 30 minutes. Au-delà, un membre de l'équipe doit suspendre la session.</p>
     </div>
 </div>
 

@@ -83,7 +83,7 @@ export function AutocompleteSelect({
             ))
           ) : (
             <Text style={styles.emptyText}>
-              {normalizedQuery ? "Aucun resultat pour cette recherche." : "Aucune option disponible."}
+              {normalizedQuery ? "Aucun résultat pour cette recherche." : "Aucune option disponible."}
             </Text>
           )}
         </View>

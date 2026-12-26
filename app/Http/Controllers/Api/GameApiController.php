@@ -182,7 +182,7 @@ class GameApiController extends ApiController
 
             $linkedUserId = isset($player['user_id']) ? (int) $player['user_id'] : 0;
             if ($linkedUserId > 0 && $userModel->isRestricted($linkedUserId, 'games_participation')) {
-                $this->error('Un joueur selectionne ne peut pas participer aux parties.', 403);
+                $this->error('Un joueur sélectionné ne peut pas participer aux parties.', 403);
             }
         }
 
