@@ -14,7 +14,8 @@ type Props = {
 };
 
 function getTypeIcon(type: string): IconName {
-  switch (type) {
+  // Le serveur envoie « lobby.join », d'anciennes versions « lobby_join » : on accepte les deux.
+  switch (type.replace(".", "_")) {
     case "lobby_join":
       return "game-controller-outline";
     case "lobby_invite":
