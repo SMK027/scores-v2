@@ -83,6 +83,11 @@ Composants à connaître pour les vues :
   Un champ texte libre peut recevoir des suggestions avec `data-suggest-url` (réponse JSON
   `[{value, label, hint}]`, ex. `/admin/users/search`). Les petites listes fixes (statut, rôle,
   unité) restent des `<select>` classiques.
+- **Recherche globale** (`Ctrl+K` / `Cmd+K`, ou bouton de la barre) : palette
+  `resources/js/modules/command-palette.js`. Pages et actions listées selon les droits dans
+  `partials/command_palette.blade.php` ; données de tous les espaces de l'utilisateur (espaces,
+  joueurs, types de jeu, compétitions, parties par numéro, type, notes ou participant) et comptes
+  utilisateurs pour le personnel via `GET /search/global?q=`.
 - **Tableaux** : tout `.table-responsive > table.table` d'au moins 10 lignes reçoit un filtre
   rapide (raccourci `/`) et la bascule de densité ; `data-table-toolbar="on|off"` force ou retire
   la barre (`data-table-filter-placeholder` / `data-table-filter-label` pour le texte du champ). Les colonnes numériques sont détectées et alignées à droite (classe `num`).

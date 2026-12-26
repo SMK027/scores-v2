@@ -17,6 +17,7 @@ use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoundController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\SpaceController;
 use App\Http\Controllers\SpaceTransferController;
 use App\Http\Controllers\StatController;
@@ -74,6 +75,7 @@ Route::middleware('auth.user')->group(function (): void {
     Route::post('/profile/edit', [ProfileController::class, 'update']);
     Route::post('/profile/delete-request', [ProfileController::class, 'requestDeletion']);
     Route::get('/leaderboard', [LeaderboardController::class, 'index']);
+    Route::get('/search/global', [GlobalSearchController::class, 'search']);
     Route::get('/spaces', [SpaceController::class, 'index']);
     Route::get('/spaces/create', [SpaceController::class, 'createForm']);
     Route::post('/spaces/create', [SpaceController::class, 'create']);

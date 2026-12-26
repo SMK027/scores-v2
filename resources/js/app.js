@@ -5,6 +5,7 @@ import './modules/ui.js';
 import './modules/score-entry.js';
 import './modules/data-table.js';
 import './modules/combobox.js';
+import './modules/command-palette.js';
 import './modules/password-toggle.js';
 import './modules/notifications.js';
 

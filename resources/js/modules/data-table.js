@@ -3,7 +3,8 @@
 // - Tout .table-responsive > table.table d'au moins MIN_ROWS lignes reçoit une
 //   barre d'outils (champ de filtre, compteur, densité). data-table-toolbar="on"
 //   la force sur un petit tableau, data-table-toolbar="off" la retire.
-//   data-table-filter-placeholder / data-table-filter-label personnalisent le champ.
+//   data-table-filter-placeholder / data-table-filter-label personnalisent le champ,
+//   data-table-filter-from="q" le préremplit depuis ce paramètre d'URL.
 // - Les tableaux de saisie (champs dans le corps) ne sont pas filtrés.
 // - Les colonnes dont toutes les cellules sont des nombres sont alignées à droite.
 // - La densité (confortable / compacte) est globale et mémorisée dans le navigateur.
@@ -123,6 +124,11 @@ function buildToolbar(wrapper, table) {
     });
 
     bar.append(label, input, count, density);
+
+    // Filtre prérempli depuis l'URL (ex. ?q=Alice, lien de la recherche globale).
+    const param = wrapper.dataset.tableFilterFrom;
+    const initial = param ? new URLSearchParams(window.location.search).get(param) : null;
+    if (initial) { input.value = initial; setTimeout(update); }
     wrapper.before(bar);
     wrapper.after(empty);
 }

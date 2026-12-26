@@ -16,6 +16,15 @@
     <nav class="navbar" aria-label="Navigation principale">
         <div class="container navbar-container">
             <a href="/" class="navbar-brand"><img src="/icon.svg" alt="" width="28" height="28" class="navbar-logo"> Scores</a>
+            @if (is_authenticated())
+                <button type="button" class="cmdk-trigger" id="cmdkTrigger" aria-haspopup="dialog" aria-controls="commandPalette"
+                        aria-keyshortcuts="Control+K Meta+K" title="Recherche globale (Ctrl+K)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <span class="cmdk-trigger-label">Rechercher…</span>
+                    <kbd class="cmdk-trigger-kbd" data-cmdk-shortcut>Ctrl K</kbd>
+                    <span class="sr-only">(Ctrl+K)</span>
+                </button>
+            @endif
             <button type="button" class="navbar-toggle" id="navbarToggle" aria-label="Menu" aria-expanded="false" aria-controls="navbarMenu">
                 <span></span><span></span><span></span>
             </button>
@@ -220,5 +229,8 @@
             </p>
         </div>
     </footer>
+    @if (is_authenticated())
+        @include('partials.command_palette')
+    @endif
 </body>
 </html>

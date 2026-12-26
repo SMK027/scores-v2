@@ -12,6 +12,7 @@
 @import './components/cards.css';
 @import './components/forms.css';
 @import './components/combobox.css';
+@import './components/command-palette.css';
 @import './components/alerts.css';
 @import './components/badges.css';
 @import './components/tables.css';
