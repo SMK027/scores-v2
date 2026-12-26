@@ -751,10 +751,13 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
   );
 
   useEffect(() => {
-    if (currentView === "competitions" && !competitionsLoaded && !competitionsLoading) {
+    // Chargées aussi sur l'accueil de l'espace : sa tuile « Compét. » affichait 0 tant que
+    // l'onglet n'avait pas été ouvert.
+    const wanted = currentView === "competitions" || (currentView === "menu" && !competitionsError);
+    if (wanted && !competitionsLoaded && !competitionsLoading) {
       void loadCompetitions();
     }
-  }, [competitionsLoaded, competitionsLoading, currentView, loadCompetitions]);
+  }, [competitionsError, competitionsLoaded, competitionsLoading, currentView, loadCompetitions]);
 
   useEffect(() => {
     if (currentView === "leaderboard") {
@@ -1517,7 +1520,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
     { label: "Joueurs", value: players.length },
     { label: "Types", value: gameTypes.length },
     { label: "Membres", value: members.length },
-    { label: "Compet.", value: competitions.length },
+    { label: "Compét.", value: competitions.length },
   ];
 
   if (loading) {
