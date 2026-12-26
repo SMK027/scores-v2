@@ -74,10 +74,16 @@
             .then(function (data) {
                 updateBadge(data.unread_count || 0);
                 // Toasts pour les nouvelles notifications
+                // Au plus 3 toasts ; au-delà, un résumé (une rafale couvrait l'écran).
                 if (data.new_items && data.new_items.length > 0) {
-                    data.new_items.forEach(function (n) {
-                        showToast(n.title + ' — ' + n.message, 'info');
-                    });
+                    var items = data.new_items;
+                    if (items.length > 3) {
+                        showToast(items.length + (items.length >= 20 ? '+' : '') + ' nouvelles notifications', 'info');
+                    } else {
+                        items.forEach(function (n) {
+                            showToast(n.title + ' — ' + n.message, 'info');
+                        });
+                    }
                 }
                 if (data.max_id > lastMaxId) { lastMaxId = data.max_id; }
                 // Rafraîchir le dropdown s'il est ouvert

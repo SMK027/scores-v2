@@ -98,8 +98,16 @@ class Notification extends Model
     /**
      * Retourne les notifications créées après un ID donné (pour détecter les nouveautés).
      */
-    public function getNewSince(int $userId, int $sinceId): array
+    public function getNewSince(int $userId, int $sinceId, int $limit = 20): array
     {
-        return static::rows($this->q()->forUser($userId)->where('id', '>', $sinceId)->orderByDesc('created_at'));
+        return static::rows($this->q()->forUser($userId)->where('id', '>', $sinceId)->orderByDesc('id')->limit($limit));
+    }
+
+    /**
+     * Plus grand identifiant de notification de l'utilisateur (curseur du polling).
+     */
+    public function maxIdForUser(int $userId): int
+    {
+        return (int) $this->q()->forUser($userId)->max('id');
     }
 }

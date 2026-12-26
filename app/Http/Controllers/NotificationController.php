@@ -35,10 +35,9 @@ class NotificationController extends Controller
         $unreadCount   = $this->notifModel->countUnread($userId);
         $notifications = $this->notifModel->getRecentForUser($userId, 15);
 
-        $maxId = 0;
-        if (!empty($notifications)) {
-            $maxId = (int) max(array_column($notifications, 'id'));
-        }
+        // Curseur = plus grand id de l'utilisateur, et non celui des 15 plus récentes par date :
+        // sinon toute notification d'id supérieur mais plus ancienne revenait comme « nouvelle ».
+        $maxId = $this->notifModel->maxIdForUser($userId);
 
         // Nouvelles notifications depuis un ID connu (pour toasts JS)
         $sinceId = max(0, (int) ($this->request()->query()['since'] ?? 0));

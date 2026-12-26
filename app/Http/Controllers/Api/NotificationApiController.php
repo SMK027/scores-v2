@@ -35,10 +35,8 @@ class NotificationApiController extends ApiController
         $unreadCount   = $this->notifModel->countUnread($this->userId);
         $notifications = $this->notifModel->getRecentForUser($this->userId, 15);
 
-        $maxId = 0;
-        if (!empty($notifications)) {
-            $maxId = (int) max(array_column($notifications, 'id'));
-        }
+        // Curseur = plus grand id de l'utilisateur (voir NotificationController::poll).
+        $maxId = $this->notifModel->maxIdForUser($this->userId);
 
         $sinceId  = max(0, (int) ($this->request()->query()['since'] ?? 0));
         $newItems = $sinceId > 0
