@@ -62,9 +62,13 @@
         grid-template-columns: 1fr 1fr;
     }
 
+    :root {
+        --cell-py: 0.5rem;
+        --cell-px: 0.75rem;
+    }
+
     .table th,
     .table td {
-        padding: 0.5rem 0.75rem;
         font-size: 0.85rem;
     }
 

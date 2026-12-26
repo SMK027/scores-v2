@@ -44,13 +44,8 @@
         padding: 1rem;
     }
 
-    .stat-card .stat-value {
-        font-size: 1.7rem;
-    }
-
     .table th,
     .table td {
-        padding: 0.6rem 0.75rem;
         font-size: 0.85rem;
     }
 

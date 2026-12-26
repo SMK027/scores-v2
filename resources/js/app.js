@@ -3,6 +3,7 @@
 import './modules/dialog.js';
 import './modules/ui.js';
 import './modules/score-entry.js';
+import './modules/data-table.js';
 import './modules/password-toggle.js';
 import './modules/notifications.js';
 

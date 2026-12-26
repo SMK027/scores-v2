@@ -158,3 +158,18 @@
         background: var(--gray-lighter);
     }
 }
+
+/* Mode compact : les contrôles des lignes rétrécissent avec les cellules */
+html[data-density="compact"] .table .btn {
+    min-height: 24px;
+    padding: 0.0625rem 0.5rem;
+    font-size: var(--text-xs);
+}
+
+html[data-density="compact"] .table .badge {
+    line-height: 1.35;
+}
+
+html[data-density="compact"] .table {
+    font-size: var(--text-sm);
+}
