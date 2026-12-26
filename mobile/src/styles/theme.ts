@@ -33,6 +33,12 @@ export type AppTheme = {
     gold: string;
     silver: string;
     bronze: string;
+    /** Carte de membre : surface sombre fixe dans les deux thèmes. */
+    memberCard: string;
+    onMemberCard: string;
+    onMemberCardMuted: string;
+    memberCardLine: string;
+    memberCardTint: string;
   };
   radius: {
     sm: number;
@@ -192,6 +198,11 @@ export const lightTheme: AppTheme = {
     gold: "#b45309",
     silver: "#64748b",
     bronze: "#9a3412",
+    memberCard: "#1e1b4b",
+    onMemberCard: "#ffffff",
+    onMemberCardMuted: "rgba(255,255,255,0.7)",
+    memberCardLine: "rgba(255,255,255,0.15)",
+    memberCardTint: "rgba(255,255,255,0.06)",
   },
   ...shared,
   shadow: {
@@ -249,6 +260,11 @@ export const darkTheme: AppTheme = {
     gold: "#fbbf24",
     silver: "#cbd5e1",
     bronze: "#fb923c",
+    memberCard: "#1e1b4b",
+    onMemberCard: "#ffffff",
+    onMemberCardMuted: "rgba(255,255,255,0.7)",
+    memberCardLine: "rgba(255,255,255,0.15)",
+    memberCardTint: "rgba(255,255,255,0.06)",
   },
   ...shared,
   shadow: {
