@@ -214,19 +214,43 @@ class User extends Model implements AuthenticatableContract
             ->distinct()
             ->count('p.space_id');
 
-        // Taux de victoire calculé via la vue v_user_win_rate
-        $row = static::row(UserWinRate::query()
-            ->where('user_id', $userId)
-            ->select('total_rounds_played', 'rounds_won', 'win_rate_percent'));
+        // Même règle que la vue v_user_win_rate, mais limitée aux manches de cet utilisateur :
+        // la vue agrège toutes les manches de tous les utilisateurs avant de filtrer
+        // (plusieurs secondes dès quelques millions de scores).
+        $row = DB::selectOne(<<<'SQL'
+            WITH my_scores AS (
+                SELECT rs.round_id, rs.score
+                FROM players p
+                JOIN space_members sm ON sm.space_id = p.space_id AND sm.user_id = p.user_id
+                JOIN round_scores rs ON rs.player_id = p.id
+                JOIN rounds r ON r.id = rs.round_id AND r.status = 'completed'
+                WHERE p.user_id = ? AND p.deleted_at IS NULL
+            ),
+            winning AS (
+                SELECT mr.round_id,
+                       CASE WHEN gt.win_condition IN ('lowest_score', 'ranking') THEN MIN(rs.score) ELSE MAX(rs.score) END AS winning_score
+                FROM (SELECT DISTINCT round_id FROM my_scores) mr
+                JOIN round_scores rs ON rs.round_id = mr.round_id
+                JOIN rounds r ON r.id = mr.round_id
+                JOIN games g ON g.id = r.game_id
+                JOIN game_types gt ON gt.id = g.game_type_id
+                GROUP BY mr.round_id, gt.win_condition
+            )
+            SELECT COUNT(*) AS total_rounds, COALESCE(SUM(ms.score = w.winning_score), 0) AS rounds_won
+            FROM my_scores ms
+            JOIN winning w ON w.round_id = ms.round_id
+            SQL, [$userId]);
 
-        if (!$row || (int) $row['total_rounds_played'] === 0) {
+        $total = (int) ($row->total_rounds ?? 0);
+        if ($total === 0) {
             return ['total_rounds' => 0, 'rounds_won' => 0, 'win_rate' => 0.0, 'total_spaces' => $totalSpaces];
         }
+        $won = (int) $row->rounds_won;
 
         return [
-            'total_rounds' => (int)   $row['total_rounds_played'],
-            'rounds_won'   => (int)   $row['rounds_won'],
-            'win_rate'     => (float) $row['win_rate_percent'],
+            'total_rounds' => $total,
+            'rounds_won'   => $won,
+            'win_rate'     => round($won * 100 / $total, 2),
             'total_spaces' => $totalSpaces,
         ];
     }

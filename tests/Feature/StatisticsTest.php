@@ -9,6 +9,7 @@ use App\Services\GlobalLeaderboard;
 use App\Services\SpaceStatistics;
 use App\Services\WinRateCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\GameType;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -148,5 +149,32 @@ class StatisticsTest extends TestCase
         $this->assertArrayNotHasKey('Échecs', $rows);        // global jamais joué ici
         $this->assertSame(2, (int) $rows['Morpion']['total_games']);      // parties de l'autre espace exclues
         $this->assertSame(1, (int) $rows['Morpion']['completed_games']);
+    }
+
+    public function test_game_type_counters_only_include_games_of_the_space(): void
+    {
+        $globalId = DB::table('game_types')->insertGetId(['space_id' => null, 'is_global' => 1, 'name' => 'Morpion', 'win_condition' => 'highest_score']);
+        $otherSpace = DB::table('spaces')->insertGetId(['name' => 'Autre', 'created_by' => $this->alice->id]);
+        DB::table('games')->insert([
+            ['space_id' => $this->spaceId, 'game_type_id' => $globalId, 'status' => 'completed', 'created_by' => $this->alice->id],
+            ['space_id' => $otherSpace, 'game_type_id' => $globalId, 'status' => 'completed', 'created_by' => $this->alice->id],
+            ['space_id' => $otherSpace, 'game_type_id' => $globalId, 'status' => 'completed', 'created_by' => $this->alice->id],
+        ]);
+
+        $rows = array_column((new GameType())->findBySpace($this->spaceId), null, 'name');
+
+        $this->assertSame(1, (int) $rows['Morpion']['game_count']);
+        $this->assertSame(1, (int) $rows['Belote']['game_count']);
+    }
+
+    public function test_profile_global_stats_match_win_rate_calculator(): void
+    {
+        $expected = (new WinRateCalculator())->forUser($this->alice->id);
+        $stats = (new User())->getGlobalStats($this->alice->id);
+
+        $this->assertSame($expected['rounds_played'], $stats['total_rounds']);
+        $this->assertSame($expected['rounds_won'], $stats['rounds_won']);
+        $this->assertSame($expected['win_rate'], $stats['win_rate']);
+        $this->assertSame(1, $stats['total_spaces']);
     }
 }

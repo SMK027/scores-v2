@@ -45,8 +45,9 @@ class GameType extends Model
     {
         return static::rows($this->q('gt')
             ->select('gt.*')
-            ->selectSub(Game::query()->selectRaw('COUNT(*)')->whereColumn('games.game_type_id', 'gt.id'), 'game_count')
-            ->selectSub($this->averageRoundDurationQuery()->whereColumn('g.game_type_id', 'gt.id'), 'avg_round_duration')
+            // Compteurs limités aux parties de cet espace : un type global est partagé par tous les espaces.
+            ->selectSub(Game::query()->selectRaw('COUNT(*)')->whereColumn('games.game_type_id', 'gt.id')->where('games.space_id', $spaceId), 'game_count')
+            ->selectSub($this->averageRoundDurationQuery()->whereColumn('g.game_type_id', 'gt.id')->where('g.space_id', $spaceId), 'avg_round_duration')
             ->where(fn (Builder $q) => $q->where('gt.space_id', $spaceId)->orWhere('gt.is_global', 1))
             ->orderBy('gt.is_global')
             ->orderBy('gt.name'));
@@ -59,8 +60,8 @@ class GameType extends Model
     {
         return static::rows($this->q('gt')
             ->select('gt.*')
-            ->selectSub(Game::query()->selectRaw('COUNT(*)')->whereColumn('games.game_type_id', 'gt.id'), 'game_count')
-            ->selectSub($this->averageRoundDurationQuery()->whereColumn('g.game_type_id', 'gt.id'), 'avg_round_duration')
+            ->selectSub(Game::query()->selectRaw('COUNT(*)')->whereColumn('games.game_type_id', 'gt.id')->where('games.space_id', $spaceId), 'game_count')
+            ->selectSub($this->averageRoundDurationQuery()->whereColumn('g.game_type_id', 'gt.id')->where('g.space_id', $spaceId), 'avg_round_duration')
             ->where('gt.space_id', $spaceId)
             ->where('gt.is_global', 0)
             ->orderBy('gt.name'));
