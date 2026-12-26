@@ -18,7 +18,9 @@ chmod -R 775 storage bootstrap/cache
 # Attendre la base de données puis appliquer les migrations
 echo "[entrypoint] Attente de la base de données..."
 for i in $(seq 1 30); do
-    if php artisan db:show >/dev/null 2>&1; then
+    # db:monitor ouvre une connexion ; db:show exige l'extension intl (absente) et échouait
+    # toujours, ce qui faisait attendre 60 s à chaque démarrage.
+    if php artisan db:monitor >/dev/null 2>&1; then
         break
     fi
     sleep 2
