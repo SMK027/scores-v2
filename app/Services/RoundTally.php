@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Models\RoundScore;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Décompte des manches terminées jouées et gagnées par joueur.
@@ -21,31 +21,33 @@ class RoundTally
      */
     public static function count(string $scope, int $id): array
     {
-        $scores = RoundScore::query()
-            ->from('round_scores as rs')
-            ->join('rounds as r', 'r.id', '=', 'rs.round_id')
-            ->join('games as g', 'g.id', '=', 'r.game_id')
-            ->join('game_types as gt', 'gt.id', '=', 'g.game_type_id')
-            ->where('g.' . ($scope === 'competition_id' ? 'competition_id' : 'space_id'), $id)
-            ->where('r.status', 'completed')
-            ->select('rs.round_id', 'rs.player_id', 'rs.score', 'gt.win_condition')
-            ->toBase()
-            ->get()
-            ->groupBy('round_id');
+        $column = $scope === 'competition_id' ? 'competition_id' : 'space_id';
+
+        // Agrégation côté base : charger tous les scores en PHP dépassait 256 Mo
+        // de mémoire pour un espace de quelques dizaines de milliers de parties.
+        $rows = DB::select(<<<SQL
+            SELECT rs.player_id, COUNT(*) AS played, SUM(rs.score = b.best_score) AS won
+            FROM (
+                SELECT r.id AS round_id,
+                       CASE WHEN MAX(gt.win_condition) IN ('ranking', 'lowest_score') THEN MIN(rs2.score) ELSE MAX(rs2.score) END AS best_score
+                FROM games g
+                JOIN game_types gt ON gt.id = g.game_type_id
+                JOIN rounds r ON r.game_id = g.id AND r.status = 'completed'
+                JOIN round_scores rs2 ON rs2.round_id = r.id
+                WHERE g.{$column} = ?
+                GROUP BY r.id
+            ) b
+            JOIN round_scores rs ON rs.round_id = b.round_id
+            GROUP BY rs.player_id
+            SQL, [$id]);
 
         $played = [];
         $won = [];
-        foreach ($scores as $roundScores) {
-            $values = $roundScores->map(fn ($s) => (float) $s->score);
-            $winCondition = (string) $roundScores->first()->win_condition;
-            $best = in_array($winCondition, ['ranking', 'lowest_score'], true) ? $values->min() : $values->max();
-
-            foreach ($roundScores as $score) {
-                $pid = (int) $score->player_id;
-                $played[$pid] = ($played[$pid] ?? 0) + 1;
-                if ((float) $score->score === $best) {
-                    $won[$pid] = ($won[$pid] ?? 0) + 1;
-                }
+        foreach ($rows as $row) {
+            $pid = (int) $row->player_id;
+            $played[$pid] = (int) $row->played;
+            if ((int) $row->won > 0) {
+                $won[$pid] = (int) $row->won;
             }
         }
 
