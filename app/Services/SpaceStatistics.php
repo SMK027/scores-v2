@@ -75,14 +75,15 @@ class SpaceStatistics
     }
 
     /**
-     * Statistiques par type de jeu propre à l'espace.
+     * Statistiques par type de jeu de l'espace : ses types propres (même sans partie)
+     * et les types globaux joués dans l'espace. Seules les parties de l'espace comptent.
      */
     public function statsByGameType(int $spaceId): array
     {
         return Model::rows(GameType::query()
             ->from('game_types as gt')
-            ->leftJoin('games as g', 'g.game_type_id', '=', 'gt.id')
-            ->where('gt.space_id', $spaceId)
+            ->leftJoin('games as g', fn ($j) => $j->on('g.game_type_id', '=', 'gt.id')->where('g.space_id', '=', $spaceId))
+            ->where(fn ($w) => $w->where('gt.space_id', $spaceId)->orWhere(fn ($q) => $q->where('gt.is_global', 1)->whereNotNull('g.id')))
             ->groupBy('gt.id', 'gt.name', 'gt.win_condition')
             ->select('gt.id', 'gt.name', 'gt.win_condition')
             ->selectRaw('COUNT(g.id) AS total_games')

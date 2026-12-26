@@ -130,4 +130,23 @@ class StatisticsTest extends TestCase
 
         $this->get('/profile/calendar?period=all')->assertOk()->assertSee('Belote');
     }
+
+    public function test_stats_by_game_type_include_global_types_played_in_space_only(): void
+    {
+        $globalId = DB::table('game_types')->insertGetId(['space_id' => null, 'is_global' => 1, 'name' => 'Morpion', 'win_condition' => 'highest_score']);
+        DB::table('game_types')->insert(['space_id' => null, 'is_global' => 1, 'name' => 'Échecs', 'win_condition' => 'highest_score']);
+        $otherSpace = DB::table('spaces')->insertGetId(['name' => 'Autre', 'created_by' => $this->alice->id]);
+        DB::table('games')->insert([
+            ['space_id' => $this->spaceId, 'game_type_id' => $globalId, 'status' => 'completed', 'created_by' => $this->alice->id],
+            ['space_id' => $this->spaceId, 'game_type_id' => $globalId, 'status' => 'in_progress', 'created_by' => $this->alice->id],
+            ['space_id' => $otherSpace, 'game_type_id' => $globalId, 'status' => 'completed', 'created_by' => $this->alice->id],
+        ]);
+
+        $rows = array_column((new SpaceStatistics())->statsByGameType($this->spaceId), null, 'name');
+
+        $this->assertArrayHasKey('Belote', $rows);           // type propre à l'espace
+        $this->assertArrayNotHasKey('Échecs', $rows);        // global jamais joué ici
+        $this->assertSame(2, (int) $rows['Morpion']['total_games']);      // parties de l'autre espace exclues
+        $this->assertSame(1, (int) $rows['Morpion']['completed_games']);
+    }
 }
