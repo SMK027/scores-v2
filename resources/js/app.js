@@ -8,6 +8,11 @@ import './modules/combobox.js';
 import './modules/password-toggle.js';
 import './modules/notifications.js';
 
+// Calendrier des parties : FullCalendar n'est téléchargé que sur cette page.
+if (document.getElementById('fc-calendar')) {
+    import('./pages/calendar.js');
+}
+
 // Temps réel : bibliothèques WebSocket chargées à la demande, uniquement si Reverb est configuré.
 if (window.ScoresLiveConfig) {
     import('./modules/realtime.js');

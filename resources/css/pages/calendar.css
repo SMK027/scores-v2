@@ -101,3 +101,86 @@
     margin-bottom: 0.45rem;
     font-size: 0.9rem;
 }
+
+/* -----------------------------------------------------------
+   FullCalendar : couleurs reprises des jetons du thème
+   (clair / sombre) via ses variables CSS.
+   ----------------------------------------------------------- */
+#fc-calendar {
+    --fc-border-color: var(--border);
+    --fc-page-bg-color: var(--surface);
+    --fc-neutral-bg-color: var(--gray-lighter);
+    --fc-neutral-text-color: var(--gray);
+    --fc-list-event-hover-bg-color: var(--row-hover);
+    --fc-today-bg-color: var(--primary-tint);
+    --fc-highlight-color: var(--primary-tint);
+    --fc-now-indicator-color: var(--danger);
+    --fc-button-text-color: var(--dark);
+    --fc-button-bg-color: var(--surface);
+    --fc-button-border-color: var(--border-strong);
+    --fc-button-hover-bg-color: var(--gray-lighter);
+    --fc-button-hover-border-color: var(--border-strong);
+    --fc-button-active-bg-color: var(--gray-lighter);
+    --fc-button-active-border-color: var(--border-strong);
+    font-size: var(--text-sm);
+}
+
+#fc-calendar .fc-toolbar-title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+}
+
+#fc-calendar .fc-button {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    padding: 0.3rem 0.625rem;
+    border-radius: var(--border-radius-sm);
+    box-shadow: var(--shadow-sm);
+}
+
+#fc-calendar .fc-button-primary:not(:disabled).fc-button-active {
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--primary);
+}
+
+#fc-calendar .fc-button:focus,
+#fc-calendar .fc-button-primary:focus {
+    box-shadow: var(--ring);
+}
+
+#fc-calendar .fc-button-primary:disabled {
+    color: var(--gray);
+    opacity: 0.6;
+}
+
+#fc-calendar .fc-col-header-cell {
+    background: var(--gray-lighter);
+}
+
+#fc-calendar .fc-col-header-cell-cushion {
+    color: var(--gray);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.375rem 0.25rem;
+}
+
+#fc-calendar .fc-daygrid-day-number {
+    color: var(--dark);
+    font-variant-numeric: tabular-nums;
+}
+
+#fc-calendar .fc-day-other .fc-daygrid-day-number {
+    color: var(--gray);
+    opacity: 0.6;
+}
+
+#fc-calendar .fc-list-day-cushion {
+    background: var(--gray-lighter);
+}
+
+#fc-calendar a {
+    color: inherit;
+}

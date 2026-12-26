@@ -11,6 +11,10 @@
     },
     "dependencies": {
         "@fontsource-variable/inter": "^6.0.0",
+        "@fullcalendar/core": "^6.1.15",
+        "@fullcalendar/daygrid": "^6.1.15",
+        "@fullcalendar/list": "^6.1.15",
+        "@fullcalendar/timegrid": "^6.1.15",
         "laravel-echo": "^2.6.5",
         "pusher-js": "^8.6.0"
     }

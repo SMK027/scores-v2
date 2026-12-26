@@ -122,7 +122,15 @@ $fcVersion = '6.1.15';
         >Replier</button>
     </div>
     <div class="card-body collapsible-content" id="calendar-section-content" style="padding:.75rem;">
-        <div id="fc-calendar"></div>
+        @php
+            $eventFilters = array_filter([
+                'space_id'     => !empty($filters['space_id']) ? (int) $filters['space_id'] : null,
+                'status'       => $filters['status'] ?? null,
+                'game_type_id' => !empty($filters['game_type_id']) ? (int) $filters['game_type_id'] : null,
+            ]);
+        @endphp
+        {{-- FullCalendar : resources/js/pages/calendar.js, chargé à la demande par app.js --}}
+        <div id="fc-calendar" data-events-url="/profile/calendar/events{{ $eventFilters ? '?' . http_build_query($eventFilters) : '' }}"></div>
     </div>
 </div>
 
@@ -244,109 +252,4 @@ $queryBase = [
         @endif
     </div>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@{!! $fcVersion !!}/index.global.min.js" integrity="sha384-B1OFx8Gy9GjPu8UbUyXbGQpzll9ubAUQ9agInFJ8NnD7nYG1u/CLR+Sqr5yifl4q" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@{!! $fcVersion !!}/locales/fr.global.min.js" integrity="sha384-JAvKXRZVkNs+jHQB9thGYPx3J0NTR+B8/bjh00vSzKTuOs7TZUN3ioWKYalj2Yhb" crossorigin="anonymous"></script>
-<script>
-(function () {
-    var calendarEl = document.getElementById('fc-calendar');
-    var calendar = null;
-
-    function bindCollapsibles() {
-        var toggles = document.querySelectorAll('.collapsible-toggle');
-        toggles.forEach(function (toggleBtn) {
-            toggleBtn.addEventListener('click', function () {
-                var targetId = toggleBtn.getAttribute('data-target');
-                var target = targetId ? document.getElementById(targetId) : null;
-                if (!target) return;
-
-                var isCollapsed = target.classList.toggle('is-collapsed');
-                toggleBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
-                var expandLabel = toggleBtn.getAttribute('data-label-expand') || 'Afficher';
-                var collapseLabel = toggleBtn.getAttribute('data-label-collapse') || 'Replier';
-                toggleBtn.textContent = isCollapsed ? expandLabel : collapseLabel;
-
-                if (!isCollapsed && targetId === 'calendar-section-content' && calendar) {
-                    calendar.updateSize();
-                }
-            });
-        });
-    }
-
-    bindCollapsibles();
-
-    if (!calendarEl) return;
-
-    var filterParams = new URLSearchParams();
-    @if (!empty($filters['space_id']))
-    filterParams.set('space_id', '{!! (int) $filters['space_id'] !!}');
-    @endif
-    @if (!empty($filters['status']))
-    filterParams.set('status', '{{ $filters['status'] }}');
-    @endif
-    @if (!empty($filters['game_type_id']))
-    filterParams.set('game_type_id', '{!! (int) $filters['game_type_id'] !!}');
-    @endif
-
-    var isMobile = window.innerWidth < 700;
-
-    function getToolbar(mobile) {
-        return mobile
-            ? { left: 'prev,next', center: 'title', right: 'today' }
-            : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listMonth' };
-    }
-
-    calendar = new FullCalendar.Calendar(calendarEl, {
-        locale: 'fr',
-        initialView: isMobile ? 'listMonth' : 'dayGridMonth',
-        headerToolbar: getToolbar(isMobile),
-        buttonText: { today: "Aujourd'hui", month: 'Mois', week: 'Semaine', list: 'Liste' },
-        views: {
-            timeGridWeek: {
-                allDaySlot: true,
-                slotMinTime: '06:00:00',
-                slotMaxTime: '23:00:00',
-                expandRows: true
-            }
-        },
-        eventOrder: 'start,-duration,allDay,title',
-        displayEventEnd: true,
-        height: 'auto',
-        events: {
-            url: '/profile/calendar/events?' + filterParams.toString(),
-            failure: function () {
-                calendarEl.insertAdjacentHTML(
-                    'beforebegin',
-                    '<p class="text-center" style="color:red;">Erreur lors du chargement des événements.</p>'
-                );
-            }
-        },
-        eventClick: function (info) {
-            if (info.event.url) {
-                info.jsEvent.preventDefault();
-                window.location.href = info.event.url;
-            }
-        },
-        eventDidMount: function (info) {
-            var p = info.event.extendedProps;
-            var parts = [p.space, p.status];
-            if (p.entry_type === 'competition') {
-                parts.push('Rôle: ' + p.role);
-            } else {
-                if (p.rank) parts.push('#' + p.rank);
-                parts.push(p.player_count + ' joueur(s)');
-            }
-            info.el.title = parts.join(' · ');
-        },
-        windowResize: function () {
-            var mobile = window.innerWidth < 700;
-            calendar.changeView(mobile ? 'listMonth' : 'dayGridMonth');
-            calendar.setOption('headerToolbar', getToolbar(mobile));
-        },
-        noEventsContent: 'Aucune partie sur cette période.'
-    });
-
-    calendar.render();
-})();
-</script>
 @endsection
