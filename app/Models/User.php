@@ -323,7 +323,7 @@ class User extends Model implements AuthenticatableContract
      */
     public function searchForBan(string $term, bool $includeStaff = false, int $limit = 15): array
     {
-        $term = '%' . $term . '%';
+        $term = '%' . addcslashes($term, '\\%_') . '%';
 
         return static::rows($this->q()
             ->where(fn (Builder $q) => $q->where('username', 'like', $term)->orWhere('email', 'like', $term))

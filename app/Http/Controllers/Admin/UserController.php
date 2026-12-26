@@ -46,6 +46,38 @@ class UserController extends AdminController
     }
 
     /**
+     * Suggestions de pseudos pour l'auto-complétion des filtres d'administration.
+     * Réponse JSON : [{ value, label, hint }], 20 résultats au plus, les pseudos
+     * commençant par la saisie d'abord.
+     */
+    public function searchUsers()
+    {
+        $this->checkAdmin();
+
+        $q = trim((string) ($this->request()->query()['q'] ?? ''));
+        if ($q === '' || mb_strlen($q) > 100) {
+            $this->json([]);
+        }
+
+        $like = '%' . addcslashes($q, '\\%_') . '%';
+        $prefix = addcslashes($q, '\\%_') . '%';
+
+        $rows = User::query()
+            ->select(['id', 'username', 'email', 'global_role'])
+            ->where(fn ($w) => $w->where('username', 'like', $like)->orWhere('email', 'like', $like))
+            ->orderByRaw('CASE WHEN username LIKE ? THEN 0 ELSE 1 END', [$prefix])
+            ->orderBy('username')
+            ->limit(20)
+            ->get();
+
+        $this->json($rows->map(fn (User $u) => [
+            'value' => $u->username,
+            'label' => $u->username,
+            'hint'  => $u->email,
+        ])->values()->all());
+    }
+
+    /**
      * Modifier le rôle global d'un utilisateur.
      */
     public function updateUserRole(string $uid)

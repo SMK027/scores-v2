@@ -13,32 +13,26 @@
 
             <div class="form-group">
                 <label class="form-label" for="game_type_id">Type de jeu *</label>
-                <select name="game_type_id" id="game_type_id" class="form-control" required>
+                <select name="game_type_id" id="game_type_id" class="form-control" required data-combobox>
                     <option value="">-- Choisir un type de jeu --</option>
                     @foreach ($gameTypes as $gt)
-                        <option value="{!! $gt['id'] !!}" {!! $game['game_type_id'] == $gt['id'] ? 'selected' : '' !!}>
-                            {{ $gt['name'] }} ({!! win_condition_label($gt['win_condition']) !!})
-                        </option>
+                        <option value="{{ $gt['id'] }}" data-hint="{{ win_condition_label($gt['win_condition']) }}" @selected($game['game_type_id'] == $gt['id'])>{{ $gt['name'] }}</option>
                     @endforeach
                 </select>
             </div>
 
             <div class="form-group">
-                <label class="form-label">Joueurs *</label>
-                <p class="text-muted text-small">Sélectionnez au moins 2 joueurs.</p>
+                <label class="form-label" for="player_ids">Joueurs *</label>
+                <p id="player-count-info" class="form-hint mt-0 mb-half">Sélectionnez au moins 2 joueurs.</p>
                 @php
-                    $selectedPlayerIds = array_column($gamePlayers, 'player_id');
-                
-@endphp
-                <div class="player-checkboxes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0.5rem;">
+                    $selectedPlayerIds = array_map('intval', array_column($gamePlayers, 'player_id'));
+                @endphp
+                <select id="player_ids" name="player_ids[]" class="form-control" multiple data-combobox
+                        data-placeholder="Rechercher un joueur…" aria-describedby="player-count-info">
                     @foreach ($players as $player)
-                        <label class="checkbox-label" style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem;border:1px solid var(--gray-light);border-radius:var(--radius);cursor:pointer;">
-                            <input type="checkbox" name="player_ids[]" value="{!! $player['id'] !!}"
-                                {!! in_array($player['id'], $selectedPlayerIds) ? 'checked' : '' !!}>
-                            <span>{{ $player['name'] }}</span>
-                        </label>
+                        <option value="{{ $player['id'] }}" @selected(in_array((int) $player['id'], $selectedPlayerIds, true))>{{ $player['name'] }}</option>
                     @endforeach
-                </div>
+                </select>
             </div>
 
             <div class="form-group">

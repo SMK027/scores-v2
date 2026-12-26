@@ -192,6 +192,7 @@ Route::middleware('auth.user')->group(function (): void {
     Route::middleware('role:superadmin,admin,moderator')->group(function (): void {
         Route::get('/admin', [Admin\DashboardController::class, 'dashboard']);
         Route::get('/admin/users', [Admin\UserController::class, 'users']);
+        Route::get('/admin/users/search', [Admin\UserController::class, 'searchUsers']);
         Route::get('/admin/users/create', [Admin\UserController::class, 'createUserForm']);
         Route::post('/admin/users/create', [Admin\UserController::class, 'createUser']);
         Route::post('/admin/users/{uid}/role', [Admin\UserController::class, 'updateUserRole']);

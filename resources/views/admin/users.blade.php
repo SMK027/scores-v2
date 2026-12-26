@@ -14,7 +14,7 @@
 <div class="card mb-3">
     <div class="card-body">
         <form method="GET" action="/admin/users" class="d-flex gap-1 flex-wrap align-center admin-filters">
-            <input type="text" name="username" class="form-control" placeholder="Filtrer par pseudo"
+            <input type="text" name="username" class="form-control" placeholder="Filtrer par pseudo" aria-label="Filtrer par pseudo" data-suggest-url="/admin/users/search"
                    value="{{ $filters['username'] ?? '' }}" style="max-width:220px;">
 
             <input type="text" name="email" class="form-control" placeholder="Filtrer par email"

@@ -18,7 +18,7 @@
             </div>
             <div class="form-group">
                 <label for="user_id" class="form-label">Raccorder à un membre de l'espace (optionnel)</label>
-                <select id="user_id" name="user_id" @error('user_id') aria-invalid="true" @enderror class="form-control">
+                <select id="user_id" name="user_id" @error('user_id') aria-invalid="true" @enderror class="form-control" data-combobox>
                     <option value="">— Aucun compte lié —</option>
                     @foreach ($members as $member)
                         @php
@@ -27,11 +27,9 @@
                         
 @endphp
                         <option value="{!! $member['user_id'] !!}"
-                            {!! $isCurrentLink ? 'selected' : '' !!}
-                            {!! ($alreadyLinked && !$isCurrentLink) ? 'disabled style="color:var(--gray);"' : '' !!}>
-                            {{ $member['username'] }} ({!! space_role_label($member['role']) !!})
-                            {!! ($alreadyLinked && !$isCurrentLink) ? '— déjà raccordé' : '' !!}
-                        </option>
+                            data-hint="{{ space_role_label($member['role']) }}"
+                            @if ($alreadyLinked && !$isCurrentLink) disabled data-badge="Déjà raccordé" @endif
+                            @selected($isCurrentLink)>{{ $member['username'] }}</option>
                     @endforeach
                 </select>
                 @error('user_id')<div class="form-error" role="alert">{{ $message }}</div>@enderror

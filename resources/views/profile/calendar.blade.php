@@ -41,7 +41,7 @@ $fcVersion = '6.1.15';
         <form method="GET" action="/profile/calendar" class="calendar-filters" id="filter-form">
             <div class="form-group">
                 <label for="space_id" class="form-label">Espace</label>
-                <select id="space_id" name="space_id" class="form-control">
+                <select id="space_id" name="space_id" class="form-control" data-combobox>
                     <option value="">Tous les espaces</option>
                     @foreach ($spaces as $space)
                         <option value="{!! (int) $space['id'] !!}" {!! ((int) ($filters['space_id'] ?? 0) === (int) $space['id']) ? 'selected' : '' !!}>
@@ -76,11 +76,11 @@ $fcVersion = '6.1.15';
 
             <div class="form-group">
                 <label for="game_type_id" class="form-label">Type de jeu</label>
-                <select id="game_type_id" name="game_type_id" class="form-control">
+                <select id="game_type_id" name="game_type_id" class="form-control" data-combobox>
                     <option value="">Tous les types</option>
                     @foreach ($gameTypes as $gt)
-                        <option value="{!! (int) $gt['id'] !!}" {!! ((int) ($filters['game_type_id'] ?? 0) === (int) $gt['id']) ? 'selected' : '' !!}>
-                            {{ $gt['name'] }}{!! empty($filters['space_id']) ? ' – ' . e($gt['space_name']) : '' !!}
+                        <option value="{!! (int) $gt['id'] !!}" @if (empty($filters['space_id'])) data-hint="{{ $gt['space_name'] }}" @endif {!! ((int) ($filters['game_type_id'] ?? 0) === (int) $gt['id']) ? 'selected' : '' !!}>
+                            {{ $gt['name'] }}
                         </option>
                     @endforeach
                 </select>

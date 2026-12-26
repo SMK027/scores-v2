@@ -234,7 +234,7 @@ $detailKeyLabels = [
             </div>
             <div>
                 <label for="f-user" class="form-label">Utilisateur</label>
-                <input id="f-user" type="text" name="user" class="form-control" placeholder="Nom d'utilisateur" value="{{ $filters['user'] ?? '' }}" style="min-width:160px;">
+                <input id="f-user" type="text" name="user" class="form-control" data-suggest-url="/admin/users/search" placeholder="Nom d'utilisateur" value="{{ $filters['user'] ?? '' }}" style="min-width:160px;">
             </div>
             <div>
                 <button type="submit" class="btn btn-primary">Filtrer</button>

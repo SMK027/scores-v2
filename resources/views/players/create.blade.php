@@ -18,18 +18,17 @@
             </div>
             <div class="form-group">
                 <label for="user_id" class="form-label">Raccorder à un membre de l'espace (optionnel)</label>
-                <select id="user_id" name="user_id" @error('user_id') aria-invalid="true" @enderror class="form-control">
+                <select id="user_id" name="user_id" @error('user_id') aria-invalid="true" @enderror class="form-control" data-combobox>
                     <option value="">— Aucun compte lié —</option>
                     @foreach ($members as $member)
                         @php
                             $alreadyLinked = in_array($member['user_id'], $linkedUserIds);
                         
 @endphp
-                        <option value="{!! $member['user_id'] !!}" @selected((int) old('user_id') === (int) $member['user_id'])
-                            {!! $alreadyLinked ? 'disabled style="color:var(--gray);"' : '' !!}>
-                            {{ $member['username'] }} ({!! space_role_label($member['role']) !!})
-                            {!! $alreadyLinked ? '— déjà raccordé' : '' !!}
-                        </option>
+                        <option value="{!! $member['user_id'] !!}"
+                            data-hint="{{ space_role_label($member['role']) }}"
+                            @if ($alreadyLinked) disabled data-badge="Déjà raccordé" @endif
+                            @selected((int) old('user_id') === (int) $member['user_id'])>{{ $member['username'] }}</option>
                     @endforeach
                 </select>
                 @error('user_id')<div class="form-error" role="alert">{{ $message }}</div>@enderror

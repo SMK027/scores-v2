@@ -24,10 +24,10 @@
 
             <div class="form-group">
                 <label for="global_game_type_id" class="form-label">Remplacer par le type global</label>
-                <select id="global_game_type_id" name="global_game_type_id" class="form-control" required>
+                <select id="global_game_type_id" name="global_game_type_id" class="form-control" required data-combobox>
                     <option value="">— Sélectionnez un type global —</option>
                     @foreach ($globalTypes as $gt)
-                        <option value="{!! $gt['id'] !!}">{{ $gt['name'] }} ({!! win_condition_label($gt['win_condition']) !!})</option>
+                        <option value="{{ $gt['id'] }}" data-hint="{{ win_condition_label($gt['win_condition']) }}">{{ $gt['name'] }}</option>
                     @endforeach
                 </select>
             </div>

@@ -144,7 +144,14 @@ class SecurityController extends AdminController
         $includeStaff = ($globalRole === 'superadmin');
 
         $users = $this->userModel->searchForBan($term, $includeStaff);
-        $this->json(['results' => $users]);
+        // value / label / hint / badge : format lu par l'auto-complétion (combobox.js).
+        $roleLabels = ['admin' => 'Admin', 'moderator' => 'Modérateur'];
+        $this->json(['results' => array_map(fn (array $u) => $u + [
+            'value' => $u['id'],
+            'label' => $u['username'],
+            'hint'  => $u['email'],
+            'badge' => $roleLabels[$u['global_role']] ?? '',
+        ], $users)]);
     }
 
     /**

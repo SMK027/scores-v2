@@ -73,6 +73,20 @@ npm run dev     # ou : serveur de dev avec rechargement à chaud sur http://loca
 
 Sans `public/build/manifest.json` (ni serveur de dev), les pages s'affichent sans mise en forme.
 
+Composants à connaître pour les vues :
+
+- **Auto-complétion** : préférer `<select data-combobox>` (ou `multiple`) à une liste fixe dès
+  que la liste vient des données (joueurs, types de jeu, espaces, membres). Le `<select>` reste
+  envoyé et validé normalement ; `data-hint` / `data-badge` sur une option ajoutent un texte
+  secondaire ou une étiquette, `disabled` la rend non sélectionnable, `data-autosubmit` envoie le
+  formulaire au choix et `data-combobox-url` complète les options par une recherche serveur.
+  Un champ texte libre peut recevoir des suggestions avec `data-suggest-url` (réponse JSON
+  `[{value, label, hint}]`, ex. `/admin/users/search`). Les petites listes fixes (statut, rôle,
+  unité) restent des `<select>` classiques.
+- **Tableaux** : tout `.table-responsive > table.table` d'au moins 10 lignes reçoit un filtre
+  rapide (raccourci `/`) et la bascule de densité ; `data-table-toolbar="on|off"` force ou retire
+  la barre. Les colonnes numériques sont détectées et alignées à droite (classe `num`).
+
 ### Temps réel (Laravel Reverb)
 
 Le service `reverb` (port hôte `REVERB_HOST_PORT`, 8083 par défaut) diffuse des signaux sur des canaux
