@@ -252,6 +252,23 @@ Un garde-fou interrompt les tests si la base configurée n'est pas `scores_test`
 docker compose -f docker-compose.dev.yml exec app php artisan test
 ```
 
+### Données de volume (base de développement)
+
+`scores:seed-volume` simule plusieurs années d'usage pour observer le site sur le long terme :
+environ 7,4 millions de lignes (5 000 comptes, 400 espaces dont un « Espace volumineux » de 25 000 parties
+partagé avec `admin`, 165 000 parties, 2,7 millions de scores, 1,2 million de logs archivés par la
+procédure réelle, notifications, tickets, bannissements…). Les tables de configuration ne sont pas touchées.
+La commande refuse de s'exécuter hors environnement `local` ou sur une base dont le nom contient `test`.
+
+```bash
+# Sauvegarde préalable conseillée
+docker exec scores_db sh -c 'mariadb-dump -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" --single-transaction scores_db' > sauvegarde.sql
+docker compose -f docker-compose.dev.yml exec app php -d memory_limit=2G artisan scores:seed-volume --force
+# Essai rapide : --scale=0.02 ; jeu reproductible : --seed=<entier>
+```
+
+Les comptes générés ont le mot de passe `Password123!` ; les sessions d'arbitrage, `Arbitre123!`.
+
 ## Licence
 
 Ce projet est un projet personnel à usage privé.
