@@ -66,6 +66,16 @@
     flex-wrap: nowrap;
 }
 
+.table th.text-right,
+.table td.text-right {
+    text-align: right;
+}
+
+.table th.text-center,
+.table td.text-center {
+    text-align: center;
+}
+
 /* Colonnes numériques : alignées à droite */
 .table .num,
 .table th.num,

@@ -85,7 +85,7 @@ Composants à connaître pour les vues :
   unité) restent des `<select>` classiques.
 - **Tableaux** : tout `.table-responsive > table.table` d'au moins 10 lignes reçoit un filtre
   rapide (raccourci `/`) et la bascule de densité ; `data-table-toolbar="on|off"` force ou retire
-  la barre. Les colonnes numériques sont détectées et alignées à droite (classe `num`).
+  la barre (`data-table-filter-placeholder` / `data-table-filter-label` pour le texte du champ). Les colonnes numériques sont détectées et alignées à droite (classe `num`).
 
 ### Temps réel (Laravel Reverb)
 

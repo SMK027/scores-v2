@@ -19,7 +19,9 @@
 @else
     <div class="card">
         <div class="card-body">
-            <div class="table-responsive">
+            <div class="table-responsive" data-table-toolbar="on"
+                 data-table-filter-label="Rechercher un joueur"
+                 data-table-filter-placeholder="Rechercher un joueur ou un compte lié…">
                 <table class="table">
                     <thead>
                         <tr>

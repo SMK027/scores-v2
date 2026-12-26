@@ -3,6 +3,7 @@
 // - Tout .table-responsive > table.table d'au moins MIN_ROWS lignes reçoit une
 //   barre d'outils (champ de filtre, compteur, densité). data-table-toolbar="on"
 //   la force sur un petit tableau, data-table-toolbar="off" la retire.
+//   data-table-filter-placeholder / data-table-filter-label personnalisent le champ.
 // - Les tableaux de saisie (champs dans le corps) ne sont pas filtrés.
 // - Les colonnes dont toutes les cellules sont des nombres sont alignées à droite.
 // - La densité (confortable / compacte) est globale et mémorisée dans le navigateur.
@@ -71,13 +72,13 @@ function buildToolbar(wrapper, table) {
     const label = document.createElement('label');
     label.className = 'sr-only';
     label.htmlFor = id;
-    label.textContent = 'Filtrer le tableau';
+    label.textContent = wrapper.dataset.tableFilterLabel || 'Filtrer le tableau';
 
     const input = document.createElement('input');
     input.type = 'search';
     input.id = id;
     input.className = 'form-control input-search table-filter';
-    input.placeholder = 'Filtrer ' + rows.length + ' lignes…';
+    input.placeholder = wrapper.dataset.tableFilterPlaceholder || ('Filtrer ' + rows.length + ' lignes…');
     input.autocomplete = 'off';
 
     const count = document.createElement('span');
@@ -136,7 +137,7 @@ export function enhanceTables(root = document) {
 
         const mode = wrapper.dataset.tableToolbar || table.dataset.tableToolbar;
         if (mode === 'off') return;
-        if (table.tBodies[0].querySelector('input, select, textarea')) return;
+        if (table.tBodies[0].querySelector('input:not([type="hidden"]), select, textarea')) return;
         if (mode !== 'on' && table.tBodies[0].rows.length < MIN_ROWS) return;
         buildToolbar(wrapper, table);
     });

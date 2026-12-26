@@ -76,4 +76,16 @@ class AutocompleteTest extends TestCase
             ->assertJsonPath('results.0.label', 'cible')
             ->assertJsonPath('results.0.hint', 'cible@example.com');
     }
+
+    public function test_players_page_has_search_field(): void
+    {
+        $user = $this->createUser();
+        $spaceId = DB::table('spaces')->insertGetId(['name' => 'Club', 'created_by' => $user->id]);
+        DB::table('space_members')->insert(['space_id' => $spaceId, 'user_id' => $user->id, 'role' => 'admin']);
+        DB::table('players')->insert(['space_id' => $spaceId, 'name' => 'Alice']);
+
+        $this->actingAs($user)->get("/spaces/{$spaceId}/players")->assertOk()
+            ->assertSee('data-table-toolbar="on"', false)
+            ->assertSee('data-table-filter-placeholder="Rechercher un joueur ou un compte lié…"', false);
+    }
 }
