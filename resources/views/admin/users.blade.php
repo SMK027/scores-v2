@@ -115,27 +115,12 @@
 </div>
 
 <!-- Pagination -->
-@if ($pagination['lastPage'] > 1)
-    @php
-        $__paginationQuery = [
-            'username' => $filters['username'] ?? '',
-            'email' => $filters['email'] ?? '',
-            'created_date' => $filters['created_date'] ?? '',
-            'global_role' => $filters['global_role'] ?? '',
-        ];
-        $__paginationQuery = array_filter($__paginationQuery, static fn($v): bool => $v !== null && $v !== '');
-    
-@endphp
-    <div class="pagination">
-        @for ($i = 1; $i <= $pagination['lastPage']; $i++)
-            @if ($i === $pagination['page'])
-                <span class="active">{!! $i !!}</span>
-            @else
-                <a href="/admin/users?{{ http_build_query(array_merge($__paginationQuery, ['page' => $i])) }}">{!! $i !!}</a>
-            @endif
-        @endfor
-    </div>
-@endif
+@include('partials.pagination', ['pagination' => $pagination, 'path' => '/admin/users', 'query' => [
+    'username' => $filters['username'] ?? '',
+    'email' => $filters['email'] ?? '',
+    'created_date' => $filters['created_date'] ?? '',
+    'global_role' => $filters['global_role'] ?? '',
+]])
 
 @if (current_global_role() === 'superadmin')
 <!-- Modale de modification de rôle -->

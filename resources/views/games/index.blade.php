@@ -85,22 +85,6 @@
     </div>
 
     <!-- Pagination -->
-    @if ($pagination['lastPage'] > 1)
-        <div class="pagination">
-            @for ($i = 1; $i <= $pagination['lastPage']; $i++)
-                @php
-                    $queryParams = $_GET;
-                    $queryParams['page'] = $i;
-                    $queryString = http_build_query($queryParams);
-                
-@endphp
-                @if ($i === $pagination['page'])
-                    <span class="active">{!! $i !!}</span>
-                @else
-                    <a href="/spaces/{!! $currentSpace['id'] !!}/games?{!! $queryString !!}">{!! $i !!}</a>
-                @endif
-            @endfor
-        </div>
-    @endif
+    @include('partials.pagination', ['pagination' => $pagination, 'path' => '/spaces/' . $currentSpace['id'] . '/games', 'query' => array_diff_key($_GET, ['page' => true])])
 @endif
 @endsection

@@ -349,24 +349,5 @@ $detailKeyLabels = [
     </div>
 </div>
 
-@if ($pagination['lastPage'] > 1)
-    @php
-        $queryParams = array_filter($filters);
-    
-@endphp
-    <div class="pagination">
-        @for ($i = 1; $i <= $pagination['lastPage']; $i++)
-            @php
-                $params = array_merge($queryParams, ['page' => $i]);
-                $url = '/admin/logs?' . http_build_query($params);
-            
-@endphp
-            @if ($i === $pagination['page'])
-                <span class="active">{!! $i !!}</span>
-            @else
-                <a href="{!! $url !!}">{!! $i !!}</a>
-            @endif
-        @endfor
-    </div>
-@endif
+@include('partials.pagination', ['pagination' => $pagination, 'path' => '/admin/logs', 'query' => $filters])
 @endsection

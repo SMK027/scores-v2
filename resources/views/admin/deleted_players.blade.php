@@ -92,22 +92,5 @@
     </div>
 </div>
 
-@if (($pagination['lastPage'] ?? 1) > 1)
-    @php
-        $__paginationQuery = [];
-        if (!empty($search)) {
-            $__paginationQuery['q'] = $search;
-        }
-    
-@endphp
-    <div class="pagination">
-        @for ($i = 1; $i <= (int) $pagination['lastPage']; $i++)
-            @if ($i === (int) $pagination['page'])
-                <span class="active">{!! $i !!}</span>
-            @else
-                <a href="/admin/players/deleted?{{ http_build_query(array_merge($__paginationQuery, ['page' => $i])) }}">{!! $i !!}</a>
-            @endif
-        @endfor
-    </div>
-@endif
+@include('partials.pagination', ['pagination' => $pagination, 'path' => '/admin/players/deleted', 'query' => ['q' => $search ?? '']])
 @endsection

@@ -73,9 +73,13 @@ class ContactTicket extends Model
     /**
      * Liste tous les tickets (admin).
      */
-    public function findAll(string $status = '', string $category = ''): array
+    public function findAll(string $status = '', string $category = '', int $page = 1, int $perPage = 50): array
     {
-        return static::rows($this->q('t')
+        $filtered = $this->q('t')
+            ->when($status !== '', fn (Builder $q) => $q->where('t.status', $status))
+            ->when($category !== '', fn (Builder $q) => $q->where('t.category', $category));
+
+        return static::paginateRows($this->q('t')
             ->join('users as u', 'u.id', '=', 't.user_id')
             ->join('spaces as s', 's.id', '=', 't.space_id')
             ->when($status !== '', fn (Builder $q) => $q->where('t.status', $status))
@@ -83,7 +87,7 @@ class ContactTicket extends Model
             ->select('t.*', 'u.username as author_username', 's.name as space_name')
             ->selectSub($this->messageCountSubquery(), 'message_count')
             ->orderByRaw("FIELD(t.status, 'open', 'in_progress', 'closed')")
-            ->orderByDesc('t.updated_at'));
+            ->orderByDesc('t.updated_at'), $page, $perPage, $filtered);
     }
 
     /**

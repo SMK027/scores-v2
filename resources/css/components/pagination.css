@@ -36,3 +36,11 @@
     color: var(--on-accent);
     border-color: var(--primary);
 }
+
+.pagination .pagination-gap {
+    border-color: transparent;
+    background: transparent;
+    color: var(--gray);
+    min-width: 20px;
+    padding: 0;
+}

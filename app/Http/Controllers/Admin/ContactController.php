@@ -23,12 +23,14 @@ class ContactController extends AdminController
         $category = trim((string) ($this->request()->query()['category'] ?? ''));
 
         $ticketModel = new \App\Models\ContactTicket();
-        $tickets = $ticketModel->findAll($status, $category);
+        $page = max(1, (int) ($this->request()->query()['page'] ?? 1));
+        $result = $ticketModel->findAll($status, $category, $page);
 
         return $this->render('admin/contact_tickets', [
             'title'      => 'Tickets de contact',
             'activeMenu' => 'admin',
-            'tickets'    => $tickets,
+            'tickets'    => $result['data'],
+            'pagination' => $result,
             'categories' => \App\Models\ContactTicket::CATEGORIES,
             'statuses'   => \App\Models\ContactTicket::STATUSES,
             'filterStatus'   => $status,

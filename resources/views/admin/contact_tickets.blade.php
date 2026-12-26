@@ -80,5 +80,6 @@
             </div>
         </div>
     </div>
+    @include('partials.pagination', ['pagination' => $pagination, 'path' => '/admin/contact', 'query' => ['status' => $filterStatus, 'category' => $filterCategory]])
 @endif
 @endsection

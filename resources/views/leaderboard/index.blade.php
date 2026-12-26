@@ -86,16 +86,8 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @php
-                            $lastRate = null;
-                            $displayRank = 0;
-                            foreach ($leaderboard as $i => $row):
-                                if ($lastRate === null || (float) $row['win_rate'] !== (float) $lastRate) {
-                                    $displayRank = $i + 1;
-                                }
-                                $lastRate = (float) $row['win_rate'];
-                        
-@endphp
+                        @foreach ($leaderboard as $row)
+                        @php $displayRank = (int) $row['display_rank']; @endphp
                         <tr>
                             <td>
                                 @if ($displayRank === 1)🥇
@@ -120,6 +112,7 @@
                     </tbody>
                 </table>
             </div>
+            @include('partials.pagination', ['pagination' => $pagination, 'path' => '/leaderboard', 'query' => $paginationQuery])
         @endif
     </div>
 </div>

@@ -237,18 +237,7 @@ $queryBase = [
                 @endforeach
             </div>
 
-            @if (($history['lastPage'] ?? 1) > 1)
-                <div class="pagination">
-                    @for ($p = 1; $p <= (int) $history['lastPage']; $p++)
-                        @php $qs = http_build_query(array_merge($queryBase, ['page' => $p])); @endphp
-                        @if ($p === (int) $history['page'])
-                            <span class="active">{!! $p !!}</span>
-                        @else
-                            <a href="/profile/calendar?{{ $qs }}">{!! $p !!}</a>
-                        @endif
-                    @endfor
-                </div>
-            @endif
+            @include('partials.pagination', ['pagination' => $history, 'path' => '/profile/calendar', 'query' => $queryBase])
         @endif
     </div>
 </div>

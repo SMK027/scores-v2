@@ -100,15 +100,5 @@
     </div>
 </div>
 
-@if ($pagination['lastPage'] > 1)
-    <div class="pagination">
-        @for ($i = 1; $i <= $pagination['lastPage']; $i++)
-            @if ($i === $pagination['page'])
-                <span class="active">{!! $i !!}</span>
-            @else
-                <a href="/admin/bans/users?page={!! $i !!}&filter={{ $filter }}">{!! $i !!}</a>
-            @endif
-        @endfor
-    </div>
-@endif
+@include('partials.pagination', ['pagination' => $pagination, 'path' => '/admin/bans/users', 'query' => ['filter' => $filter]])
 @endsection
