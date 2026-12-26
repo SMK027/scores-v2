@@ -195,81 +195,30 @@
     </div>
 </div>
 
-<!-- Evolution du nombre de parties -->
+<!-- Évolution du nombre de parties -->
 @if (!empty($monthlyActivity))
 @php
     $activityLabels = array_map(static fn($m) => $m['label'] ?? $m['month'], $monthlyActivity);
+    $activityFull = array_map(static fn($m) => $m['full_label'] ?? $m['label'] ?? $m['month'], $monthlyActivity);
     $activityValues = array_map(static fn($m) => (int) ($m['game_count'] ?? 0), $monthlyActivity);
+    $activityTotal = array_sum($activityValues);
 @endphp
 <div class="card mb-3">
-    <div class="card-header"><h3>📈 Evolution des parties jouees</h3></div>
+    <div class="card-header"><h3>📈 Évolution des parties jouées</h3></div>
     <div class="card-body">
-        <div class="stats-evolution-chart-wrap">
-            <svg id="gamesEvolutionChart" viewBox="0 0 800 260" preserveAspectRatio="none" style="width:100%;height:100%;display:block;"></svg>
-        </div>
+        {{-- Tracé par resources/js/pages/stats-chart.js, à la taille réelle du conteneur. --}}
+        <div class="stats-evolution-chart-wrap" id="gamesEvolutionChart"
+             role="img"
+             aria-label="Parties jouées par mois, de {{ $activityFull[0] ?? '' }} à {{ $activityFull[count($activityFull) - 1] ?? '' }} : {{ $activityTotal }} au total"
+             data-labels='@json($activityLabels)'
+             data-full-labels='@json($activityFull)'
+             data-values='@json($activityValues)'></div>
         <div class="text-muted text-small mt-1 stats-chart-meta">
-            <span>Periode: {{ $activityLabels[0] ?? '-' }} -> {{ $activityLabels[count($activityLabels) - 1] ?? '-' }}</span>
-            <span>Total: {!! array_sum($activityValues) !!} partie(s)</span>
+            <span>Période : {{ $activityLabels[0] ?? '-' }} → {{ $activityLabels[count($activityLabels) - 1] ?? '-' }}</span>
+            <span>Total : {{ $activityTotal }} partie{{ $activityTotal > 1 ? 's' : '' }}</span>
         </div>
     </div>
 </div>
-<script>
-(function(){
-    var svg = document.getElementById('gamesEvolutionChart');
-    if (!svg) return;
-
-    var labels = {!! json_encode($activityLabels, JSON_UNESCAPED_UNICODE) !!};
-    var values = {!! json_encode($activityValues, JSON_UNESCAPED_UNICODE) !!};
-    if (!values.length) return;
-
-    var w = 800, h = 260;
-    var pad = { top: 18, right: 18, bottom: 34, left: 36 };
-    var innerW = w - pad.left - pad.right;
-    var innerH = h - pad.top - pad.bottom;
-    var max = Math.max.apply(null, values.concat([1]));
-
-    function x(i) {
-        if (values.length === 1) return pad.left + innerW / 2;
-        return pad.left + (i * innerW / (values.length - 1));
-    }
-    function y(v) {
-        return pad.top + innerH - (v / max) * innerH;
-    }
-
-    var points = values.map(function(v, i) { return [x(i), y(v)]; });
-    var lineD = 'M ' + points.map(function(p){ return p[0].toFixed(2) + ' ' + p[1].toFixed(2); }).join(' L ');
-    var areaD = lineD + ' L ' + x(values.length - 1).toFixed(2) + ' ' + (pad.top + innerH).toFixed(2)
-        + ' L ' + x(0).toFixed(2) + ' ' + (pad.top + innerH).toFixed(2) + ' Z';
-
-    var axisColor = '#cbd5e1';
-    var lineColor = '#2563eb';
-    var fillColor = 'rgba(37,99,235,0.15)';
-
-    var html = '';
-    html += '<line x1="' + pad.left + '" y1="' + (pad.top + innerH) + '" x2="' + (pad.left + innerW) + '" y2="' + (pad.top + innerH) + '" stroke="' + axisColor + '" />';
-    html += '<line x1="' + pad.left + '" y1="' + pad.top + '" x2="' + pad.left + '" y2="' + (pad.top + innerH) + '" stroke="' + axisColor + '" />';
-    html += '<path d="' + areaD + '" fill="' + fillColor + '" />';
-    html += '<path d="' + lineD + '" fill="none" stroke="' + lineColor + '" stroke-width="3" stroke-linecap="round" />';
-
-    points.forEach(function(p, i){
-        var title = (labels[i] || ('M' + (i + 1))) + ': ' + values[i] + ' partie(s)';
-        html += '<circle cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="4" fill="' + lineColor + '"><title>' + title + '</title></circle>';
-    });
-
-    var ticks = Math.min(values.length, 6);
-    for (var t = 0; t < ticks; t++) {
-        var idx = Math.round(t * (values.length - 1) / Math.max(ticks - 1, 1));
-        var lx = x(idx);
-        var lbl = labels[idx] || '';
-        html += '<text x="' + lx.toFixed(2) + '" y="' + (h - 10) + '" text-anchor="middle" font-size="11" fill="#64748b">' + lbl + '</text>';
-    }
-
-    html += '<text x="' + (pad.left - 8) + '" y="' + (y(max) + 4).toFixed(2) + '" text-anchor="end" font-size="11" fill="#64748b">' + max + '</text>';
-    html += '<text x="' + (pad.left - 8) + '" y="' + (y(0) + 4).toFixed(2) + '" text-anchor="end" font-size="11" fill="#64748b">0</text>';
-
-    svg.innerHTML = html;
-})();
-</script>
 @endif
 </div>
 @endsection

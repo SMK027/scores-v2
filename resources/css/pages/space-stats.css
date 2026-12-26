@@ -44,8 +44,23 @@
 
 .stats-evolution-chart-wrap {
     position: relative;
-    height: 340px;
+    height: 300px;
+    width: 100%;
+    overflow: hidden;
 }
+
+.stats-evolution-chart-wrap .chart {
+    display: block;
+}
+
+.chart-grid { stroke: var(--border); stroke-dasharray: 3 4; }
+.chart-axis { stroke: var(--border-strong); }
+.chart-label { fill: var(--gray); font-size: 11px; font-family: var(--font-family); font-variant-numeric: tabular-nums; }
+.chart-line { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chart-area { fill: var(--primary); fill-opacity: 0.1; }
+.chart-dot { fill: var(--surface); stroke: var(--primary); stroke-width: 2; }
+.chart-dot.is-zero { stroke-width: 1.5; }
+.chart-dot:hover { fill: var(--primary); }
 
 .stats-chart-meta {
     display: flex;

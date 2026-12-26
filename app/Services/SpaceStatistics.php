@@ -104,10 +104,16 @@ class SpaceStatistics
             ->toBase()
             ->pluck('game_count', 'month');
 
+        // Abréviations usuelles en français (« Juin » / « Juil » pour ne pas les confondre).
         $monthLabels = [
-            '01' => 'Jan', '02' => 'Fev', '03' => 'Mar', '04' => 'Avr',
-            '05' => 'Mai', '06' => 'Jun', '07' => 'Jul', '08' => 'Aou',
-            '09' => 'Sep', '10' => 'Oct', '11' => 'Nov', '12' => 'Dec',
+            '01' => 'Janv', '02' => 'Févr', '03' => 'Mars', '04' => 'Avr',
+            '05' => 'Mai', '06' => 'Juin', '07' => 'Juil', '08' => 'Août',
+            '09' => 'Sept', '10' => 'Oct', '11' => 'Nov', '12' => 'Déc',
+        ];
+        $monthNames = [
+            '01' => 'janvier', '02' => 'février', '03' => 'mars', '04' => 'avril',
+            '05' => 'mai', '06' => 'juin', '07' => 'juillet', '08' => 'août',
+            '09' => 'septembre', '10' => 'octobre', '11' => 'novembre', '12' => 'décembre',
         ];
 
         $series = [];
@@ -118,6 +124,7 @@ class SpaceStatistics
             $series[] = [
                 'month'      => $key,
                 'label'      => ($monthLabels[$dt->format('m')] ?? $dt->format('m')) . ' ' . $dt->format('y'),
+                'full_label' => ($monthNames[$dt->format('m')] ?? $dt->format('m')) . ' ' . $dt->format('Y'),
                 'game_count' => (int) ($countsByMonth[$key] ?? 0),
             ];
         }

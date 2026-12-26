@@ -13,6 +13,11 @@ if (document.getElementById('fc-calendar')) {
     import('./pages/calendar.js');
 }
 
+// Graphique d'évolution des statistiques d'un espace.
+if (document.getElementById('gamesEvolutionChart')) {
+    import('./pages/stats-chart.js');
+}
+
 // Temps réel : bibliothèques WebSocket chargées à la demande, uniquement si Reverb est configuré.
 if (window.ScoresLiveConfig) {
     import('./modules/realtime.js');
