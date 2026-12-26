@@ -7,7 +7,7 @@
     "userInterfaceStyle": "automatic",
     "updates": {
       "enabled": false,
-      "checkAutomatically": "never",
+      "checkAutomatically": "NEVER",
       "fallbackToCacheTimeout": 0
     },
     "assetBundlePatterns": [
@@ -18,15 +18,20 @@
     },
     "android": {
       "package": "com.smk.scoresmobile",
-      "statusBar": {
-        "hidden": true
-      },
       "adaptiveIcon": {
         "backgroundColor": "#ffffff"
       }
     },
     "web": {
       "bundler": "metro"
-    }
+    },
+    "plugins": [
+      [
+        "expo-status-bar",
+        {
+          "hidden": true
+        }
+      ]
+    ]
   }
 }

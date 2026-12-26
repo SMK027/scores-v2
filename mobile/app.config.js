@@ -1,13 +1,10 @@
-const appJson = require("./app.json");
+module.exports = ({ config }) => {
+  const existingExtra = config.extra || {};
+  const existingEas = existingExtra.eas || {};
 
-const expoConfig = appJson.expo || {};
-const existingExtra = expoConfig.extra || {};
-const existingEas = existingExtra.eas || {};
-
-module.exports = {
-  expo: {
-    ...expoConfig,
-    plugins: [...new Set([...(expoConfig.plugins || []), "expo-notifications", "expo-sqlite"])],
+  return {
+    ...config,
+    plugins: [...new Set([...(config.plugins || []), "expo-font", "expo-notifications", "expo-sqlite"])],
     extra: {
       ...existingExtra,
       eas: {
@@ -15,5 +12,5 @@ module.exports = {
         projectId: process.env.EXPO_PROJECT_ID || existingEas.projectId,
       },
     },
-  },
+  };
 };

@@ -228,7 +228,7 @@ export function SpacesScreen({ token, user, onSelectSpace, onLogout, onOpenDashb
 
   const invitationsHeader = useMemo(() => {
     if (invitations.length === 0) {
-      return null;
+      return undefined;
     }
 
     return (
@@ -345,7 +345,7 @@ export function SpacesScreen({ token, user, onSelectSpace, onLogout, onOpenDashb
             <Text style={styles.emptyTitle}>Aucun espace</Text>
             <Text style={styles.emptyText}>
               {searchQuery.trim()
-                ? "Aucun espace ne correspond a votre recherche."
+                ? "Aucun espace ne correspond à votre recherche."
                 : "Commencez par créer votre premier espace de jeu."}
             </Text>
             {!searchQuery.trim() ? (

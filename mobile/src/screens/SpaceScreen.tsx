@@ -1731,7 +1731,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
           <FlatList
             data={games}
             keyExtractor={(item) => String(item.id)}
-            ListEmptyComponent={!gamesLoading ? <Text style={styles.empty}>Aucune partie pour le moment.</Text> : null}
+            ListEmptyComponent={!gamesLoading ? <Text style={styles.empty}>Aucune partie pour le moment.</Text> : undefined}
             renderItem={({ item }) => {
               const statusMeta = getStatusMeta(item.status, theme);
               return (
@@ -1763,7 +1763,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                     : <Text style={styles.ghostButtonText}>Charger plus</Text>
                   }
                 </Pressable>
-              ) : null
+              ) : undefined
             }
           />
         </View>
