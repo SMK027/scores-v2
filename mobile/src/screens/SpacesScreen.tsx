@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, Image, RefreshControl, StyleSheet, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text, TextInput } from "../components/ui/Typography";
 import { useAppTheme } from "../context/ThemeContext";
 import { useNotifications } from "../context/NotificationContext";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -479,11 +471,11 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   backButtonText: {
     color: theme.colors.primary,
     fontSize: theme.font.size.sm,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   kicker: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xs,
     textTransform: "uppercase",
     letterSpacing: 0.8,
@@ -491,7 +483,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   title: {
     fontSize: theme.font.size.xxxl,
-    fontWeight: theme.font.weight.heavy,
+    fontFamily: theme.font.family.heavy,
     color: theme.colors.text,
     letterSpacing: -0.5,
   },
@@ -510,7 +502,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   logoutButtonText: {
     color: theme.colors.danger,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.xs,
   },
   headerActions: {
@@ -551,9 +543,9 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     borderColor: theme.colors.card,
   },
   bellBadgeText: {
-    color: "#fff",
+    color: theme.colors.onPrimary,
     fontSize: 9,
-    fontWeight: theme.font.weight.extrabold,
+    fontFamily: theme.font.family.extrabold,
     lineHeight: 16,
   },
   profileButton: {
@@ -573,7 +565,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   profileAvatarText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.sm,
   },
   error: {
@@ -614,7 +606,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   resultsCount: {
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.sm,
   },
   inlineCreateButton: {
@@ -627,7 +619,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   inlineCreateButtonText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.sm,
   },
   listHeaderRow: {
@@ -635,7 +627,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   listHeaderTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.lg,
   },
   disabled: {
@@ -651,7 +643,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   emptyTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xl,
   },
   emptyText: {
@@ -670,8 +662,8 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     ...theme.shadow.card,
   },
   emptyButtonText: {
-    color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    color: theme.colors.onPrimary,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.md,
   },
   card: {
@@ -706,7 +698,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   spaceAvatarText: {
     color: theme.colors.brand,
-    fontWeight: theme.font.weight.heavy,
+    fontFamily: theme.font.family.heavy,
     fontSize: theme.font.size.sm,
   },
   deleteSpaceButton: {
@@ -719,7 +711,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   deleteSpaceText: {
     color: theme.colors.danger,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.xs,
   },
   leaveSpaceButton: {
@@ -732,7 +724,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   leaveSpaceText: {
     color: theme.colors.warning,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.xs,
   },
   cardHeader: {
@@ -743,7 +735,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   spaceName: {
     color: theme.colors.text,
     fontSize: theme.font.size.lg,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     flexShrink: 1,
   },
   roleBadge: {
@@ -756,7 +748,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   roleBadgeText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.xs,
   },
   description: {
@@ -782,7 +774,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   statusBadgeActiveText: {
     color: theme.colors.success,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.xs,
   },
   gamesBadge: {
@@ -795,7 +787,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   gamesBadgeText: {
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.xs,
   },
   fab: {
@@ -811,9 +803,9 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     ...theme.shadow.strong,
   },
   fabIcon: {
-    color: "#ffffff",
+    color: theme.colors.onPrimary,
     fontSize: 30,
-    fontWeight: theme.font.weight.regular,
+    fontFamily: theme.font.family.regular,
     marginTop: -2,
   },
   invitationsPanel: {
@@ -826,7 +818,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   invitationsPanelTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.md,
     marginBottom: 12,
   },
@@ -848,7 +840,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   invitationSpaceName: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.md,
     marginBottom: 2,
   },
@@ -870,7 +862,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   invitationAcceptButtonText: {
     color: theme.colors.success,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xs,
   },
   invitationDeclineButton: {
@@ -883,7 +875,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   invitationDeclineButtonText: {
     color: theme.colors.danger,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xs,
   },
 });

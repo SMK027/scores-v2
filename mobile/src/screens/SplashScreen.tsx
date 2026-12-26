@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Animated, StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
+import { Text } from "../components/ui/Typography";
 import { useAppTheme } from "../context/ThemeContext";
 import type { AppTheme } from "../styles";
 
@@ -93,14 +94,14 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     elevation: 10,
   },
   logoGlyph: {
-    color: "#ffffff",
+    color: theme.colors.onPrimary,
     fontSize: 44,
-    fontWeight: theme.font.weight.heavy,
+    fontFamily: theme.font.family.heavy,
   },
   title: {
     fontSize: theme.font.size.xxxl,
     color: theme.colors.text,
-    fontWeight: theme.font.weight.heavy,
+    fontFamily: theme.font.family.heavy,
     letterSpacing: -0.5,
   },
   subtitle: {

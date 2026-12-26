@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text, TextInput } from "../components/ui/Typography";
 import {
   ApiError,
   createPlayer,
@@ -312,7 +304,7 @@ export function CreatePlayerScreen({ token, space, onBack, onCreated }: Props) {
           disabled={!canSubmit}
         >
           {saving ? (
-            <ActivityIndicator size="small" color="#ffffff" />
+            <ActivityIndicator size="small" color={theme.colors.onPrimary} />
           ) : (
             <Text style={styles.submitButtonText}>Ajouter le joueur</Text>
           )}
@@ -343,7 +335,7 @@ const createStyles = (theme: AppTheme) =>
       color: theme.colors.danger,
       textAlign: "center",
       paddingHorizontal: 24,
-      fontWeight: theme.font.weight.semibold,
+      fontFamily: theme.font.family.semibold,
     },
     retryButton: {
       borderWidth: 1,
@@ -354,7 +346,7 @@ const createStyles = (theme: AppTheme) =>
     },
     retryButtonText: {
       color: theme.colors.primary,
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
     },
     header: {
       flexDirection: "row",
@@ -377,7 +369,7 @@ const createStyles = (theme: AppTheme) =>
     },
     navButtonText: {
       color: theme.colors.primary,
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
       fontSize: theme.font.size.sm,
     },
     navButtonPlaceholder: {
@@ -385,7 +377,7 @@ const createStyles = (theme: AppTheme) =>
     },
     headerTitle: {
       color: theme.colors.text,
-      fontWeight: theme.font.weight.extrabold,
+      fontFamily: theme.font.family.extrabold,
       fontSize: theme.font.size.lg,
     },
     scroll: {
@@ -415,7 +407,7 @@ const createStyles = (theme: AppTheme) =>
     },
     heroTitle: {
       fontSize: theme.font.size.xxl,
-      fontWeight: theme.font.weight.extrabold,
+      fontFamily: theme.font.family.extrabold,
       color: theme.colors.text,
       textAlign: "center",
     },
@@ -427,7 +419,7 @@ const createStyles = (theme: AppTheme) =>
     },
     heroSpaceName: {
       color: theme.colors.primary,
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
     },
     /* Formulaire */
     formCard: {
@@ -449,12 +441,12 @@ const createStyles = (theme: AppTheme) =>
     },
     fieldLabel: {
       color: theme.colors.text,
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
       fontSize: theme.font.size.sm,
     },
     fieldOptional: {
       color: theme.colors.mutedText,
-      fontWeight: theme.font.weight.regular,
+      fontFamily: theme.font.family.regular,
       fontSize: theme.font.size.sm,
     },
     fieldHint: {
@@ -493,7 +485,7 @@ const createStyles = (theme: AppTheme) =>
     fieldError: {
       color: theme.colors.danger,
       fontSize: theme.font.size.xs,
-      fontWeight: theme.font.weight.semibold,
+      fontFamily: theme.font.family.semibold,
     },
     unlinkButton: {
       alignSelf: "flex-start",
@@ -507,7 +499,7 @@ const createStyles = (theme: AppTheme) =>
     unlinkButtonText: {
       color: theme.colors.danger,
       fontSize: theme.font.size.xs,
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
     },
     errorBanner: {
       backgroundColor: theme.colors.dangerSoft,
@@ -518,7 +510,7 @@ const createStyles = (theme: AppTheme) =>
     },
     errorBannerText: {
       color: theme.colors.danger,
-      fontWeight: theme.font.weight.semibold,
+      fontFamily: theme.font.family.semibold,
       fontSize: theme.font.size.sm,
     },
     /* Tips */
@@ -532,7 +524,7 @@ const createStyles = (theme: AppTheme) =>
     },
     tipsTitle: {
       color: theme.colors.primary,
-      fontWeight: theme.font.weight.extrabold,
+      fontFamily: theme.font.family.extrabold,
       fontSize: theme.font.size.sm,
       marginBottom: 2,
     },
@@ -575,7 +567,7 @@ const createStyles = (theme: AppTheme) =>
     },
     cancelButtonText: {
       color: theme.colors.mutedText,
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
       fontSize: theme.font.size.md,
     },
     submitButton: {
@@ -589,8 +581,8 @@ const createStyles = (theme: AppTheme) =>
       opacity: 0.5,
     },
     submitButtonText: {
-      color: "#ffffff",
-      fontWeight: theme.font.weight.bold,
+      color: theme.colors.onPrimary,
+      fontFamily: theme.font.family.bold,
       fontSize: theme.font.size.md,
     },
   });

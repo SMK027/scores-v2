@@ -1,15 +1,7 @@
 import { useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text, TextInput } from "../components/ui/Typography";
 import { ApiError, createGameType } from "../services/api";
 import { useAppTheme } from "../context/ThemeContext";
 import type { AppTheme } from "../styles";
@@ -308,7 +300,7 @@ export function CreateGameTypeScreen({ token, space, onBack, onCreated }: Props)
           disabled={!canSubmit}
         >
           {saving ? (
-            <ActivityIndicator size="small" color="#ffffff" />
+            <ActivityIndicator size="small" color={theme.colors.onPrimary} />
           ) : (
             <Text style={styles.submitButtonText}>Créer le type</Text>
           )}
@@ -345,7 +337,7 @@ const createStyles = (theme: AppTheme) =>
     },
     navButtonText: {
       color: theme.colors.primary,
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
       fontSize: theme.font.size.sm,
     },
     navButtonPlaceholder: {
@@ -353,7 +345,7 @@ const createStyles = (theme: AppTheme) =>
     },
     headerTitle: {
       color: theme.colors.text,
-      fontWeight: theme.font.weight.extrabold,
+      fontFamily: theme.font.family.extrabold,
       fontSize: theme.font.size.lg,
     },
     scroll: {
@@ -382,7 +374,7 @@ const createStyles = (theme: AppTheme) =>
     },
     heroTitle: {
       fontSize: theme.font.size.xxl,
-      fontWeight: theme.font.weight.extrabold,
+      fontFamily: theme.font.family.extrabold,
       color: theme.colors.text,
       textAlign: "center",
     },
@@ -394,7 +386,7 @@ const createStyles = (theme: AppTheme) =>
     },
     heroSpaceName: {
       color: theme.colors.primary,
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
     },
     formCard: {
       backgroundColor: theme.colors.card,
@@ -415,11 +407,11 @@ const createStyles = (theme: AppTheme) =>
     },
     fieldLabel: {
       color: theme.colors.text,
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
       fontSize: theme.font.size.sm,
     },
     fieldCounter: {
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
       fontSize: theme.font.size.xs,
     },
     input: {
@@ -452,7 +444,7 @@ const createStyles = (theme: AppTheme) =>
     fieldError: {
       color: theme.colors.danger,
       fontSize: theme.font.size.xs,
-      fontWeight: theme.font.weight.semibold,
+      fontFamily: theme.font.family.semibold,
     },
     conditionOptionsRow: {
       flexDirection: "row",
@@ -473,7 +465,7 @@ const createStyles = (theme: AppTheme) =>
     },
     conditionOptionText: {
       color: theme.colors.mutedText,
-      fontWeight: theme.font.weight.semibold,
+      fontFamily: theme.font.family.semibold,
       fontSize: theme.font.size.xs,
     },
     conditionOptionTextActive: {
@@ -496,7 +488,7 @@ const createStyles = (theme: AppTheme) =>
     },
     errorBannerText: {
       color: theme.colors.danger,
-      fontWeight: theme.font.weight.semibold,
+      fontFamily: theme.font.family.semibold,
     },
     tipsCard: {
       backgroundColor: theme.colors.primarySoft,
@@ -508,7 +500,7 @@ const createStyles = (theme: AppTheme) =>
     },
     tipsTitle: {
       color: theme.colors.primary,
-      fontWeight: theme.font.weight.extrabold,
+      fontFamily: theme.font.family.extrabold,
       fontSize: theme.font.size.md,
     },
     tipRow: {
@@ -550,7 +542,7 @@ const createStyles = (theme: AppTheme) =>
     },
     cancelButtonText: {
       color: theme.colors.mutedText,
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
     },
     submitButton: {
       flex: 1.4,
@@ -564,8 +556,8 @@ const createStyles = (theme: AppTheme) =>
       opacity: 0.5,
     },
     submitButtonText: {
-      color: "#ffffff",
-      fontWeight: theme.font.weight.extrabold,
+      color: theme.colors.onPrimary,
+      fontFamily: theme.font.family.extrabold,
       fontSize: theme.font.size.sm,
     },
   });

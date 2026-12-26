@@ -1,16 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text, TextInput } from "../components/ui/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ApiError,
@@ -943,12 +934,12 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   navButtonText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xs,
   },
   title: {
     fontSize: theme.font.size.xxl,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     color: theme.colors.text,
   },
   meta: {
@@ -980,14 +971,14 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   overviewValue: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.extrabold,
+    fontFamily: theme.font.family.extrabold,
     fontSize: theme.font.size.xl,
   },
   overviewLabel: {
     marginTop: 2,
     color: theme.colors.mutedText,
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   overviewDivider: {
     width: 1,
@@ -1009,7 +1000,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   blockTitle: {
     fontSize: theme.font.size.lg,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     color: theme.colors.text,
     marginBottom: 8,
   },
@@ -1035,7 +1026,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   roundToggleIcon: {
     color: theme.colors.mutedText,
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   roundActions: {
     marginBottom: 8,
@@ -1061,7 +1052,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   roundTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   statusBadge: {
     borderRadius: theme.radius.pill,
@@ -1069,7 +1060,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     paddingVertical: 5,
   },
   statusText: {
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xs,
   },
   row: {
@@ -1079,7 +1070,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   rowLabel: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   rowValue: {
     color: theme.colors.mutedText,
@@ -1107,8 +1098,8 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     borderTopColor: theme.colors.border,
   },
   primaryText: {
-    color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    color: theme.colors.onPrimary,
+    fontFamily: theme.font.family.bold,
   },
   secondaryButton: {
     marginTop: 8,
@@ -1121,7 +1112,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   secondaryText: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   disabled: {
     opacity: 0.6,
@@ -1134,7 +1125,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   scoresLabel: {
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     color: theme.colors.mutedText,
     marginBottom: 6,
     textTransform: "uppercase",
@@ -1171,7 +1162,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   winLossBtnWin: { backgroundColor: theme.colors.successSoft, borderColor: theme.colors.success },
   winLossBtnLoss: { backgroundColor: theme.colors.dangerSoft, borderColor: theme.colors.danger },
-  winLossBtnText: { fontSize: theme.font.size.xs, color: theme.colors.mutedText, fontWeight: theme.font.weight.medium },
+  winLossBtnText: { fontSize: theme.font.size.xs, color: theme.colors.mutedText, fontFamily: theme.font.family.medium },
   winLossBtnTextWin: { color: theme.colors.success },
   winLossBtnTextLoss: { color: theme.colors.danger },
   scoreSignButton: {
@@ -1188,7 +1179,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     color: theme.colors.text,
     fontSize: theme.font.size.xl,
     lineHeight: 22,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   scoreInput: {
     width: 80,
@@ -1239,11 +1230,11 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   commentAvatarText: {
     color: theme.colors.brand,
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   commentAuthor: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.sm,
     flexShrink: 1,
   },
@@ -1263,7 +1254,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   commentDeleteText: {
     color: theme.colors.danger,
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   commentInput: {
     marginTop: 12,

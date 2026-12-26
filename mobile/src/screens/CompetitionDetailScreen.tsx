@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text } from "../components/ui/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError, fetchCompetitionDetails } from "../services/api";
 import { useAppTheme } from "../context/ThemeContext";
@@ -241,12 +243,12 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   navButtonText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xs,
   },
   title: {
     fontSize: theme.font.size.xxl,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     color: theme.colors.text,
   },
   meta: {
@@ -265,7 +267,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     paddingVertical: 5,
   },
   statusText: {
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xs,
   },
   error: {
@@ -284,7 +286,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   blockTitle: {
     fontSize: theme.font.size.lg,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     color: theme.colors.text,
     marginBottom: 8,
   },
@@ -295,11 +297,11 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   statLabel: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   statValue: {
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   participantCard: {
     borderWidth: 1,
@@ -311,13 +313,13 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   participantName: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     flex: 1,
     marginRight: 8,
   },
   participantRate: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   participantMeta: {
     color: theme.colors.mutedText,
@@ -335,7 +337,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   secondaryText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   refereeBtn: {
     marginTop: 14,
@@ -349,7 +351,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   refereeBtnText: {
     color: theme.colors.success,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.md,
   },
 });

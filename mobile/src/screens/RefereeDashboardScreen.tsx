@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text, TextInput } from "../components/ui/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ApiError,
@@ -515,7 +507,7 @@ function GameDetailView({
             style={[styles.smallPrimaryBtn, actionLoading && styles.btnDisabled]}
             disabled={actionLoading}
           >
-            {actionLoading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.smallPrimaryBtnText}>+ Manche</Text>}
+            {actionLoading ? <ActivityIndicator color={theme.colors.onPrimary} size="small" /> : <Text style={styles.smallPrimaryBtnText}>+ Manche</Text>}
           </Pressable>
         ) : null}
       </View>
@@ -585,7 +577,7 @@ function GameDetailView({
                         ))}
                         <View style={styles.scoreSaveRow}>
                           <Pressable onPress={() => handleSaveScores(round)} style={[styles.smallPrimaryBtn, actionLoading && styles.btnDisabled]} disabled={actionLoading}>
-                            {actionLoading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.smallPrimaryBtnText}>Enregistrer</Text>}
+                            {actionLoading ? <ActivityIndicator color={theme.colors.onPrimary} size="small" /> : <Text style={styles.smallPrimaryBtnText}>Enregistrer</Text>}
                           </Pressable>
                           <Pressable onPress={() => setEditingScores((prev) => { const next = { ...prev }; delete next[round.id]; return next; })} style={styles.cancelBtn}>
                             <Text style={styles.cancelBtnText}>Annuler</Text>
@@ -665,7 +657,7 @@ function GameDetailView({
                         })}
                         <View style={styles.scoreSaveRow}>
                           <Pressable onPress={() => handleSaveScores(round)} style={[styles.smallPrimaryBtn, actionLoading && styles.btnDisabled]} disabled={actionLoading}>
-                            {actionLoading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.smallPrimaryBtnText}>Enregistrer</Text>}
+                            {actionLoading ? <ActivityIndicator color={theme.colors.onPrimary} size="small" /> : <Text style={styles.smallPrimaryBtnText}>Enregistrer</Text>}
                           </Pressable>
                           <Pressable onPress={() => setEditingScores((prev) => { const next = { ...prev }; delete next[round.id]; return next; })} style={styles.cancelBtn}>
                             <Text style={styles.cancelBtnText}>Annuler</Text>
@@ -706,7 +698,7 @@ function GameDetailView({
 
       {!isCompleted && (game?.rounds ?? []).length > 0 ? (
         <Pressable onPress={handleCompleteGame} style={[styles.successBtn, actionLoading && styles.btnDisabled]} disabled={actionLoading}>
-          {actionLoading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.successBtnText}>✓ Finaliser la partie</Text>}
+          {actionLoading ? <ActivityIndicator color={theme.colors.onPrimary} size="small" /> : <Text style={styles.successBtnText}>✓ Finaliser la partie</Text>}
         </Pressable>
       ) : null}
     </ScrollView>
@@ -833,7 +825,7 @@ function NewGameView({
       />
 
       <Pressable onPress={handleCreate} style={[styles.primaryBtn, loading && styles.btnDisabled]} disabled={loading}>
-        {loading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.primaryBtnText}>Créer la partie</Text>}
+        {loading ? <ActivityIndicator color={theme.colors.onPrimary} size="small" /> : <Text style={styles.primaryBtnText}>Créer la partie</Text>}
       </Pressable>
     </ScrollView>
   );
@@ -1022,7 +1014,7 @@ function VerifyCardView({
       />
 
       <Pressable onPress={handleVerify} style={[styles.primaryBtn, loading && styles.btnDisabled]} disabled={loading}>
-        {loading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.primaryBtnText}>Vérifier</Text>}
+        {loading ? <ActivityIndicator color={theme.colors.onPrimary} size="small" /> : <Text style={styles.primaryBtnText}>Vérifier</Text>}
       </Pressable>
     </ScrollView>
   );
@@ -1046,7 +1038,7 @@ const createStyles = (theme: AppTheme) =>
     },
     sessionHeaderTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
     sessionHeaderInfo: { flex: 1 },
-    sessionHeaderTitle: { fontSize: theme.font.size.lg, fontWeight: theme.font.weight.bold, color: theme.colors.text, marginBottom: 2 },
+    sessionHeaderTitle: { fontSize: theme.font.size.lg, fontFamily: theme.font.family.bold, color: theme.colors.text, marginBottom: 2 },
     sessionHeaderMeta: { fontSize: theme.font.size.sm, color: theme.colors.mutedText },
     closeBtn: { paddingHorizontal: theme.spacing.sm, paddingVertical: 6, borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.md },
     closeBtnText: { fontSize: theme.font.size.sm, color: theme.colors.mutedText },
@@ -1058,7 +1050,7 @@ const createStyles = (theme: AppTheme) =>
       borderLeftWidth: 3,
       borderLeftColor: theme.colors.warning,
     },
-    pauseBannerTitle: { fontSize: theme.font.size.md, fontWeight: theme.font.weight.bold, color: theme.colors.warning, marginBottom: 2 },
+    pauseBannerTitle: { fontSize: theme.font.size.md, fontFamily: theme.font.family.bold, color: theme.colors.warning, marginBottom: 2 },
     pauseBannerText: { fontSize: theme.font.size.sm, color: theme.colors.warning },
     errorBanner: {
       backgroundColor: theme.colors.dangerSoft,
@@ -1072,22 +1064,22 @@ const createStyles = (theme: AppTheme) =>
     actionsRow: { flexDirection: "row", gap: theme.spacing.sm, marginBottom: theme.spacing.md },
     actionBtn: { flex: 1, backgroundColor: theme.colors.primary, borderRadius: theme.radius.md, paddingVertical: 12, alignItems: "center" },
     actionBtnSecondary: { backgroundColor: theme.colors.backgroundSoft, borderWidth: 1, borderColor: theme.colors.border },
-    actionBtnText: { color: "#ffffff", fontWeight: theme.font.weight.semibold, fontSize: theme.font.size.md },
+    actionBtnText: { color: theme.colors.onPrimary, fontFamily: theme.font.family.semibold, fontSize: theme.font.size.md },
     actionBtnSecondaryText: { color: theme.colors.text },
     sectionTitle: {
-      fontSize: theme.font.size.xs, fontWeight: theme.font.weight.bold, color: theme.colors.mutedText,
+      fontSize: theme.font.size.xs, fontFamily: theme.font.family.bold, color: theme.colors.mutedText,
       textTransform: "uppercase", letterSpacing: 0.5,
       marginBottom: theme.spacing.sm, marginTop: theme.spacing.md,
     },
     sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: theme.spacing.md, marginBottom: theme.spacing.sm },
     gameCard: { backgroundColor: theme.colors.card, borderRadius: theme.radius.xl, padding: theme.spacing.md, marginBottom: theme.spacing.sm, borderWidth: 1, borderColor: theme.colors.border, ...theme.shadow.card },
     gameCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
-    gameCardName: { fontSize: theme.font.size.lg, fontWeight: theme.font.weight.semibold, color: theme.colors.text, flex: 1 },
+    gameCardName: { fontSize: theme.font.size.lg, fontFamily: theme.font.family.semibold, color: theme.colors.text, flex: 1 },
     gameMeta: { fontSize: theme.font.size.xs, marginBottom: 2 },
     gameBadge: { borderRadius: theme.radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
     gameBadgeActive: { backgroundColor: theme.colors.brandSoft },
     gameBadgeCompleted: { backgroundColor: theme.colors.successSoft },
-    gameBadgeText: { fontSize: theme.font.size.xs, fontWeight: theme.font.weight.semibold },
+    gameBadgeText: { fontSize: theme.font.size.xs, fontFamily: theme.font.family.semibold },
     gameBadgeTextActive: { color: theme.colors.brand },
     gameBadgeTextCompleted: { color: theme.colors.success },
     sessionActionsBox: { gap: theme.spacing.sm, marginBottom: theme.spacing.lg },
@@ -1096,18 +1088,18 @@ const createStyles = (theme: AppTheme) =>
       borderWidth: 1, borderColor: theme.colors.warning + "55",
       borderRadius: theme.radius.md, paddingVertical: 12, alignItems: "center",
     },
-    warningBtnText: { color: theme.colors.warning, fontWeight: theme.font.weight.semibold, fontSize: theme.font.size.md },
+    warningBtnText: { color: theme.colors.warning, fontFamily: theme.font.family.semibold, fontSize: theme.font.size.md },
     dangerBtn: {
       backgroundColor: theme.colors.dangerSoft,
       borderWidth: 1, borderColor: theme.colors.danger + "55",
       borderRadius: theme.radius.md, paddingVertical: 12, alignItems: "center",
     },
-    dangerBtnText: { color: theme.colors.danger, fontWeight: theme.font.weight.semibold, fontSize: theme.font.size.md },
+    dangerBtnText: { color: theme.colors.danger, fontFamily: theme.font.family.semibold, fontSize: theme.font.size.md },
     header: { marginBottom: theme.spacing.lg },
     backBtn: { marginBottom: theme.spacing.sm },
     backBtnText: { color: theme.colors.primary, fontSize: theme.font.size.md },
     headerTitleRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, flexWrap: "wrap" },
-    title: { fontSize: theme.font.size.xxl, fontWeight: theme.font.weight.bold, color: theme.colors.text, marginBottom: 4 },
+    title: { fontSize: theme.font.size.xxl, fontFamily: theme.font.family.bold, color: theme.colors.text, marginBottom: 4 },
     subtitle: { fontSize: theme.font.size.sm, color: theme.colors.mutedText },
     emptyBox: { backgroundColor: theme.colors.card, borderRadius: theme.radius.xl, padding: theme.spacing.xl, alignItems: "center", borderWidth: 1, borderColor: theme.colors.border },
     emptyText: { color: theme.colors.mutedText, fontSize: theme.font.size.md, textAlign: "center" },
@@ -1115,32 +1107,32 @@ const createStyles = (theme: AppTheme) =>
     playerRow: { flexDirection: "row", alignItems: "center", paddingVertical: theme.spacing.sm },
     playerRowBorder: { borderBottomWidth: 1, borderBottomColor: theme.colors.border },
     playerAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: theme.colors.brandSoft, justifyContent: "center", alignItems: "center", marginRight: theme.spacing.sm },
-    playerAvatarText: { fontSize: theme.font.size.md, fontWeight: theme.font.weight.bold, color: theme.colors.brand },
-    playerName: { flex: 1, fontSize: theme.font.size.md, color: theme.colors.text, fontWeight: theme.font.weight.medium },
+    playerAvatarText: { fontSize: theme.font.size.md, fontFamily: theme.font.family.bold, color: theme.colors.brand },
+    playerName: { flex: 1, fontSize: theme.font.size.md, color: theme.colors.text, fontFamily: theme.font.family.medium },
     playerScores: { flexDirection: "row", gap: 8, alignItems: "center" },
-    playerScoreValue: { fontSize: theme.font.size.sm, color: theme.colors.text, fontWeight: theme.font.weight.semibold },
+    playerScoreValue: { fontSize: theme.font.size.sm, color: theme.colors.text, fontFamily: theme.font.family.semibold },
     playerRank: { fontSize: theme.font.size.xs, color: theme.colors.mutedText, backgroundColor: theme.colors.backgroundSoft, borderRadius: theme.radius.pill, paddingHorizontal: 6, paddingVertical: 1 },
     roundCard: { backgroundColor: theme.colors.card, borderRadius: theme.radius.xl, padding: theme.spacing.md, marginBottom: theme.spacing.sm, borderWidth: 1, borderColor: theme.colors.border, ...theme.shadow.card },
     roundHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: theme.spacing.sm },
     roundHeaderRight: { flexDirection: "row", alignItems: "center", gap: 8 },
     roundChevron: { fontSize: 11, color: theme.colors.mutedText },
-    roundTitle: { fontSize: theme.font.size.md, fontWeight: theme.font.weight.semibold, color: theme.colors.text },
+    roundTitle: { fontSize: theme.font.size.md, fontFamily: theme.font.family.semibold, color: theme.colors.text },
     roundBadge: { borderRadius: theme.radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
     roundBadgeActive: { backgroundColor: theme.colors.brandSoft },
     roundBadgePaused: { backgroundColor: theme.colors.warningSoft },
     roundBadgeCompleted: { backgroundColor: theme.colors.successSoft },
-    roundBadgeText: { fontSize: theme.font.size.xs, fontWeight: theme.font.weight.semibold, color: theme.colors.text },
+    roundBadgeText: { fontSize: theme.font.size.xs, fontFamily: theme.font.family.semibold, color: theme.colors.text },
     roundActions: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: theme.spacing.sm },
     roundActionBtn: { paddingHorizontal: 12, paddingVertical: 6, backgroundColor: theme.colors.backgroundSoft, borderRadius: theme.radius.md, borderWidth: 1, borderColor: theme.colors.border },
     roundActionBtnDanger: { borderColor: theme.colors.danger + "55" },
-    roundActionBtnText: { fontSize: theme.font.size.xs, color: theme.colors.text, fontWeight: theme.font.weight.medium },
-    roundActionBtnTextDanger: { fontSize: theme.font.size.xs, color: theme.colors.danger, fontWeight: theme.font.weight.medium },
+    roundActionBtnText: { fontSize: theme.font.size.xs, color: theme.colors.text, fontFamily: theme.font.family.medium },
+    roundActionBtnTextDanger: { fontSize: theme.font.size.xs, color: theme.colors.danger, fontFamily: theme.font.family.medium },
     scoresBlock: { marginTop: theme.spacing.xs },
-    scoresLabel: { fontSize: theme.font.size.xs, fontWeight: theme.font.weight.semibold, color: theme.colors.mutedText, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.4 },
+    scoresLabel: { fontSize: theme.font.size.xs, fontFamily: theme.font.family.semibold, color: theme.colors.mutedText, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.4 },
     noScoresText: { fontSize: theme.font.size.sm, color: theme.colors.mutedText },
     scoreDisplayRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3 },
     scoreDisplayName: { fontSize: theme.font.size.sm, color: theme.colors.text },
-    scoreDisplayValue: { fontSize: theme.font.size.sm, color: theme.colors.text, fontWeight: theme.font.weight.semibold },
+    scoreDisplayValue: { fontSize: theme.font.size.sm, color: theme.colors.text, fontFamily: theme.font.family.semibold },
     scoreInputRow: { flexDirection: "row", alignItems: "center", marginBottom: 6, gap: 8 },
     scoreInputPlayerName: { flex: 1, fontSize: theme.font.size.sm, color: theme.colors.text },
     scoreInput: {
@@ -1151,19 +1143,19 @@ const createStyles = (theme: AppTheme) =>
     },
     scoreSaveRow: { flexDirection: "row", gap: 8, marginTop: 4 },
     editScoresBtn: { marginTop: 6, alignSelf: "flex-start" },
-    editScoresBtnText: { fontSize: theme.font.size.sm, color: theme.colors.primary, fontWeight: theme.font.weight.medium },
+    editScoresBtnText: { fontSize: theme.font.size.sm, color: theme.colors.primary, fontFamily: theme.font.family.medium },
     primaryBtn: { backgroundColor: theme.colors.primary, borderRadius: theme.radius.md, paddingVertical: 12, alignItems: "center", marginTop: theme.spacing.sm },
-    primaryBtnText: { color: "#ffffff", fontWeight: theme.font.weight.semibold, fontSize: theme.font.size.md },
+    primaryBtnText: { color: theme.colors.onPrimary, fontFamily: theme.font.family.semibold, fontSize: theme.font.size.md },
     smallPrimaryBtn: { backgroundColor: theme.colors.primary, borderRadius: theme.radius.md, paddingHorizontal: theme.spacing.md, paddingVertical: 8, alignItems: "center" },
-    smallPrimaryBtnText: { color: "#ffffff", fontWeight: theme.font.weight.semibold, fontSize: theme.font.size.sm },
+    smallPrimaryBtnText: { color: theme.colors.onPrimary, fontFamily: theme.font.family.semibold, fontSize: theme.font.size.sm },
     successBtn: { backgroundColor: theme.colors.success, borderRadius: theme.radius.md, paddingVertical: 12, alignItems: "center", marginTop: theme.spacing.md },
-    successBtnText: { color: "#ffffff", fontWeight: theme.font.weight.semibold, fontSize: theme.font.size.md },
+    successBtnText: { color: theme.colors.onPrimary, fontFamily: theme.font.family.semibold, fontSize: theme.font.size.md },
     cancelBtn: { borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.md, paddingHorizontal: theme.spacing.md, paddingVertical: 8, alignItems: "center" },
     cancelBtnText: { fontSize: theme.font.size.sm, color: theme.colors.mutedText },
     winLossBtn: { paddingHorizontal: theme.spacing.sm, paddingVertical: 6, borderRadius: theme.radius.md, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.backgroundSoft },
     winLossBtnWin: { backgroundColor: theme.colors.successSoft, borderColor: theme.colors.success },
     winLossBtnLoss: { backgroundColor: theme.colors.dangerSoft, borderColor: theme.colors.danger },
-    winLossBtnText: { fontSize: theme.font.size.xs, color: theme.colors.mutedText, fontWeight: theme.font.weight.medium },
+    winLossBtnText: { fontSize: theme.font.size.xs, color: theme.colors.mutedText, fontFamily: theme.font.family.medium },
     winLossBtnTextWin: { color: theme.colors.success },
     winLossBtnTextLoss: { color: theme.colors.danger },
     btnDisabled: { opacity: 0.6 },
@@ -1172,13 +1164,13 @@ const createStyles = (theme: AppTheme) =>
     selectableCardRestricted: { opacity: 0.5 },
     selectableCardRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
     selectableCardContent: { flex: 1 },
-    selectableCardTitle: { fontSize: theme.font.size.md, fontWeight: theme.font.weight.medium, color: theme.colors.text },
+    selectableCardTitle: { fontSize: theme.font.size.md, fontFamily: theme.font.family.medium, color: theme.colors.text },
     selectableCardMeta: { fontSize: theme.font.size.xs, color: theme.colors.mutedText, marginTop: 2 },
     radioCircle: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: theme.colors.border },
     radioCircleSelected: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primary },
     checkBox: { width: 20, height: 20, borderRadius: theme.radius.sm, borderWidth: 2, borderColor: theme.colors.border, justifyContent: "center", alignItems: "center" },
     checkBoxSelected: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primary },
-    checkMark: { color: "#ffffff", fontSize: theme.font.size.xs, fontWeight: theme.font.weight.bold },
+    checkMark: { color: theme.colors.onPrimary, fontSize: theme.font.size.xs, fontFamily: theme.font.family.bold },
     input: {
       backgroundColor: theme.colors.backgroundSoft, borderWidth: 1, borderColor: theme.colors.border,
       borderRadius: theme.radius.md, paddingHorizontal: theme.spacing.md, paddingVertical: 10,
@@ -1187,7 +1179,7 @@ const createStyles = (theme: AppTheme) =>
     verifyResultBox: { borderRadius: theme.radius.xl, padding: theme.spacing.md, marginBottom: theme.spacing.md, borderLeftWidth: 4 },
     verifyResultValid: { backgroundColor: theme.colors.successSoft, borderLeftColor: theme.colors.success },
     verifyResultInvalid: { backgroundColor: theme.colors.dangerSoft, borderLeftColor: theme.colors.danger },
-    verifyResultTitle: { fontSize: theme.font.size.lg, fontWeight: theme.font.weight.bold, color: theme.colors.text, marginBottom: 4 },
+    verifyResultTitle: { fontSize: theme.font.size.lg, fontFamily: theme.font.family.bold, color: theme.colors.text, marginBottom: 4 },
     verifyResultText: { fontSize: theme.font.size.sm, color: theme.colors.mutedText, marginBottom: 2 },
     autocompleteWrapper: { marginBottom: theme.spacing.md, zIndex: 10 },
     autocompleteInputRow: {
@@ -1215,7 +1207,7 @@ const createStyles = (theme: AppTheme) =>
       paddingVertical: 4,
       alignSelf: "flex-start",
     },
-    autocompleteSelectedText: { fontSize: theme.font.size.sm, color: theme.colors.brand, fontWeight: theme.font.weight.semibold },
+    autocompleteSelectedText: { fontSize: theme.font.size.sm, color: theme.colors.brand, fontFamily: theme.font.family.semibold },
     autocompleteDropdown: {
       backgroundColor: theme.colors.card,
       borderWidth: 1,

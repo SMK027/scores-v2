@@ -1,4 +1,6 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, StyleSheet, View } from "react-native";
+import { Pressable } from "./ui/Pressable";
+import { Text } from "./ui/Typography";
 import { useMemo } from "react";
 import { useAppTheme } from "../context/ThemeContext";
 import type { AppTheme } from "../styles";
@@ -56,7 +58,7 @@ const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     overlay: {
       flex: 1,
-      backgroundColor: "rgba(0,0,0,0.45)",
+      backgroundColor: theme.colors.overlay,
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: 18,
@@ -113,7 +115,7 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.colors.danger,
     },
     confirmText: {
-      color: "#fff",
+      color: theme.colors.onPrimary,
       fontWeight: "700",
     },
   });

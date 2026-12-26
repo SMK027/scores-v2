@@ -1,14 +1,7 @@
 import { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text, TextInput } from "../components/ui/Typography";
 import { Feather } from "@expo/vector-icons";
 import { ApiError, login } from "../services/api";
 import { FORGOT_PASSWORD_URL, REGISTER_URL, TERMS_URL } from "../config/constants";
@@ -122,7 +115,7 @@ export function LoginScreen({ onBack, onLoginSuccess }: Props) {
           disabled={loading}
           onPress={submit}
         >
-          {loading ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.primaryText}>Se connecter</Text>}
+          {loading ? <ActivityIndicator color={theme.colors.onPrimary} /> : <Text style={styles.primaryText}>Se connecter</Text>}
         </Pressable>
       </View>
 
@@ -169,7 +162,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   backChipText: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.sm,
   },
   logoCircle: {
@@ -187,13 +180,13 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     elevation: 5,
   },
   logoGlyph: {
-    color: "#ffffff",
+    color: theme.colors.onPrimary,
     fontSize: 28,
-    fontWeight: theme.font.weight.heavy,
+    fontFamily: theme.font.family.heavy,
   },
   title: {
     fontSize: theme.font.size.xxxl,
-    fontWeight: theme.font.weight.heavy,
+    fontFamily: theme.font.family.heavy,
     color: theme.colors.text,
     letterSpacing: -0.5,
   },
@@ -225,13 +218,13 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   errorBoxText: {
     color: theme.colors.danger,
     fontSize: theme.font.size.sm,
-    fontWeight: theme.font.weight.medium,
+    fontFamily: theme.font.family.medium,
     lineHeight: theme.font.lineHeight.normal,
   },
   fieldLabel: {
     color: theme.colors.text,
     fontSize: theme.font.size.sm,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     marginBottom: 7,
     marginTop: 12,
   },
@@ -271,7 +264,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   forgotLinkText: {
     color: theme.colors.primary,
     fontSize: theme.font.size.sm,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   primaryButton: {
     backgroundColor: theme.colors.primary,
@@ -285,8 +278,8 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     opacity: 0.6,
   },
   primaryText: {
-    color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    color: theme.colors.onPrimary,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.lg,
   },
 
@@ -304,7 +297,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   footerLabel: {
     color: theme.colors.mutedText,
     fontSize: theme.font.size.md,
-    fontWeight: theme.font.weight.medium,
+    fontFamily: theme.font.family.medium,
   },
   secondaryButton: {
     width: "100%",
@@ -317,7 +310,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   secondaryButtonText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.md,
   },
 
@@ -329,7 +322,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   termsText: {
     color: theme.colors.mutedText,
     fontSize: theme.font.size.sm,
-    fontWeight: theme.font.weight.medium,
+    fontFamily: theme.font.family.medium,
     textDecorationLine: "underline",
   },
 });

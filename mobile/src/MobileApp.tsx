@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { AppState, Pressable, StyleSheet, Text, View, ActivityIndicator, Platform } from "react-native";
+import { AppState, StyleSheet, View, ActivityIndicator, Platform } from "react-native";
+import { Pressable } from "./components/ui/Pressable";
+import { Text } from "./components/ui/Typography";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { StatusBar } from "expo-status-bar";
@@ -528,7 +530,7 @@ function NotificationBell({ onPress, visible }: { onPress: () => void; visible: 
         >
           <Text
             style={{
-              color: "#fff",
+              color: theme.colors.onPrimary,
               fontSize: 9,
               fontWeight: "800",
               lineHeight: 16,

@@ -1,18 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  Modal,
-  Pressable,
-  Share,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, Image, Modal, Share, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text, TextInput } from "../components/ui/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AutocompleteSelect } from "../components/AutocompleteSelect";
 import { API_BASE_URL } from "../config/constants";
@@ -255,7 +244,7 @@ function NotifBell({ onPress }: { onPress: () => void }) {
           justifyContent: "center",
           paddingHorizontal: 2,
         }}>
-          <Text style={{ color: "#fff", fontSize: 8, fontWeight: "800", lineHeight: 14 }}>
+          <Text style={{ color: theme.colors.onPrimary, fontSize: 8, fontWeight: "800", lineHeight: 14 }}>
             {unreadCount > 99 ? "99+" : String(unreadCount)}
           </Text>
         </View>
@@ -2819,7 +2808,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                   {TICKET_CATEGORY_LABELS[selectedTicket.category]} · Par {selectedTicket.author_username}
                 </Text>
                 <Text style={styles.playerLinkInfo}>
-                  Statut : <Text style={{ color: TICKET_STATUS_COLORS[selectedTicket.status], fontWeight: theme.font.weight.bold }}>
+                  Statut : <Text style={{ color: TICKET_STATUS_COLORS[selectedTicket.status], fontFamily: theme.font.family.bold }}>
                     {TICKET_STATUS_LABELS[selectedTicket.status]}
                   </Text>
                 </Text>
@@ -3211,7 +3200,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   navButtonText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xs,
   },
   title: {
@@ -3219,7 +3208,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     minWidth: 0,
     textAlign: "center",
     fontSize: theme.font.size.xl,
-    fontWeight: theme.font.weight.extrabold,
+    fontFamily: theme.font.family.extrabold,
     color: theme.colors.text,
     paddingHorizontal: 4,
   },
@@ -3237,7 +3226,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   contextTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.sm,
   },
   contextHint: {
@@ -3254,7 +3243,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   refreshPillText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xs,
   },
   profileButton: {
@@ -3272,7 +3261,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   profileAvatarText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xs,
   },
   error: {
@@ -3305,14 +3294,14 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   quickStatValue: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.extrabold,
+    fontFamily: theme.font.family.extrabold,
     fontSize: theme.font.size.xxl,
   },
   quickStatLabel: {
     marginTop: 2,
     color: theme.colors.mutedText,
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   bottomNav: {
     position: "absolute",
@@ -3373,7 +3362,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   fabIcon: {
     fontSize: 26,
-    color: "#ffffff",
+    color: theme.colors.onPrimary,
     lineHeight: 30,
   },
   bottomNavContent: {
@@ -3416,7 +3405,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   bottomNavIcon: {
     color: theme.colors.mutedText,
     fontSize: theme.font.size.lg,
-    fontWeight: theme.font.weight.extrabold,
+    fontFamily: theme.font.family.extrabold,
   },
   bottomNavIconActive: {
     color: theme.colors.primary,
@@ -3425,7 +3414,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     marginTop: 2,
     color: theme.colors.mutedText,
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   bottomNavLabelCompact: {
     fontSize: 10,
@@ -3442,7 +3431,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   menuTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.lg,
   },
   formCard: {
@@ -3492,7 +3481,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   cardWidgetLogo: {
     color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.md,
   },
   cardWidgetSpaceName: {
@@ -3519,7 +3508,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   cardAvatarText: {
     color: "#ffffff",
     fontSize: 26,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   cardInfo: {
     flex: 1,
@@ -3527,13 +3516,13 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   cardPlayerName: {
     color: "#ffffff",
     fontSize: theme.font.size.xl,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     letterSpacing: 0.3,
   },
   cardRoleText: {
     color: "rgba(255,255,255,0.75)",
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     textTransform: "uppercase",
     letterSpacing: 1,
     marginTop: 3,
@@ -3559,7 +3548,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   gameTypeGlobalBadgeText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xs,
   },
   gameTypeStatsRow: {
@@ -3585,14 +3574,13 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     color: "rgba(255,255,255,0.55)",
     fontSize: 10,
     letterSpacing: 1,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     textTransform: "uppercase",
     marginBottom: 3,
   },
   cardReference: {
     color: "#ffffff",
-    fontFamily: "monospace" as "monospace",
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.mono,
     fontSize: theme.font.size.sm,
     letterSpacing: 0.5,
   },
@@ -3604,7 +3592,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   cardInactiveBadgeText: {
     color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: 10,
     letterSpacing: 0.5,
   },
@@ -3616,7 +3604,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   cardValidBadgeText: {
     color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: 10,
     letterSpacing: 0.5,
   },
@@ -3634,7 +3622,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   cardInfoLabel: {
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   cardActionsRow: {
     marginTop: 12,
@@ -3654,8 +3642,8 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     borderColor: theme.colors.border,
   },
   cardActionButtonText: {
-    color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    color: theme.colors.onPrimary,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.sm,
   },
   cardActionButtonTextSecondary: {
@@ -3672,7 +3660,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   cardDeleteButtonText: {
     color: theme.colors.danger,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   buttonDisabled: {
     opacity: 0.55,
@@ -3703,7 +3691,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   filterTriggerText: {
     fontSize: theme.font.size.sm,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     color: theme.colors.mutedText,
   },
   filterTriggerTextActive: {
@@ -3726,18 +3714,18 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   activeFilterBadgeText: {
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     color: theme.colors.primary,
   },
   clearFiltersText: {
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     color: theme.colors.danger,
   },
   // ── Filter panel (bottom sheet) ──────────────────────────────────────────
   filterPanelOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: theme.colors.overlay,
     justifyContent: "flex-end",
   },
   filterPanelSheet: {
@@ -3761,13 +3749,13 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   filterPanelTitle: {
     fontSize: theme.font.size.lg,
-    fontWeight: theme.font.weight.extrabold,
+    fontFamily: theme.font.family.extrabold,
     color: theme.colors.text,
     marginBottom: 16,
   },
   filterPanelSectionLabel: {
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     color: theme.colors.mutedText,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -3793,7 +3781,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   filterPanelChipText: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.sm,
   },
   filterPanelChipTextActive: {
@@ -3815,7 +3803,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   filterPanelResetText: {
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   filterPanelApplyButton: {
     flex: 2,
@@ -3825,8 +3813,8 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     backgroundColor: theme.colors.primary,
   },
   filterPanelApplyText: {
-    color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    color: theme.colors.onPrimary,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.md,
   },
   gamesLoadingInline: {
@@ -3848,13 +3836,13 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   statsCardTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.lg,
     marginBottom: 8,
   },
   statsHighlightName: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xl,
   },
   statsMeta: {
@@ -3869,25 +3857,25 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   statsRank: {
     width: 28,
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   statsRowMain: {
     flex: 1,
   },
   statsPlayerName: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   sectionTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xl,
     marginBottom: 10,
   },
   selectedHint: {
     marginTop: 8,
     color: theme.colors.success,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   infoText: {
     marginTop: 8,
@@ -3912,14 +3900,14 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   chipText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   label: {
     color: theme.colors.mutedText,
     fontSize: theme.font.size.sm,
     marginTop: 10,
     marginBottom: 6,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   input: {
     backgroundColor: theme.colors.card,
@@ -3945,8 +3933,8 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     opacity: 0.6,
   },
   primaryText: {
-    color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    color: theme.colors.onPrimary,
+    fontFamily: theme.font.family.bold,
   },
   secondaryButton: {
     backgroundColor: theme.colors.primarySoft,
@@ -3958,7 +3946,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   secondaryButtonText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   ghostButton: {
     marginTop: 8,
@@ -3967,7 +3955,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   ghostButtonText: {
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   empty: {
     color: theme.colors.mutedText,
@@ -3989,7 +3977,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   gameTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.lg,
     flex: 1,
     marginRight: 10,
@@ -4005,7 +3993,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     paddingVertical: 6,
   },
   statusText: {
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.sm,
   },
   gameMeta: {
@@ -4021,13 +4009,13 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   playerEditorTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     marginBottom: 10,
   },
   unlinkText: {
     marginTop: 8,
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   playersHeader: {
     flexDirection: "row",
@@ -4042,8 +4030,8 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     borderRadius: theme.radius.md,
   },
   addPlayerButtonText: {
-    color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    color: theme.colors.onPrimary,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.sm,
   },
   playerListSection: {
@@ -4069,7 +4057,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   playerName: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.lg,
   },
   playerLinkInfo: {
@@ -4082,11 +4070,11 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   linkAction: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   deleteAction: {
     color: theme.colors.danger,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   inlineEditor: {
     marginTop: 10,
@@ -4114,7 +4102,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   conditionOptionText: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   conditionOptionTextActive: {
     color: theme.colors.primary,
@@ -4137,12 +4125,12 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   inviteLinkLabel: {
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     marginBottom: 6,
   },
   inviteLinkText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   searchBarRow: {
     flexDirection: "row",
@@ -4192,7 +4180,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   filterRowLabel: {
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     color: theme.colors.mutedText,
     textTransform: "uppercase",
     letterSpacing: 0.4,
@@ -4220,7 +4208,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   filterChipText: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.xs,
   },
   filterChipTextActive: {
@@ -4244,7 +4232,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   searchSummaryText: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   searchSummaryMuted: {
     color: theme.colors.mutedText,
@@ -4265,7 +4253,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   searchSectionTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   searchSectionCount: {
     color: theme.colors.primary,
@@ -4274,7 +4262,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   searchRow: {
     borderTopWidth: 1,
@@ -4292,7 +4280,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   searchRowTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   searchRowMeta: {
     color: theme.colors.mutedText,
@@ -4301,7 +4289,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   searchRowAction: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xs,
   },
   searchEmptyText: {
@@ -4323,7 +4311,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   rankingRank: {
     width: 42,
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.extrabold,
+    fontFamily: theme.font.family.extrabold,
     fontSize: theme.font.size.lg,
   },
   rankingMain: {
@@ -4331,7 +4319,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   rankingName: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   rankingMeta: {
     color: theme.colors.mutedText,
@@ -4356,11 +4344,11 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   shareLinkButtonText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   confirmOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: theme.colors.overlay,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 18,
@@ -4378,7 +4366,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   confirmTitle: {
     color: theme.colors.text,
     fontSize: theme.font.size.lg,
-    fontWeight: theme.font.weight.extrabold,
+    fontFamily: theme.font.family.extrabold,
     marginBottom: 8,
   },
   confirmMessage: {
@@ -4402,7 +4390,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   confirmCancelText: {
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   confirmSubmitButton: {
     borderWidth: 1,
@@ -4417,8 +4405,8 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     backgroundColor: theme.colors.danger,
   },
   confirmSubmitText: {
-    color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    color: theme.colors.onPrimary,
+    fontFamily: theme.font.family.bold,
   },
   ticketMessage: {
     borderRadius: 10,
@@ -4438,7 +4426,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   ticketMessageAuthor: {
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     color: theme.colors.mutedText,
     marginBottom: 4,
   },

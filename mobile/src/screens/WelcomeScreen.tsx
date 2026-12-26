@@ -1,5 +1,7 @@
 import { useMemo } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text } from "../components/ui/Typography";
 import { REGISTER_URL, TERMS_URL } from "../config/constants";
 import { useAppTheme } from "../context/ThemeContext";
 import type { AppTheme } from "../styles";
@@ -123,13 +125,13 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     zIndex: -1,
   },
   logoGlyph: {
-    color: "#ffffff",
+    color: theme.colors.onPrimary,
     fontSize: 40,
-    fontWeight: theme.font.weight.heavy,
+    fontFamily: theme.font.family.heavy,
   },
   appName: {
     fontSize: theme.font.size.xxxl,
-    fontWeight: theme.font.weight.heavy,
+    fontFamily: theme.font.family.heavy,
     color: theme.colors.text,
     letterSpacing: -0.5,
   },
@@ -160,7 +162,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   featurePillText: {
     color: theme.colors.text,
     fontSize: theme.font.size.sm,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
 
   /* Actions */
@@ -176,8 +178,8 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     ...theme.shadow.card,
   },
   primaryButtonText: {
-    color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    color: theme.colors.onPrimary,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.lg,
   },
   secondaryButton: {
@@ -190,7 +192,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   secondaryButtonText: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.lg,
   },
   dividerRow: {
@@ -207,7 +209,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   dividerText: {
     color: theme.colors.mutedText,
     fontSize: theme.font.size.xs,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     textTransform: "uppercase",
     letterSpacing: 0.8,
   },
@@ -232,7 +234,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   refereeButtonText: {
     color: theme.colors.success,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.md,
   },
   termsButton: {
@@ -242,7 +244,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   termsText: {
     color: theme.colors.mutedText,
     fontSize: theme.font.size.sm,
-    fontWeight: theme.font.weight.medium,
+    fontFamily: theme.font.family.medium,
     textDecorationLine: "underline",
   },
   pressed: {

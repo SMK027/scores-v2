@@ -1,11 +1,7 @@
 import { useMemo, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Pressable } from "./ui/Pressable";
+import { Text, TextInput } from "./ui/Typography";
 import { useAppTheme } from "../context/ThemeContext";
 import type { AppTheme } from "../styles";
 

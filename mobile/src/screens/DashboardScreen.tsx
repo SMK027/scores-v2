@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text } from "../components/ui/Typography";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useAppTheme } from "../context/ThemeContext";
 import { useNotifications } from "../context/NotificationContext";
@@ -256,13 +258,13 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   greetingLabel: {
     fontSize: theme.font.size.sm,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     color: theme.colors.mutedText,
     marginBottom: 4,
   },
   greetingName: {
     fontSize: theme.font.size.xxl,
-    fontWeight: theme.font.weight.heavy,
+    fontFamily: theme.font.family.heavy,
     color: theme.colors.text,
     letterSpacing: -0.3,
   },
@@ -285,7 +287,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   avatarText: {
     color: theme.colors.primary,
     fontSize: theme.font.size.lg,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   avatarImage: {
     width: "100%",
@@ -295,7 +297,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   /* Section label */
   sectionLabel: {
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.xs,
     textTransform: "uppercase",
     letterSpacing: 0.8,
@@ -331,7 +333,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   statValue: {
     fontSize: theme.font.size.xxl,
-    fontWeight: theme.font.weight.heavy,
+    fontFamily: theme.font.family.heavy,
     color: theme.colors.text,
     letterSpacing: -0.5,
   },
@@ -342,7 +344,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     fontSize: theme.font.size.xs,
     color: theme.colors.mutedText,
     marginTop: 3,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     textAlign: "center",
   },
 
@@ -378,7 +380,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   alertText: {
     fontSize: theme.font.size.sm,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     color: theme.colors.text,
   },
   alertSub: {
@@ -389,7 +391,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   alertChevron: {
     fontSize: theme.font.size.xl,
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
 
   /* Navigation */
@@ -426,7 +428,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   navCardTitle: {
     color: theme.colors.text,
     fontSize: theme.font.size.md,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     marginBottom: 4,
   },
   navCardDesc: {
@@ -464,7 +466,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   refereeTitle: {
     fontSize: theme.font.size.md,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     color: theme.colors.text,
   },
   refereeDesc: {
@@ -487,7 +489,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   logoutButtonText: {
     color: theme.colors.danger,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.md,
   },
   pressed: {

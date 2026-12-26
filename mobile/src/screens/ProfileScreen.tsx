@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text, TextInput } from "../components/ui/Typography";
 import { ApiError, fetchProfile, fetchProfileStats, updateProfile } from "../services/api";
 import { useAppTheme } from "../context/ThemeContext";
 import type { AppTheme, ResolvedTheme, ThemePreference } from "../styles";
@@ -299,7 +301,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   headerTitle: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.extrabold,
+    fontFamily: theme.font.family.extrabold,
     fontSize: theme.font.size.xl,
   },
   navButton: {
@@ -313,7 +315,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   navButtonText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.sm,
   },
   error: {
@@ -350,7 +352,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   avatarText: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.xxl,
   },
   avatarImage: {
@@ -360,7 +362,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   username: {
     color: theme.colors.text,
     fontSize: theme.font.size.xxl,
-    fontWeight: theme.font.weight.heavy,
+    fontFamily: theme.font.family.heavy,
     textAlign: "center",
     letterSpacing: -0.3,
   },
@@ -373,7 +375,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   sectionTitle: {
     color: theme.colors.text,
     fontSize: theme.font.size.lg,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     marginBottom: 14,
   },
   meta: {
@@ -383,7 +385,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   metaLabel: {
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.sm,
     marginBottom: 6,
   },
@@ -402,7 +404,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     paddingVertical: 6,
   },
   roleBadgeText: {
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.sm,
   },
   bioHeader: {
@@ -414,12 +416,12 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   bioLabel: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.md,
   },
   editLink: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.sm,
   },
   bio: {
@@ -447,8 +449,8 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     alignItems: "center",
   },
   primaryButtonText: {
-    color: "#ffffff",
-    fontWeight: theme.font.weight.bold,
+    color: theme.colors.onPrimary,
+    fontFamily: theme.font.family.bold,
     fontSize: theme.font.size.md,
   },
   disabledButton: {
@@ -461,7 +463,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   cancelButtonText: {
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.md,
   },
   /* Stats */
@@ -483,7 +485,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   statValue: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.heavy,
+    fontFamily: theme.font.family.heavy,
     fontSize: theme.font.size.xl,
     textAlign: "center",
   },
@@ -518,12 +520,12 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   themeOptionText: {
     color: theme.colors.mutedText,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.sm,
   },
   themeOptionTextActive: {
     color: theme.colors.primary,
-    fontWeight: theme.font.weight.bold,
+    fontFamily: theme.font.family.bold,
   },
   themeHint: {
     color: theme.colors.mutedText,
@@ -541,7 +543,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   quickActionText: {
     color: theme.colors.text,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
   },
   quickActionDanger: {
     borderWidth: 1,
@@ -554,7 +556,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   },
   quickActionDangerText: {
     color: theme.colors.danger,
-    fontWeight: theme.font.weight.semibold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.md,
   },
 });

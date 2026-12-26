@@ -1,13 +1,7 @@
 import { useCallback, useMemo } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Linking,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, Linking, StyleSheet, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text } from "../components/ui/Typography";
 import { useAppTheme } from "../context/ThemeContext";
 import { useNotifications } from "../context/NotificationContext";
 import type { AppTheme } from "../styles";
@@ -156,13 +150,13 @@ const createStyles = (theme: AppTheme) =>
     },
     backText: {
       color: theme.colors.primary,
-      fontWeight: theme.font.weight.semibold,
+      fontFamily: theme.font.family.semibold,
       fontSize: theme.font.size.sm,
     },
     headerTitle: {
       flex: 1,
       color: theme.colors.text,
-      fontWeight: theme.font.weight.extrabold,
+      fontFamily: theme.font.family.extrabold,
       fontSize: theme.font.size.lg,
       textAlign: "center",
     },
@@ -172,7 +166,7 @@ const createStyles = (theme: AppTheme) =>
     },
     markAllText: {
       color: theme.colors.primary,
-      fontWeight: theme.font.weight.semibold,
+      fontFamily: theme.font.family.semibold,
       fontSize: theme.font.size.sm,
     },
     headerSpacer: {
@@ -216,12 +210,12 @@ const createStyles = (theme: AppTheme) =>
     },
     itemTitle: {
       fontSize: theme.font.size.md,
-      fontWeight: theme.font.weight.semibold,
+      fontFamily: theme.font.family.semibold,
       color: theme.colors.text,
       marginBottom: 3,
     },
     itemTitleUnread: {
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
       color: theme.colors.primaryStrong,
     },
     itemMessage: {
@@ -250,7 +244,7 @@ const createStyles = (theme: AppTheme) =>
     },
     emptyText: {
       fontSize: theme.font.size.xl,
-      fontWeight: theme.font.weight.bold,
+      fontFamily: theme.font.family.bold,
       color: theme.colors.text,
     },
     emptySubtext: {

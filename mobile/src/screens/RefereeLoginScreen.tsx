@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "../components/ui/Pressable";
+import { Text, TextInput } from "../components/ui/Typography";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -235,7 +227,7 @@ export function RefereeLoginScreen({
               disabled={loading}
             >
               {loading ? (
-                <ActivityIndicator color="#fff" size="small" />
+                <ActivityIndicator color={theme.colors.onPrimary} size="small" />
               ) : (
                 <Text style={styles.primaryBtnText}>Se connecter</Text>
               )}
@@ -301,7 +293,7 @@ export function RefereeLoginScreen({
                       disabled={loadingSessionId !== null}
                     >
                       {loadingSessionId === s.session_id ? (
-                        <ActivityIndicator color="#fff" size="small" />
+                        <ActivityIndicator color={theme.colors.onPrimary} size="small" />
                       ) : (
                         <Text style={styles.sessionBtnText}>Accéder →</Text>
                       )}
@@ -324,7 +316,7 @@ const createStyles = (theme: AppTheme) =>
     header: { marginBottom: theme.spacing.lg },
     backBtn: { marginBottom: theme.spacing.md },
     backBtnText: { color: theme.colors.primary, fontSize: theme.font.size.md },
-    title: { fontSize: theme.font.size.xxl, fontWeight: theme.font.weight.bold, color: theme.colors.text, marginBottom: 6 },
+    title: { fontSize: theme.font.size.xxl, fontFamily: theme.font.family.bold, color: theme.colors.text, marginBottom: 6 },
     subtitle: { fontSize: theme.font.size.md, color: theme.colors.mutedText },
     tabs: {
       flexDirection: "row",
@@ -340,8 +332,8 @@ const createStyles = (theme: AppTheme) =>
       borderRadius: theme.radius.sm,
     },
     tabActive: { backgroundColor: theme.colors.card },
-    tabText: { fontSize: theme.font.size.md, color: theme.colors.mutedText, fontWeight: theme.font.weight.medium },
-    tabTextActive: { color: theme.colors.text, fontWeight: theme.font.weight.semibold },
+    tabText: { fontSize: theme.font.size.md, color: theme.colors.mutedText, fontFamily: theme.font.family.medium },
+    tabTextActive: { color: theme.colors.text, fontFamily: theme.font.family.semibold },
     errorBanner: {
       backgroundColor: theme.colors.dangerSoft,
       borderRadius: theme.radius.md,
@@ -361,13 +353,13 @@ const createStyles = (theme: AppTheme) =>
     },
     cardTitle: {
       fontSize: theme.font.size.lg,
-      fontWeight: theme.font.weight.semibold,
+      fontFamily: theme.font.family.semibold,
       color: theme.colors.text,
       marginBottom: theme.spacing.md,
     },
     fieldLabel: {
       fontSize: theme.font.size.sm,
-      fontWeight: theme.font.weight.medium,
+      fontFamily: theme.font.family.medium,
       color: theme.colors.mutedText,
       marginBottom: 4,
       marginTop: theme.spacing.sm,
@@ -394,7 +386,7 @@ const createStyles = (theme: AppTheme) =>
       marginTop: theme.spacing.sm,
     },
     btnDisabled: { opacity: 0.6 },
-    primaryBtnText: { color: "#ffffff", fontWeight: theme.font.weight.semibold, fontSize: theme.font.size.md },
+    primaryBtnText: { color: theme.colors.onPrimary, fontFamily: theme.font.family.semibold, fontSize: theme.font.size.md },
     centered: { paddingVertical: 40, alignItems: "center" },
     emptyBox: {
       backgroundColor: theme.colors.card,
@@ -404,7 +396,7 @@ const createStyles = (theme: AppTheme) =>
       borderWidth: 1,
       borderColor: theme.colors.border,
     },
-    emptyTitle: { fontSize: theme.font.size.lg, fontWeight: theme.font.weight.semibold, color: theme.colors.text, marginBottom: 6 },
+    emptyTitle: { fontSize: theme.font.size.lg, fontFamily: theme.font.family.semibold, color: theme.colors.text, marginBottom: 6 },
     emptyText: { color: theme.colors.mutedText, fontSize: theme.font.size.md, textAlign: "center" },
     sessionCard: {
       backgroundColor: theme.colors.card,
@@ -419,7 +411,7 @@ const createStyles = (theme: AppTheme) =>
       ...theme.shadow.card,
     },
     sessionCardInfo: { flex: 1, marginRight: theme.spacing.sm },
-    sessionName: { fontSize: theme.font.size.md, fontWeight: theme.font.weight.semibold, color: theme.colors.text, marginBottom: 2 },
+    sessionName: { fontSize: theme.font.size.md, fontFamily: theme.font.family.semibold, color: theme.colors.text, marginBottom: 2 },
     sessionMeta: { fontSize: theme.font.size.xs, color: theme.colors.mutedText, marginBottom: 2 },
     statusBadge: {
       alignSelf: "flex-start",
@@ -430,7 +422,7 @@ const createStyles = (theme: AppTheme) =>
     },
     statusBadgeActive: { backgroundColor: theme.colors.successSoft },
     statusBadgeInactive: { backgroundColor: theme.colors.dangerSoft },
-    statusBadgeText: { fontSize: theme.font.size.xs, fontWeight: theme.font.weight.semibold },
+    statusBadgeText: { fontSize: theme.font.size.xs, fontFamily: theme.font.family.semibold },
     statusBadgeTextActive: { color: theme.colors.success },
     statusBadgeTextInactive: { color: theme.colors.danger },
     sessionBtn: {
@@ -441,5 +433,5 @@ const createStyles = (theme: AppTheme) =>
       minWidth: 80,
       alignItems: "center",
     },
-    sessionBtnText: { color: "#ffffff", fontWeight: theme.font.weight.semibold, fontSize: theme.font.size.md },
+    sessionBtnText: { color: theme.colors.onPrimary, fontFamily: theme.font.family.semibold, fontSize: theme.font.size.md },
   });
