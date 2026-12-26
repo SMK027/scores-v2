@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon } from "../components/ui";
 import { Text, TextInput } from "../components/ui/Typography";
-import { Feather } from "@expo/vector-icons";
 import { ApiError, login } from "../services/api";
 import { FORGOT_PASSWORD_URL, REGISTER_URL, TERMS_URL } from "../config/constants";
 import type { User } from "../types/api";
@@ -58,7 +58,8 @@ export function LoginScreen({ onBack, onLoginSuccess }: Props) {
       {/* En-tête */}
       <View style={styles.headerArea}>
         <Pressable style={styles.backChip} onPress={onBack}>
-          <Text style={styles.backChipText}>← Retour</Text>
+          <Icon name="chevron-back" size={16} color={theme.colors.text} />
+          <Text style={styles.backChipText}>Retour</Text>
         </Pressable>
         <View style={styles.logoCircle}>
           <Text style={styles.logoGlyph}>#</Text>
@@ -98,11 +99,7 @@ export function LoginScreen({ onBack, onLoginSuccess }: Props) {
             style={[styles.input, styles.passwordInput]}
           />
           <Pressable style={styles.toggleButton} onPress={() => setShowPassword((current) => !current)}>
-            <Feather
-              name={showPassword ? "eye-off" : "eye"}
-              size={18}
-              color={theme.colors.mutedText}
-            />
+            <Icon name={showPassword ? "eye-off-outline" : "eye-outline"} size={20} color={theme.colors.mutedText} />
           </Pressable>
         </View>
 
@@ -151,6 +148,9 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     marginTop: 8,
   },
   backChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     backgroundColor: theme.colors.card,
     borderWidth: 1,
     borderColor: theme.colors.border,

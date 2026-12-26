@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon } from "../components/ui";
 import { Text, TextInput } from "../components/ui/Typography";
 import { ApiError, createSpace } from "../services/api";
 import { useAppTheme } from "../context/ThemeContext";
@@ -88,7 +89,8 @@ export function CreateSpaceScreen({ token, onBack, onCreated }: Props) {
     >
       <View style={styles.header}>
         <Pressable style={styles.navButton} onPress={onBack}>
-          <Text style={styles.navButtonText}>← Retour</Text>
+          <Icon name="chevron-back" size={16} color={theme.colors.text} />
+          <Text style={styles.navButtonText}>Retour</Text>
         </Pressable>
         <Text style={styles.headerTitle}>Nouvel espace</Text>
         <View style={styles.navButtonPlaceholder} />
@@ -103,7 +105,7 @@ export function CreateSpaceScreen({ token, onBack, onCreated }: Props) {
         {/* Hero */}
         <View style={styles.heroSection}>
           <View style={styles.heroIcon}>
-            <Text style={styles.heroIconText}>＋</Text>
+            <Icon name="add" size={26} color={theme.colors.primary} />
           </View>
           <Text style={styles.heroTitle}>Créer un espace de jeu</Text>
           <Text style={styles.heroSubtitle}>
@@ -254,6 +256,9 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.colors.background,
     },
     navButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
       borderWidth: 1,
       borderColor: theme.colors.border,
       backgroundColor: theme.colors.card,

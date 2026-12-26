@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon } from "../components/ui";
 import { Text, TextInput } from "../components/ui/Typography";
 import { ApiError, fetchProfile, fetchProfileStats, updateProfile } from "../services/api";
 import { useAppTheme } from "../context/ThemeContext";
@@ -140,7 +141,8 @@ export function ProfileScreen({
     return (
       <View style={styles.centered}>
         <Pressable style={[styles.navButton, { position: "absolute", top: 16, left: 16 }]} onPress={onBack}>
-          <Text style={styles.navButtonText}>← Retour</Text>
+          <Icon name="chevron-back" size={16} color={theme.colors.text} />
+          <Text style={styles.navButtonText}>Retour</Text>
         </Pressable>
         <ActivityIndicator />
       </View>
@@ -151,7 +153,8 @@ export function ProfileScreen({
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable style={styles.navButton} onPress={onBack}>
-          <Text style={styles.navButtonText}>← Retour</Text>
+          <Icon name="chevron-back" size={16} color={theme.colors.text} />
+          <Text style={styles.navButtonText}>Retour</Text>
         </Pressable>
         <Text style={styles.headerTitle}>Profil</Text>
         <Pressable style={styles.navButton} onPress={loadProfile}>
@@ -271,7 +274,8 @@ export function ProfileScreen({
         <Text style={styles.themeHint}>Thème actuellement appliqué : {resolvedTheme === "dark" ? "Sombre" : "Clair"}</Text>
 
         <Pressable style={styles.quickActionButton} onPress={onBack}>
-          <Text style={styles.quickActionText}>← Retour à l’application</Text>
+          <Icon name="chevron-back" size={16} color={theme.colors.text} />
+          <Text style={styles.quickActionText}>Retour à l’application</Text>
         </Pressable>
       </View>
     </ScrollView>
@@ -305,6 +309,9 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     fontSize: theme.font.size.xl,
   },
   navButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.card,
@@ -533,6 +540,10 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     marginBottom: 12,
   },
   quickActionButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
     borderWidth: 1,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.md,

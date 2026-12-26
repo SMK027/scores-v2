@@ -76,7 +76,7 @@ const createStyles = (theme: AppTheme) =>
     title: {
       color: theme.colors.text,
       fontSize: 16,
-      fontWeight: "800",
+      fontFamily: theme.font.family.bold,
       marginBottom: 8,
     },
     message: {
@@ -100,7 +100,7 @@ const createStyles = (theme: AppTheme) =>
     },
     cancelText: {
       color: theme.colors.mutedText,
-      fontWeight: "700",
+      fontFamily: theme.font.family.semibold,
     },
     confirmButton: {
       borderWidth: 1,
@@ -116,6 +116,6 @@ const createStyles = (theme: AppTheme) =>
     },
     confirmText: {
       color: theme.colors.onPrimary,
-      fontWeight: "700",
+      fontFamily: theme.font.family.semibold,
     },
   });

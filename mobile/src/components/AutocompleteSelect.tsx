@@ -96,7 +96,7 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     color: theme.colors.mutedText,
     fontSize: 13,
     marginBottom: 6,
-    fontWeight: "600",
+    fontFamily: theme.font.family.semibold,
   },
   input: {
     backgroundColor: theme.colors.card,

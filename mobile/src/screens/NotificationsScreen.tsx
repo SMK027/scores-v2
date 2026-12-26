@@ -1,6 +1,8 @@
 import { useCallback, useMemo } from "react";
 import { ActivityIndicator, FlatList, Linking, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon } from "../components/ui";
+import type { IconName } from "../components/ui";
 import { Text } from "../components/ui/Typography";
 import { useAppTheme } from "../context/ThemeContext";
 import { useNotifications } from "../context/NotificationContext";
@@ -11,22 +13,22 @@ type Props = {
   onBack: () => void;
 };
 
-function getTypeIcon(type: string): string {
+function getTypeIcon(type: string): IconName {
   switch (type) {
     case "lobby_join":
-      return "🎮";
+      return "game-controller-outline";
     case "lobby_invite":
     case "space_invite":
-      return "📨";
+      return "mail-unread-outline";
     case "lobby_invite_accepted":
     case "space_invite_accepted":
-      return "✅";
+      return "checkmark-circle-outline";
     case "space_invite_declined":
-      return "❌";
+      return "close-circle-outline";
     case "lobby_launch":
-      return "🚀";
+      return "rocket-outline";
     default:
-      return "🔔";
+      return "notifications-outline";
   }
 }
 
@@ -68,7 +70,7 @@ export function NotificationsScreen({ onBack }: Props) {
           onPress={() => void handlePressItem(item)}
         >
           <View style={styles.itemIconContainer}>
-            <Text style={styles.itemIcon}>{getTypeIcon(item.type)}</Text>
+            <Icon name={getTypeIcon(item.type)} size={20} color={theme.colors.primary} />
             {unread ? <View style={styles.unreadDot} /> : null}
           </View>
           <View style={styles.itemContent}>
@@ -91,7 +93,8 @@ export function NotificationsScreen({ onBack }: Props) {
       {/* En-tête */}
       <View style={styles.header}>
         <Pressable style={styles.backButton} onPress={onBack}>
-          <Text style={styles.backText}>← Retour</Text>
+          <Icon name="chevron-back" size={16} color={theme.colors.text} />
+          <Text style={styles.backText}>Retour</Text>
         </Pressable>
         <Text style={styles.headerTitle}>
           Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}
@@ -107,7 +110,7 @@ export function NotificationsScreen({ onBack }: Props) {
 
       {notifications.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyIcon}>🔔</Text>
+          <Icon name="notifications-off-outline" size={40} color={theme.colors.mutedText} />
           <Text style={styles.emptyText}>Aucune notification</Text>
           <Text style={styles.emptySubtext}>
             Vous serez notifié des invitations et activités importantes.
@@ -145,6 +148,9 @@ const createStyles = (theme: AppTheme) =>
       ...theme.shadow.sm,
     },
     backButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
       paddingVertical: 4,
       paddingRight: 12,
     },

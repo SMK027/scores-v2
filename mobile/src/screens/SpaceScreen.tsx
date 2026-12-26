@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Image, Modal, Share, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon, IconButton } from "../components/ui";
+import type { IconName } from "../components/ui";
 import { Text, TextInput } from "../components/ui/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AutocompleteSelect } from "../components/AutocompleteSelect";
@@ -207,50 +209,10 @@ const TICKET_STATUS_LABELS: Record<ContactTicket["status"], string> = {
   closed: "Fermé",
 };
 
-const TICKET_STATUS_COLORS: Record<ContactTicket["status"], string> = {
-  open: "#22c55e",
-  in_progress: "#f59e0b",
-  closed: "#9ca3af",
-};
 
 function NotifBell({ onPress }: { onPress: () => void }) {
-  const { theme } = useAppTheme();
   const { unreadCount } = useNotifications();
-  return (
-    <Pressable
-      onPress={onPress}
-      style={{
-        width: 34,
-        height: 34,
-        borderRadius: 17,
-        backgroundColor: theme.colors.card,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Text style={{ fontSize: 16 }}>🔔</Text>
-      {unreadCount > 0 ? (
-        <View style={{
-          position: "absolute",
-          top: 1,
-          right: 1,
-          minWidth: 14,
-          height: 14,
-          borderRadius: 7,
-          backgroundColor: theme.colors.danger,
-          alignItems: "center",
-          justifyContent: "center",
-          paddingHorizontal: 2,
-        }}>
-          <Text style={{ color: theme.colors.onPrimary, fontSize: 8, fontWeight: "800", lineHeight: 14 }}>
-            {unreadCount > 99 ? "99+" : String(unreadCount)}
-          </Text>
-        </View>
-      ) : null}
-    </Pressable>
-  );
+  return <IconButton icon="notifications-outline" label="Notifications" badge={unreadCount} onPress={onPress} size={36} />;
 }
 
 export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenNotifications, onOpenGame, onOpenCompetition, onOpenCreatePlayer, onOpenCreateGameType }: Props) {
@@ -1522,24 +1484,24 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
     );
   }, [linkedPlayer, openConfirmDialog, space.id, token]);
 
-  const viewGroupItems: Array<{ key: Exclude<SpaceView, "menu">; label: string; icon: string }> = [
-    { key: "leaderboard", label: "Classement", icon: "🏆" },
-    { key: "stats", label: "Stats", icon: "📊" },
-    { key: "competitions", label: "Compét.", icon: "🏁" },
+  const viewGroupItems: Array<{ key: Exclude<SpaceView, "menu">; label: string; icon: IconName }> = [
+    { key: "leaderboard", label: "Classement", icon: "trophy-outline" },
+    { key: "stats", label: "Stats", icon: "stats-chart-outline" },
+    { key: "competitions", label: "Compét.", icon: "flag-outline" },
   ];
 
-  const manageGroupItems: Array<{ key: Exclude<SpaceView, "menu">; label: string; icon: string }> = [
-    { key: "players", label: "Joueurs", icon: "👥" },
-    { key: "gameTypes", label: "Types", icon: "🧩" },
+  const manageGroupItems: Array<{ key: Exclude<SpaceView, "menu">; label: string; icon: IconName }> = [
+    { key: "players", label: "Joueurs", icon: "people-outline" },
+    { key: "gameTypes", label: "Types", icon: "extension-puzzle-outline" },
   ];
 
   if (linkedPlayer) {
-    viewGroupItems.push({ key: "card", label: "Ma carte", icon: "🪪" });
+    viewGroupItems.push({ key: "card", label: "Ma carte", icon: "id-card-outline" });
   }
 
   if (canManageMembers) {
-    manageGroupItems.push({ key: "members", label: "Membres", icon: "🤝" });
-    manageGroupItems.push({ key: "contact", label: "Contact", icon: "📬" });
+    manageGroupItems.push({ key: "members", label: "Membres", icon: "shield-half-outline" });
+    manageGroupItems.push({ key: "contact", label: "Contact", icon: "mail-outline" });
   }
 
   const viewGroupKeys = viewGroupItems.map((i) => i.key);
@@ -1580,11 +1542,12 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
         <View style={styles.headerSide}>
           {currentView === "menu" ? (
             <Pressable style={styles.navButton} onPress={onBack}>
-              <Text style={styles.navButtonText}>← Retour</Text>
+              <Icon name="chevron-back" size={16} color={theme.colors.text} />
+              <Text style={styles.navButtonText}>Retour</Text>
             </Pressable>
           ) : (
             <Pressable style={styles.navButton} onPress={() => setCurrentView("menu")}>
-              <Text style={styles.navButtonText}>↩ Espace</Text>
+              <Text style={styles.navButtonText}>Espace</Text>
             </Pressable>
           )}
         </View>
@@ -1716,7 +1679,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
               }}
             >
               <Text style={[styles.filterTriggerText, (gamesStatusFilter !== "all" || gamesPeriodFilter !== "all" || gamesGameTypeFilter !== null) ? styles.filterTriggerTextActive : undefined]}>
-                ⚙ Filtrer
+                Filtrer
               </Text>
             </Pressable>
           </View>
@@ -1924,7 +1887,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                   ) : (
                     searchResults.players.map((player) => (
                       <Pressable key={`player-${player.id}`} style={styles.searchRow} onPress={() => openSearchResult("players", player.id)}>
-                        <Text style={styles.searchRowIcon}>👤</Text>
+                        <Icon name="person-outline" size={18} color={theme.colors.mutedText} />
                         <View style={styles.searchRowContent}>
                           <Text style={styles.searchRowTitle}>{player.name}</Text>
                           <Text style={styles.searchRowMeta}>Joueur</Text>
@@ -1947,7 +1910,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                   ) : (
                     searchResults.game_types.map((gameType) => (
                       <Pressable key={`gt-${gameType.id}`} style={styles.searchRow} onPress={() => openSearchResult("game_types", gameType.id)}>
-                        <Text style={styles.searchRowIcon}>🧩</Text>
+                        <Icon name="extension-puzzle-outline" size={18} color={theme.colors.mutedText} />
                         <View style={styles.searchRowContent}>
                           <Text style={styles.searchRowTitle}>{gameType.name}</Text>
                           <Text style={styles.searchRowMeta}>Type de jeu</Text>
@@ -1970,7 +1933,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                   ) : (
                     searchResults.games.map((game) => (
                       <Pressable key={`game-${game.id}`} style={styles.searchRow} onPress={() => openSearchResult("games", game.id)}>
-                        <Text style={styles.searchRowIcon}>🎮</Text>
+                        <Icon name="game-controller-outline" size={18} color={theme.colors.mutedText} />
                         <View style={styles.searchRowContent}>
                           <Text style={styles.searchRowTitle}>{game.game_type_name || `Partie #${game.id}`}</Text>
                           <Text style={styles.searchRowMeta}>Partie · Créée le {formatShortDate(game.created_at)}</Text>
@@ -1998,7 +1961,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                       if (canOpenGame) {
                         return (
                           <Pressable key={`comment-${comment.id}`} style={commentContainerStyle} onPress={() => openSearchResult("comments", comment.id, comment.game_id as number)}>
-                            <Text style={styles.searchRowIcon}>💬</Text>
+                            <Icon name="chatbubble-outline" size={18} color={theme.colors.mutedText} />
                             <View style={styles.searchRowContent}>
                               <Text style={styles.searchRowTitle} numberOfLines={2}>
                                 {comment.content}
@@ -2012,7 +1975,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
 
                       return (
                         <View key={`comment-${comment.id}`} style={commentContainerStyle}>
-                          <Text style={styles.searchRowIcon}>💬</Text>
+                          <Icon name="chatbubble-outline" size={18} color={theme.colors.mutedText} />
                           <View style={styles.searchRowContent}>
                             <Text style={styles.searchRowTitle} numberOfLines={2}>
                               {comment.content}
@@ -2137,7 +2100,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                 onPress={() => { void handleGenerateCard(); }}
               >
                 <Text style={styles.cardActionButtonText}>
-                  {cardSaving ? "Génération…" : "🪪 Générer ma carte"}
+                  {cardSaving ? "Génération…" : "Générer ma carte"}
                 </Text>
               </Pressable>
             </View>
@@ -2150,7 +2113,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
 
                 {/* En-tête : logo + nom de l'espace */}
                 <View style={styles.cardWidgetHeader}>
-                  <Text style={styles.cardWidgetLogo}>🎲 Scores</Text>
+                  <Text style={styles.cardWidgetLogo}>Scores</Text>
                   <Text style={styles.cardWidgetSpaceName}>{memberCard.space_name ?? space.name}</Text>
                 </View>
 
@@ -2184,7 +2147,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                     </View>
                   ) : memberCard.signature_valid === true ? (
                     <View style={styles.cardValidBadge}>
-                      <Text style={styles.cardValidBadgeText}>✔ VALIDE</Text>
+                      <Text style={styles.cardValidBadgeText}>VALIDE</Text>
                     </View>
                   ) : null}
                 </View>
@@ -2199,9 +2162,9 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                 <Text style={styles.cardInfoRow}>
                   <Text style={styles.cardInfoLabel}>Signature : </Text>
                   {memberCard.signature_valid === true
-                    ? "✅ valide"
+                    ? "valide"
                     : memberCard.signature_valid === false
-                      ? "❌ invalide"
+                      ? "invalide"
                       : "—"}
                 </Text>
               </View>
@@ -2223,7 +2186,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                       memberCard.is_active ? styles.cardActionButtonTextSecondary : undefined,
                     ]}
                   >
-                    {cardSaving ? "…" : memberCard.is_active ? "⏸ Désactiver" : "▶ Activer"}
+                    {cardSaving ? "…" : memberCard.is_active ? "Désactiver" : "Activer"}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -2232,7 +2195,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                   onPress={() => { void handleRegenerateCard(); }}
                 >
                   <Text style={[styles.cardActionButtonText, styles.cardActionButtonTextSecondary]}>
-                    {cardSaving ? "…" : "🔄 Régénérer"}
+                    {cardSaving ? "…" : "Régénérer"}
                   </Text>
                 </Pressable>
               </View>
@@ -2241,7 +2204,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                 disabled={cardSaving}
                 onPress={() => { void handleDeleteCard(); }}
               >
-                <Text style={styles.cardDeleteButtonText}>🗑 Supprimer la carte</Text>
+                <Text style={styles.cardDeleteButtonText}>Supprimer la carte</Text>
               </Pressable>
             </View>
           ) : null}
@@ -2291,7 +2254,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                       </>
                     ) : !player.user_id && !linkedPlayer ? (
                       <Pressable onPress={() => handleLinkSelf(player.id, player.name)}>
-                        <Text style={styles.linkAction}>🔗 Me raccorder</Text>
+                        <Text style={styles.linkAction}>Me raccorder</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -2387,11 +2350,11 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                     {gameType.description ? <Text style={styles.playerLinkInfo}>{gameType.description}</Text> : null}
                     <View style={styles.gameTypeStatsRow}>
                       <Text style={styles.gameTypeStat}>
-                        🎮 {gameType.game_count ?? 0} partie{(gameType.game_count ?? 0) !== 1 ? "s" : ""}
+                        {gameType.game_count ?? 0} partie{(gameType.game_count ?? 0) !== 1 ? "s" : ""}
                       </Text>
                       {gameType.avg_round_duration != null ? (
                         <Text style={styles.gameTypeStat}>
-                          ⏱ {Math.round(gameType.avg_round_duration / 60)} min/manche moy.
+                          · {Math.round(gameType.avg_round_duration / 60)} min/manche moy.
                         </Text>
                       ) : null}
                     </View>
@@ -2659,10 +2622,10 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
           {/* ── En-tête ── */}
           <View style={styles.playersHeader}>
             <View>
-              <Text style={styles.sectionTitle}>📬 Contact modération</Text>
+              <Text style={styles.sectionTitle}>Contact modération</Text>
               {contactSubView !== "list" ? (
                 <Pressable onPress={() => setContactSubView("list")}>
-                  <Text style={styles.linkAction}>← Retour à la liste</Text>
+                  <Text style={styles.linkAction}>Retour à la liste</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -2693,7 +2656,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                   }}
                 >
                   <Text style={[styles.filterTriggerText, ticketsStatusFilter !== "all" ? styles.filterTriggerTextActive : undefined]}>
-                    ⚙ Filtrer
+                    Filtrer
                   </Text>
                 </Pressable>
               </View>
@@ -2829,7 +2792,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                         ]}
                       >
                         <Text style={styles.ticketMessageAuthor}>
-                          {msg.username}{isStaff ? " 🛡️" : ""}
+                          {msg.username}{isStaff ? " · modération" : ""}
                           {" · "}{new Date(msg.created_at).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" })}
                         </Text>
                         <Text style={styles.ticketMessageBody}>{msg.body}</Text>
@@ -2881,7 +2844,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                   setActiveGroup(null);
                 }}
               >
-                <Text style={styles.bottomNavIcon}>{item.icon}</Text>
+                <Icon name={item.icon} size={20} color={currentView === item.key ? theme.colors.primary : theme.colors.mutedText} />
                 <Text
                   style={[styles.bottomNavLabel, currentView === item.key ? styles.bottomNavLabelActive : undefined]}
                   numberOfLines={1}
@@ -2900,7 +2863,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
             style={[styles.bottomNavItem, styles.bottomNavItemFluid, currentView === "games" ? styles.bottomNavItemActive : undefined]}
             onPress={() => { setCurrentView("games"); setActiveGroup(null); }}
           >
-            <Text style={[styles.bottomNavIcon, currentView === "games" ? styles.bottomNavIconActive : undefined]}>🎮</Text>
+            <Icon name={currentView === "games" ? "game-controller" : "game-controller-outline"} size={22} color={currentView === "games" ? theme.colors.primary : theme.colors.mutedText} />
             <Text style={[styles.bottomNavLabel, currentView === "games" ? styles.bottomNavLabelActive : undefined]} numberOfLines={1}>Parties</Text>
           </Pressable>
 
@@ -2913,9 +2876,9 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
             ]}
             onPress={() => setActiveGroup(activeGroup === "view" ? null : "view")}
           >
-            <Text style={[styles.bottomNavIcon, (activeGroup === "view" || viewGroupKeys.includes(currentView as Exclude<SpaceView, "menu">)) ? styles.bottomNavIconActive : undefined]}>📋</Text>
+            <Icon name={(activeGroup === "view" || viewGroupKeys.includes(currentView as Exclude<SpaceView, "menu">)) ? "albums" : "albums-outline"} size={22} color={(activeGroup === "view" || viewGroupKeys.includes(currentView as Exclude<SpaceView, "menu">)) ? theme.colors.primary : theme.colors.mutedText} />
             <Text style={[styles.bottomNavLabel, (activeGroup === "view" || viewGroupKeys.includes(currentView as Exclude<SpaceView, "menu">)) ? styles.bottomNavLabelActive : undefined]} numberOfLines={1}>
-              Voir {activeGroup === "view" ? "▲" : "▼"}
+              Voir
             </Text>
           </Pressable>
 
@@ -2925,7 +2888,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
               style={[styles.fab, currentView === "create" ? styles.fabActive : undefined]}
               onPress={() => { setCurrentView("create"); setActiveGroup(null); }}
             >
-              <Text style={styles.fabIcon}>＋</Text>
+              <Icon name="add" size={28} color={theme.colors.onPrimary} />
             </Pressable>
           </View>
 
@@ -2938,9 +2901,9 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
             ]}
             onPress={() => setActiveGroup(activeGroup === "manage" ? null : "manage")}
           >
-            <Text style={[styles.bottomNavIcon, (activeGroup === "manage" || manageGroupKeys.includes(currentView as Exclude<SpaceView, "menu">)) ? styles.bottomNavIconActive : undefined]}>⚙️</Text>
+            <Icon name={(activeGroup === "manage" || manageGroupKeys.includes(currentView as Exclude<SpaceView, "menu">)) ? "settings" : "settings-outline"} size={22} color={(activeGroup === "manage" || manageGroupKeys.includes(currentView as Exclude<SpaceView, "menu">)) ? theme.colors.primary : theme.colors.mutedText} />
             <Text style={[styles.bottomNavLabel, (activeGroup === "manage" || manageGroupKeys.includes(currentView as Exclude<SpaceView, "menu">)) ? styles.bottomNavLabelActive : undefined]} numberOfLines={1}>
-              Gérer {activeGroup === "manage" ? "▲" : "▼"}
+              Gérer
             </Text>
           </Pressable>
 
@@ -2949,7 +2912,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
             style={[styles.bottomNavItem, styles.bottomNavItemFluid, currentView === "search" ? styles.bottomNavItemActive : undefined]}
             onPress={() => { setCurrentView("search"); setActiveGroup(null); }}
           >
-            <Text style={[styles.bottomNavIcon, currentView === "search" ? styles.bottomNavIconActive : undefined]}>🔍</Text>
+            <Icon name={currentView === "search" ? "search" : "search-outline"} size={22} color={currentView === "search" ? theme.colors.primary : theme.colors.mutedText} />
             <Text style={[styles.bottomNavLabel, currentView === "search" ? styles.bottomNavLabelActive : undefined]} numberOfLines={1}>Recherche</Text>
           </Pressable>
         </View>
@@ -3190,6 +3153,9 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     flexShrink: 0,
   },
   navButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.card,

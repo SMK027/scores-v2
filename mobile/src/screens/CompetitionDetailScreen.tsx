@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon } from "../components/ui";
 import { Text } from "../components/ui/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError, fetchCompetitionDetails } from "../services/api";
@@ -129,7 +130,8 @@ export function CompetitionDetailScreen({ token, space, competitionId, onBack, o
     <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top, 12) + 8 }]}> 
       <View style={styles.header}>
         <Pressable style={styles.navButton} onPress={onBack}>
-          <Text style={styles.navButtonText}>← Retour</Text>
+          <Icon name="chevron-back" size={16} color={theme.colors.text} />
+          <Text style={styles.navButtonText}>Retour</Text>
         </Pressable>
         <Pressable style={styles.navButton} onPress={loadDetails}>
           <Text style={styles.navButtonText}>↻ Rafraîchir</Text>
@@ -185,7 +187,7 @@ export function CompetitionDetailScreen({ token, space, competitionId, onBack, o
           style={styles.refereeBtn}
           onPress={() => onOpenReferee(competition.id)}
         >
-          <Text style={styles.refereeBtnText}>🟢 Accéder à l'arbitrage</Text>
+          <Text style={styles.refereeBtnText}>Accéder à l'arbitrage</Text>
         </Pressable>
       ) : null}
 
@@ -233,6 +235,9 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     marginBottom: 8,
   },
   navButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.card,

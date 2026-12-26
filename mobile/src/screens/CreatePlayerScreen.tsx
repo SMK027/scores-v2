@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon } from "../components/ui";
 import { Text, TextInput } from "../components/ui/Typography";
 import {
   ApiError,
@@ -163,7 +164,8 @@ export function CreatePlayerScreen({ token, space, onBack, onCreated }: Props) {
       {/* Header */}
       <View style={styles.header}>
         <Pressable style={styles.navButton} onPress={onBack}>
-          <Text style={styles.navButtonText}>← Retour</Text>
+          <Icon name="chevron-back" size={16} color={theme.colors.text} />
+          <Text style={styles.navButtonText}>Retour</Text>
         </Pressable>
         <Text style={styles.headerTitle}>Nouveau joueur</Text>
         <View style={styles.navButtonPlaceholder} />
@@ -178,7 +180,7 @@ export function CreatePlayerScreen({ token, space, onBack, onCreated }: Props) {
         {/* Hero */}
         <View style={styles.heroSection}>
           <View style={styles.heroIcon}>
-            <Text style={styles.heroIconText}>👤</Text>
+            <Icon name="person-add-outline" size={26} color={theme.colors.primary} />
           </View>
           <Text style={styles.heroTitle}>Ajouter un joueur</Text>
           <Text style={styles.heroSubtitle}>
@@ -360,6 +362,9 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.colors.background,
     },
     navButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
       borderWidth: 1,
       borderColor: theme.colors.border,
       backgroundColor: theme.colors.card,

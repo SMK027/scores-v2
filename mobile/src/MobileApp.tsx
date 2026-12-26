@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { IconButton } from "./components/ui";
 import { AppState, StyleSheet, View, ActivityIndicator, Platform } from "react-native";
 import { Pressable } from "./components/ui/Pressable";
 import { Text } from "./components/ui/Typography";
@@ -462,24 +463,31 @@ function OfflineBanner() {
 
   let message: string;
   let bgColor: string;
+  let fgColor: string;
 
   if (!isOnline) {
-    bgColor = theme.colors.warning;
+    bgColor = theme.colors.warningSoft;
+    fgColor = theme.colors.warning;
     message = queueLength > 0
       ? `Hors connexion · ${queueLength} action${queueLength > 1 ? "s" : ""} en attente`
       : "Hors connexion";
   } else if (isSyncing) {
-    bgColor = theme.colors.success;
+    bgColor = theme.colors.successSoft;
+    fgColor = theme.colors.success;
     message = `Reconnecté — synchronisation en cours…`;
   } else {
     // En ligne, sync terminée, mais file non vide → les actions ont échoué
-    bgColor = theme.colors.warning;
+    bgColor = theme.colors.warningSoft;
+    fgColor = theme.colors.warning;
     message = `${queueLength} action${queueLength > 1 ? "s" : ""} en attente · nouvelle tentative dans 30s`;
   }
 
   return (
-    <View style={{ backgroundColor: bgColor, paddingVertical: 4, paddingHorizontal: 12, alignItems: "center" }}>
-      <Text style={{ color: "#000", fontSize: 12, fontWeight: "600" }}>
+    <View
+      accessibilityRole="alert"
+      style={{ backgroundColor: bgColor, paddingVertical: 6, paddingHorizontal: 12, alignItems: "center", borderBottomWidth: 1, borderBottomColor: theme.colors.border }}
+    >
+      <Text style={{ color: fgColor, fontSize: 12, fontFamily: theme.font.family.semibold }}>
         {message}
       </Text>
     </View>
@@ -494,53 +502,13 @@ function NotificationBell({ onPress, visible }: { onPress: () => void; visible: 
   if (!visible) return null;
 
   return (
-    <Pressable
+    <IconButton
+      icon="notifications-outline"
+      label="Notifications"
+      badge={unreadCount}
       onPress={onPress}
-      style={{
-        position: "absolute",
-        top: 14,
-        right: 14,
-        zIndex: 50,
-        width: 38,
-        height: 38,
-        borderRadius: 19,
-        backgroundColor: theme.colors.card,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        alignItems: "center",
-        justifyContent: "center",
-        ...theme.shadow.card,
-      }}
-    >
-      <Text style={{ fontSize: 18 }}>🔔</Text>
-      {unreadCount > 0 ? (
-        <View
-          style={{
-            position: "absolute",
-            top: 2,
-            right: 2,
-            minWidth: 16,
-            height: 16,
-            borderRadius: 8,
-            backgroundColor: theme.colors.danger,
-            alignItems: "center",
-            justifyContent: "center",
-            paddingHorizontal: 3,
-          }}
-        >
-          <Text
-            style={{
-              color: theme.colors.onPrimary,
-              fontSize: 9,
-              fontWeight: "800",
-              lineHeight: 16,
-            }}
-          >
-            {unreadCount > 99 ? "99+" : String(unreadCount)}
-          </Text>
-        </View>
-      ) : null}
-    </Pressable>
+      style={{ position: "absolute", top: 14, right: 14, zIndex: 50, ...theme.shadow.card }}
+    />
   );
 }
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon } from "../components/ui";
 import { Text, TextInput } from "../components/ui/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -340,7 +341,7 @@ function SessionActions({
   return (
     <View style={styles.sessionActionsBox}>
       <Pressable onPress={handlePause} style={[styles.warningBtn, loading && styles.btnDisabled]} disabled={loading}>
-        <Text style={styles.warningBtnText}>⏸ Mettre en pause</Text>
+        <Text style={styles.warningBtnText}>Mettre en pause</Text>
       </Pressable>
       <Pressable onPress={handleClose} style={[styles.dangerBtn, loading && styles.btnDisabled]} disabled={loading}>
         <Text style={styles.dangerBtnText}>✕ Fermer la session</Text>
@@ -466,7 +467,8 @@ function GameDetailView({
     >
       <View style={styles.header}>
         <Pressable onPress={onBack} hitSlop={8} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>← Retour</Text>
+          <Icon name="chevron-back" size={16} color={theme.colors.text} />
+          <Text style={styles.backBtnText}>Retour</Text>
         </Pressable>
         <View style={styles.headerTitleRow}>
           <Text style={styles.title}>{game?.game_type_name ?? "Partie"}</Text>
@@ -528,7 +530,7 @@ function GameDetailView({
                   <View style={[styles.roundBadge, round.status === "completed" ? styles.roundBadgeCompleted : round.status === "paused" ? styles.roundBadgePaused : styles.roundBadgeActive]}>
                     <Text style={styles.roundBadgeText}>{roundStatusLabel(round.status)}</Text>
                   </View>
-                  <Text style={styles.roundChevron}>{isCollapsed ? "▶" : "▼"}</Text>
+                  <Icon name={isCollapsed ? "chevron-forward" : "chevron-down"} size={16} color={theme.colors.mutedText} />
                 </View>
               </Pressable>
 
@@ -537,19 +539,19 @@ function GameDetailView({
                   {round.status === "in_progress" ? (
                     <>
                       <Pressable onPress={() => handleRoundStatus(round.id, "paused")} style={styles.roundActionBtn} disabled={actionLoading}>
-                        <Text style={styles.roundActionBtnText}>⏸ Pause</Text>
+                        <Text style={styles.roundActionBtnText}>Pause</Text>
                       </Pressable>
                       <Pressable onPress={() => handleRoundStatus(round.id, "completed")} style={styles.roundActionBtn} disabled={actionLoading}>
-                        <Text style={styles.roundActionBtnText}>✓ Terminer</Text>
+                        <Text style={styles.roundActionBtnText}>Terminer</Text>
                       </Pressable>
                     </>
                   ) : round.status === "paused" ? (
                     <Pressable onPress={() => handleRoundStatus(round.id, "in_progress")} style={styles.roundActionBtn} disabled={actionLoading}>
-                      <Text style={styles.roundActionBtnText}>▶ Reprendre</Text>
+                      <Text style={styles.roundActionBtnText}>Reprendre</Text>
                     </Pressable>
                   ) : null}
                   <Pressable onPress={() => handleDeleteRound(round.id)} style={[styles.roundActionBtn, styles.roundActionBtnDanger]} disabled={actionLoading}>
-                    <Text style={styles.roundActionBtnTextDanger}>🗑 Supprimer</Text>
+                    <Text style={styles.roundActionBtnTextDanger}>Supprimer</Text>
                   </Pressable>
                 </View>
               ) : null}
@@ -601,7 +603,7 @@ function GameDetailView({
                         )}
                         {!isCompleted ? (
                           <Pressable onPress={() => startEditingRound(round)} style={styles.editScoresBtn}>
-                            <Text style={styles.editScoresBtnText}>✏ Saisir / modifier les scores</Text>
+                            <Text style={styles.editScoresBtnText}>Saisir / modifier les scores</Text>
                           </Pressable>
                         ) : null}
                       </>
@@ -683,7 +685,7 @@ function GameDetailView({
                         )}
                         {!isCompleted ? (
                           <Pressable onPress={() => startEditingRound(round)} style={styles.editScoresBtn}>
-                            <Text style={styles.editScoresBtnText}>✏ Saisir les résultats</Text>
+                            <Text style={styles.editScoresBtnText}>Saisir les résultats</Text>
                           </Pressable>
                         ) : null}
                       </>
@@ -698,7 +700,7 @@ function GameDetailView({
 
       {!isCompleted && (game?.rounds ?? []).length > 0 ? (
         <Pressable onPress={handleCompleteGame} style={[styles.successBtn, actionLoading && styles.btnDisabled]} disabled={actionLoading}>
-          {actionLoading ? <ActivityIndicator color={theme.colors.onPrimary} size="small" /> : <Text style={styles.successBtnText}>✓ Finaliser la partie</Text>}
+          {actionLoading ? <ActivityIndicator color={theme.colors.onPrimary} size="small" /> : <Text style={styles.successBtnText}>Finaliser la partie</Text>}
         </Pressable>
       ) : null}
     </ScrollView>
@@ -763,7 +765,8 @@ function NewGameView({
     >
       <View style={styles.header}>
         <Pressable onPress={onBack} hitSlop={8} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>← Retour</Text>
+          <Icon name="chevron-back" size={16} color={theme.colors.text} />
+          <Text style={styles.backBtnText}>Retour</Text>
         </Pressable>
         <Text style={styles.title}>Nouvelle partie</Text>
       </View>
@@ -801,7 +804,7 @@ function NewGameView({
             disabled={p.is_restricted}>
             <View style={styles.selectableCardRow}>
               <View style={[styles.checkBox, selected && styles.checkBoxSelected]}>
-                {selected ? <Text style={styles.checkMark}>✓</Text> : null}
+                {selected ? <Icon name="checkmark" size={18} color={theme.colors.primary} /> : null}
               </View>
               <View style={styles.selectableCardContent}>
                 <Text style={[styles.selectableCardTitle, p.is_restricted && { color: theme.colors.mutedText }]}>{p.name}</Text>
@@ -912,7 +915,8 @@ function VerifyCardView({
     >
       <View style={styles.header}>
         <Pressable onPress={onBack} hitSlop={8} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>← Retour</Text>
+          <Icon name="chevron-back" size={16} color={theme.colors.text} />
+          <Text style={styles.backBtnText}>Retour</Text>
         </Pressable>
         <Text style={styles.title}>Vérifier une carte</Text>
         <Text style={styles.subtitle}>Vérifiez la carte de membre d'un participant.</Text>
@@ -922,7 +926,7 @@ function VerifyCardView({
 
       {result !== null ? (
         <View style={[styles.verifyResultBox, result.valid ? styles.verifyResultValid : styles.verifyResultInvalid]}>
-          <Text style={styles.verifyResultTitle}>{result.valid ? "✓ Carte valide" : "✗ Carte invalide"}</Text>
+          <Text style={styles.verifyResultTitle}>{result.valid ? "Carte valide" : "Carte invalide"}</Text>
           {result.card ? (
             <>
               <Text style={styles.verifyResultText}>Référence : {result.card.reference}</Text>
@@ -962,7 +966,7 @@ function VerifyCardView({
         {selectedPlayer ? (
           <View style={styles.autocompleteSelectedBadge}>
             <Text style={styles.autocompleteSelectedText}>
-              ✓ {selectedPlayer.name}
+              {selectedPlayer.name}
               {selectedPlayer.linked_username ? `  @${selectedPlayer.linked_username}` : ""}
             </Text>
           </View>
@@ -983,7 +987,7 @@ function VerifyCardView({
                   p.is_restricted && { color: theme.colors.mutedText },
                 ]}>
                   {p.name}
-                  {p.is_restricted ? "  ⚠" : ""}
+                  {p.is_restricted ? " · restreint" : ""}
                 </Text>
                 {p.linked_username ? (
                   <Text style={styles.autocompleteItemMeta}>@{p.linked_username}</Text>
@@ -1096,7 +1100,7 @@ const createStyles = (theme: AppTheme) =>
     },
     dangerBtnText: { color: theme.colors.danger, fontFamily: theme.font.family.semibold, fontSize: theme.font.size.md },
     header: { marginBottom: theme.spacing.lg },
-    backBtn: { marginBottom: theme.spacing.sm },
+    backBtn: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", minHeight: 44, marginBottom: theme.spacing.sm },
     backBtnText: { color: theme.colors.primary, fontSize: theme.font.size.md },
     headerTitleRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, flexWrap: "wrap" },
     title: { fontSize: theme.font.size.xxl, fontFamily: theme.font.family.bold, color: theme.colors.text, marginBottom: 4 },

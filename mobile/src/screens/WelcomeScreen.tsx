@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon } from "../components/ui";
 import { Text } from "../components/ui/Typography";
 import { REGISTER_URL, TERMS_URL } from "../config/constants";
 import { useAppTheme } from "../context/ThemeContext";
@@ -38,13 +39,16 @@ export function WelcomeScreen({ onLoginPress, onRefereePress }: Props) {
 
         <View style={styles.featureRow}>
           <View style={styles.featurePill}>
-            <Text style={styles.featurePillText}>🏆 Classements</Text>
+            <Icon name="trophy-outline" size={15} color={theme.colors.primary} />
+            <Text style={styles.featurePillText}>Classements</Text>
           </View>
           <View style={styles.featurePill}>
-            <Text style={styles.featurePillText}>🎮 Parties</Text>
+            <Icon name="game-controller-outline" size={15} color={theme.colors.primary} />
+            <Text style={styles.featurePillText}>Parties</Text>
           </View>
           <View style={styles.featurePill}>
-            <Text style={styles.featurePillText}>👥 Espaces</Text>
+            <Icon name="people-outline" size={15} color={theme.colors.primary} />
+            <Text style={styles.featurePillText}>Espaces</Text>
           </View>
         </View>
       </View>
@@ -151,6 +155,9 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     justifyContent: "center",
   },
   featurePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     backgroundColor: theme.colors.card,
     borderRadius: theme.radius.pill,
     paddingHorizontal: 12,

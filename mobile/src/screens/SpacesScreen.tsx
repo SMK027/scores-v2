@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Image, RefreshControl, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon, IconButton } from "../components/ui";
 import { Text, TextInput } from "../components/ui/Typography";
 import { useAppTheme } from "../context/ThemeContext";
 import { useNotifications } from "../context/NotificationContext";
@@ -284,7 +285,8 @@ export function SpacesScreen({ token, user, onSelectSpace, onLogout, onOpenDashb
       <View style={styles.header}>
         <View style={styles.headerMain}>
           <Pressable style={styles.backButton} onPress={onOpenDashboard}>
-            <Text style={styles.backButtonText}>← Tableau de bord</Text>
+            <Icon name="chevron-back" size={16} color={theme.colors.text} />
+            <Text style={styles.backButtonText}>Tableau de bord</Text>
           </Pressable>
           <Text style={styles.title}>Mes espaces</Text>
           <Text style={styles.subtitle}>Gérez vos salons de jeu, {user.username}</Text>
@@ -298,16 +300,7 @@ export function SpacesScreen({ token, user, onSelectSpace, onLogout, onOpenDashb
                 <Text style={styles.profileAvatarText}>{getInitials(user)}</Text>
               )}
             </Pressable>
-            <Pressable style={styles.bellButton} onPress={onOpenNotifications}>
-              <Text style={styles.bellIcon}>🔔</Text>
-              {unreadCount > 0 ? (
-                <View style={styles.bellBadge}>
-                  <Text style={styles.bellBadgeText}>
-                    {unreadCount > 99 ? "99+" : String(unreadCount)}
-                  </Text>
-                </View>
-              ) : null}
-            </Pressable>
+            <IconButton icon="notifications-outline" label="Notifications" badge={unreadCount} onPress={onOpenNotifications} size={44} />
           </View>
           <Pressable style={styles.logoutButton} onPress={confirmLogout}>
             <Text style={styles.logoutButtonText}>Déconnexion</Text>
@@ -420,7 +413,7 @@ export function SpacesScreen({ token, user, onSelectSpace, onLogout, onOpenDashb
       />
 
       <Pressable style={styles.fab} onPress={onOpenCreateSpace}>
-        <Text style={styles.fabIcon}>+</Text>
+        <Icon name="add" size={28} color={theme.colors.onPrimary} />
       </Pressable>
 
       <ConfirmDialog
@@ -465,6 +458,9 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     marginRight: 10,
   },
   backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     alignSelf: "flex-start",
     marginBottom: 8,
   },

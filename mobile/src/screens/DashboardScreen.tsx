@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon } from "../components/ui";
 import { Text } from "../components/ui/Typography";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useAppTheme } from "../context/ThemeContext";
@@ -78,7 +79,7 @@ export function DashboardScreen({
       {/* Greeting */}
       <View style={styles.greetingCard}>
         <View style={styles.greetingLeft}>
-          <Text style={styles.greetingLabel}>{greeting} 👋</Text>
+          <Text style={styles.greetingLabel}>{greeting}</Text>
           <Text style={styles.greetingName}>{user.username}</Text>
           <Text style={styles.greetingHint}>Voici votre résumé d&apos;activité</Text>
         </View>
@@ -125,38 +126,38 @@ export function DashboardScreen({
           <View style={styles.alertsColumn}>
             {activeGamesCount > 0 ? (
               <Pressable style={styles.alertRow} onPress={onOpenSpaces}>
-                <Text style={styles.alertIcon}>🎮</Text>
+                <Icon name="game-controller-outline" size={20} color={theme.colors.primary} />
                 <View style={styles.alertContent}>
                   <Text style={styles.alertText}>
                     {activeGamesCount} partie{activeGamesCount > 1 ? "s" : ""} en cours
                   </Text>
                   <Text style={styles.alertSub}>Dans vos espaces</Text>
                 </View>
-                <Text style={styles.alertChevron}>›</Text>
+                <Icon name="chevron-forward" size={18} color={theme.colors.mutedText} />
               </Pressable>
             ) : null}
             {pendingInvitations.length > 0 ? (
               <Pressable style={[styles.alertRow, styles.alertRowWarning]} onPress={onOpenSpaces}>
-                <Text style={styles.alertIcon}>📨</Text>
+                <Icon name="mail-unread-outline" size={20} color={theme.colors.warning} />
                 <View style={styles.alertContent}>
                   <Text style={styles.alertText}>
                     {pendingInvitations.length} invitation{pendingInvitations.length > 1 ? "s" : ""} en attente
                   </Text>
                   <Text style={styles.alertSub}>Répondez depuis Mes espaces</Text>
                 </View>
-                <Text style={styles.alertChevron}>›</Text>
+                <Icon name="chevron-forward" size={18} color={theme.colors.mutedText} />
               </Pressable>
             ) : null}
             {unreadCount > 0 ? (
               <Pressable style={[styles.alertRow, styles.alertRowNotif]} onPress={onOpenNotifications}>
-                <Text style={styles.alertIcon}>🔔</Text>
+                <Icon name="notifications-outline" size={20} color={theme.colors.primary} />
                 <View style={styles.alertContent}>
                   <Text style={styles.alertText}>
                     {unreadCount} notification{unreadCount > 1 ? "s" : ""} non lue{unreadCount > 1 ? "s" : ""}
                   </Text>
                   <Text style={styles.alertSub}>Appuyez pour consulter</Text>
                 </View>
-                <Text style={styles.alertChevron}>›</Text>
+                <Icon name="chevron-forward" size={18} color={theme.colors.mutedText} />
               </Pressable>
             ) : null}
           </View>
@@ -171,7 +172,7 @@ export function DashboardScreen({
           onPress={onOpenSpaces}
         >
           <View style={[styles.navIconWrap, styles.navIcon_primary]}>
-            <Text style={styles.navIcon}>🏠</Text>
+            <Icon name="grid-outline" size={22} color={theme.colors.primary} />
           </View>
           <Text style={styles.navCardTitle}>Mes espaces</Text>
           <Text style={styles.navCardDesc}>Accédez à vos espaces et lancez une partie</Text>
@@ -181,7 +182,7 @@ export function DashboardScreen({
           onPress={onOpenProfile}
         >
           <View style={[styles.navIconWrap, styles.navIcon_brand]}>
-            <Text style={styles.navIcon}>👤</Text>
+            <Icon name="person-outline" size={22} color={theme.colors.brand} />
           </View>
           <Text style={styles.navCardTitle}>Mon profil</Text>
           <Text style={styles.navCardDesc}>Consultez et modifiez vos informations</Text>
@@ -194,13 +195,13 @@ export function DashboardScreen({
         onPress={onOpenReferee}
       >
         <View style={styles.refereeIconWrap}>
-          <Text style={styles.refereeIcon}>🏁</Text>
+          <Icon name="flag-outline" size={20} color={theme.colors.success} />
         </View>
         <View style={styles.refereeTextWrap}>
           <Text style={styles.refereeTitle}>Mode arbitre</Text>
           <Text style={styles.refereeDesc}>Gérez les scores en temps réel</Text>
         </View>
-        <Text style={styles.alertChevron}>›</Text>
+        <Icon name="chevron-forward" size={18} color={theme.colors.mutedText} />
       </Pressable>
 
       {/* Déconnexion */}

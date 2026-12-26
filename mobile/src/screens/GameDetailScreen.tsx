@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon } from "../components/ui";
 import { Text, TextInput } from "../components/ui/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -575,7 +576,8 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
     >
       <View style={styles.header}>
         <Pressable style={styles.navButton} onPress={onBack}>
-          <Text style={styles.navButtonText}>← Retour</Text>
+          <Icon name="chevron-back" size={16} color={theme.colors.text} />
+          <Text style={styles.navButtonText}>Retour</Text>
         </Pressable>
         <Pressable style={styles.navButton} onPress={loadDetails}>
           <Text style={styles.navButtonText}>↻ Rafraîchir</Text>
@@ -637,7 +639,7 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
               <Pressable style={styles.roundHeader} onPress={() => toggleRoundExpanded(round.id)}>
                 <View style={styles.roundHeaderMain}>
                   <Text style={styles.roundTitle}>Manche #{round.round_number}</Text>
-                  <Text style={styles.roundToggleIcon}>{isExpanded ? "▲" : "▼"}</Text>
+                  <Icon name={isExpanded ? "chevron-up" : "chevron-down"} size={18} color={theme.colors.mutedText} />
                 </View>
                 <View style={[styles.statusBadge, { backgroundColor: statusMeta.backgroundColor }]}>
                   <Text style={[styles.statusText, { color: statusMeta.textColor }]}>{statusMeta.label}</Text>
@@ -924,6 +926,9 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     marginBottom: 8,
   },
   navButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.card,

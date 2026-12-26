@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
+import { Icon } from "../components/ui";
 import { Text, TextInput } from "../components/ui/Typography";
-import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ApiError,
@@ -133,7 +133,8 @@ export function RefereeLoginScreen({
         {/* Header */}
         <View style={styles.header}>
           <Pressable onPress={onBack} hitSlop={8} style={styles.backBtn}>
-            <Text style={styles.backBtnText}>← Retour</Text>
+            <Icon name="chevron-back" size={16} color={theme.colors.text} />
+            <Text style={styles.backBtnText}>Retour</Text>
           </Pressable>
           <Text style={styles.title}>Accès arbitrage</Text>
           <Text style={styles.subtitle}>
@@ -213,11 +214,7 @@ export function RefereeLoginScreen({
                 hitSlop={8}
                 style={styles.eyeBtn}
               >
-                <Feather
-                  name={showPassword ? "eye-off" : "eye"}
-                  size={18}
-                  color={theme.colors.mutedText}
-                />
+                <Icon name={showPassword ? "eye-off-outline" : "eye-outline"} size={20} color={theme.colors.mutedText} />
               </Pressable>
             </View>
 
@@ -295,7 +292,7 @@ export function RefereeLoginScreen({
                       {loadingSessionId === s.session_id ? (
                         <ActivityIndicator color={theme.colors.onPrimary} size="small" />
                       ) : (
-                        <Text style={styles.sessionBtnText}>Accéder →</Text>
+                        <Text style={styles.sessionBtnText}>Accéder</Text>
                       )}
                     </Pressable>
                   </View>
@@ -314,7 +311,7 @@ const createStyles = (theme: AppTheme) =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     content: { padding: theme.spacing.lg },
     header: { marginBottom: theme.spacing.lg },
-    backBtn: { marginBottom: theme.spacing.md },
+    backBtn: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", minHeight: 44, marginBottom: theme.spacing.md },
     backBtnText: { color: theme.colors.primary, fontSize: theme.font.size.md },
     title: { fontSize: theme.font.size.xxl, fontFamily: theme.font.family.bold, color: theme.colors.text, marginBottom: 6 },
     subtitle: { fontSize: theme.font.size.md, color: theme.colors.mutedText },
