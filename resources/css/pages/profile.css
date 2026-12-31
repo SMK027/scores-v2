@@ -31,3 +31,22 @@
     color: var(--gray);
     font-size: 0.9rem;
 }
+
+/* Préférences de notification */
+.notif-prefs th[scope="row"] {
+    font-weight: 400;
+}
+
+.notif-prefs-label {
+    display: block;
+    font-weight: 600;
+}
+
+.notif-prefs-help {
+    display: block;
+}
+
+.notif-prefs input[type="checkbox"] {
+    width: 1.15rem;
+    height: 1.15rem;
+}

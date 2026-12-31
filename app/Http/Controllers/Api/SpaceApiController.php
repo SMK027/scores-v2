@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Services\ExpoPushNotifier;
 use App\Models\Space;
 use App\Models\SpaceMember;
 use App\Models\SpaceInvite;
@@ -285,12 +284,13 @@ class SpaceApiController extends ApiController
 
         $space = $this->spaceModel->findRow((int) $id);
         $inviterName = (string) ($this->userPayload['username'] ?? 'Un membre');
-        (new ExpoPushNotifier())->sendSpaceInvitation(
+        (new \App\Models\Notification())->createForUser(
             (int) $user['id'],
-            (int) $id,
-            $invitationId,
-            (string) ($space['name'] ?? 'Scores'),
-            $inviterName
+            \App\Models\Notification::TYPE_SPACE_INVITE,
+            '🏠 Invitation à un espace',
+            "{$inviterName} vous invite à rejoindre l'espace « " . ($space['name'] ?? 'Scores') . " ».",
+            '/spaces',
+            ['space_id' => (int) $id, 'invitation_id' => $invitationId]
         );
 
         ActivityLog::logSpace((int) $id, 'member.invite', $this->userId, 'user', $user['id'], ['username' => $username, 'role' => $role]);

@@ -7,6 +7,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 
 use App\Realtime\Realtime;
+use App\Services\NotificationPreferences;
+use App\Services\Notifier;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 
@@ -41,17 +43,31 @@ class Notification extends Model
     public const TYPE_SPACE_INVITE_ACCEPTED = 'space.invite_accepted';
     public const TYPE_SPACE_INVITE_DECLINED = 'space.invite_declined';
     public const TYPE_TICKET_ASSIGNED       = 'ticket.assigned';
+    public const TYPE_GAME_COMPLETED        = 'game.completed';
+    public const TYPE_COMPETITION_MATCH     = 'competition.match_ready';
+    public const TYPE_COMPETITION_RESULT    = 'competition.result';
 
     /**
-     * Crée une notification pour un utilisateur.
+     * Crée une notification pour un utilisateur, sur les canaux qu'il a choisis pour ce type
+     * (dans l'appli, push, email : voir NotificationPreferences). Retourne 0 si le canal
+     * « dans l'appli » est désactivé.
+     *
+     * @param array<string, mixed> $pushData données jointes au push (navigation dans l'appli mobile)
      */
     public function createForUser(
         int     $userId,
         string  $type,
         string  $title,
         string  $message,
-        ?string $url = null
+        ?string $url = null,
+        array   $pushData = []
     ): int {
+        $channels = NotificationPreferences::channels($userId, $type);
+        Notifier::queue($userId, $type, $title, $message, $url, $channels, $pushData);
+        if (!$channels['in_app']) {
+            return 0;
+        }
+
         $id = $this->insertRow([
             'user_id' => $userId,
             'type'    => $type,

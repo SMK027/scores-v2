@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\GameTypeApiController;
 use App\Http\Controllers\Api\LeaderboardApiController;
 use App\Http\Controllers\Api\MemberCardApiController;
 use App\Http\Controllers\Api\NotificationApiController;
+use App\Http\Controllers\Api\NotificationPreferencesApiController;
 use App\Http\Controllers\Api\PlayerApiController;
 use App\Http\Controllers\Api\ProfileApiController;
 use App\Http\Controllers\Api\RefereeApiController;
@@ -35,6 +36,8 @@ Route::delete('/me/push-token', [AuthApiController::class, 'unregisterPushToken'
 Route::get('/profile', [ProfileApiController::class, 'show']);
 Route::get('/profile/stats', [ProfileApiController::class, 'stats']);
 Route::get('/profile/badges', [ProfileApiController::class, 'badges']);
+Route::get('/profile/notification-preferences', [NotificationPreferencesApiController::class, 'show']);
+Route::put('/profile/notification-preferences', [NotificationPreferencesApiController::class, 'update']);
 Route::put('/profile', [ProfileApiController::class, 'update']);
 Route::put('/profile/password', [ProfileApiController::class, 'updatePassword']);
 Route::get('/spaces', [SpaceApiController::class, 'index']);

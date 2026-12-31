@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SpaceRequest;
 use Illuminate\Support\Facades\Gate;
-use App\Services\ExpoPushNotifier;
 use App\Support\SpaceAccess;
 use App\Models\ActivityLog;
 use App\Models\Notification;
@@ -304,23 +303,16 @@ class SpaceController extends Controller
         $invitationId = $this->invitationModel->invite((int) $id, $user['id'], $this->getCurrentUserId(), $role);
 
         $space = $this->spaceModel->findRow((int) $id);
-        $currentUser = (new User())->findRow($this->getCurrentUserId());
-        (new ExpoPushNotifier())->sendSpaceInvitation(
-            (int) $user['id'],
-            (int) $id,
-            $invitationId,
-            (string) ($space['name'] ?? 'Scores'),
-            (string) ($currentUser['username'] ?? 'Un membre')
-        );
 
-        // Notification in-app
+        // Notification (dans l'appli, push et email selon les préférences du destinataire)
         $inviterName = current_username() ?? 'Un membre';
         (new Notification())->createForUser(
             (int) $user['id'],
             Notification::TYPE_SPACE_INVITE,
-            '\ud83c\udfe0 Invitation \u00e0 un espace',
-            "{$inviterName} vous invite \u00e0 rejoindre l'espace \u00ab {$space['name']} \u00bb.",
-            '/spaces'
+            '🏠 Invitation à un espace',
+            "{$inviterName} vous invite à rejoindre l'espace « {$space['name']} ».",
+            '/spaces',
+            ['space_id' => (int) $id, 'invitation_id' => $invitationId]
         );
 
         ActivityLog::logSpace((int) $id, 'member.invite', $this->getCurrentUserId(), 'user', $user['id'], ['username' => $username, 'role' => $role]);
@@ -353,8 +345,8 @@ class SpaceController extends Controller
         (new Notification())->createForUser(
             (int) $invitation['invited_by'],
             Notification::TYPE_SPACE_INVITE_ACCEPTED,
-            '\u2705 Invitation accept\u00e9e',
-            "{$accepterName} a accept\u00e9 votre invitation pour l'espace \u00ab {$spaceName} \u00bb.",
+            '✅ Invitation acceptée',
+            "{$accepterName} a accepté votre invitation pour l'espace « {$spaceName} ».",
             '/spaces/' . $invitation['space_id']
         );
 
@@ -386,8 +378,8 @@ class SpaceController extends Controller
         (new Notification())->createForUser(
             (int) $invitation['invited_by'],
             Notification::TYPE_SPACE_INVITE_DECLINED,
-            '\u274c Invitation refus\u00e9e',
-            "{$declinerName} a refus\u00e9 l'invitation pour l'espace \u00ab {$spaceName} \u00bb.",
+            '❌ Invitation refusée',
+            "{$declinerName} a refusé l'invitation pour l'espace « {$spaceName} ».",
             '/spaces/' . $invitation['space_id']
         );
 

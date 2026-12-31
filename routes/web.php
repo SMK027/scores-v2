@@ -16,6 +16,7 @@ use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\LobbyController;
 use App\Http\Controllers\MemberCardController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NotificationPreferencesController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoundController;
@@ -79,6 +80,8 @@ Route::middleware('auth.user')->group(function (): void {
     Route::get('/profile/calendar/events', [ProfileController::class, 'calendarEvents']);
     Route::get('/profile/calendar', [ProfileController::class, 'calendar']);
     Route::get('/profile/edit', [ProfileController::class, 'editForm']);
+    Route::get('/profile/notifications', [NotificationPreferencesController::class, 'edit']);
+    Route::post('/profile/notifications', [NotificationPreferencesController::class, 'update']);
     Route::post('/profile/edit', [ProfileController::class, 'update']);
     Route::post('/profile/delete-request', [ProfileController::class, 'requestDeletion']);
     Route::get('/leaderboard', [LeaderboardController::class, 'index']);

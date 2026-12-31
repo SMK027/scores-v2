@@ -5,49 +5,42 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\PushDeviceToken;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Notifications push mobiles via l'API Expo Push.
+ * Notifications push mobiles via l'API Expo Push (envoi groupé, 100 messages par requête).
+ * Les jetons qu'Expo déclare désinscrits (application supprimée) sont oubliés.
  */
 class ExpoPushNotifier
 {
     private const ENDPOINT = 'https://exp.host/--/api/v2/push/send';
 
-    private PushDeviceToken $pushDeviceTokenModel;
+    private const BATCH = 100;
 
-    public function __construct()
+    /**
+     * Messages pour tous les appareils valides d'un compte.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<array<string, mixed>>
+     */
+    public static function messagesFor(int $userId, string $title, string $body, array $data = []): array
     {
-        $this->pushDeviceTokenModel = new PushDeviceToken();
+        $model = new PushDeviceToken();
+        $messages = [];
+        foreach ($model->findTokensByUser($userId) as $token) {
+            if ($model->isValidExpoPushToken($token)) {
+                $messages[] = ['to' => $token, 'title' => $title, 'body' => $body, 'sound' => 'default', 'data' => $data];
+            }
+        }
+
+        return $messages;
     }
 
-    public function sendSpaceInvitation(int $recipientUserId, int $spaceId, int $invitationId, string $spaceName, string $inviterName): void
+    /** @param list<array<string, mixed>> $messages */
+    public function send(array $messages): void
     {
-        $tokens = $this->pushDeviceTokenModel->findTokensByUser($recipientUserId);
-        if ($tokens === []) {
-            return;
-        }
-
-        $messages = [];
-        foreach ($tokens as $token) {
-            if (! $this->pushDeviceTokenModel->isValidExpoPushToken($token)) {
-                continue;
-            }
-
-            $messages[] = [
-                'to' => $token,
-                'title' => 'Nouvelle invitation',
-                'body' => sprintf('%s vous invite à rejoindre l\'espace %s.', $inviterName, $spaceName),
-                'sound' => 'default',
-                'data' => [
-                    'type' => 'space_invitation',
-                    'space_id' => $spaceId,
-                    'invitation_id' => $invitationId,
-                ],
-            ];
-        }
-
         if ($messages === []) {
             return;
         }
@@ -58,11 +51,17 @@ class ExpoPushNotifier
             $request = $request->withToken($accessToken);
         }
 
-        try {
-            $request->post(self::ENDPOINT, $messages);
-        } catch (\Throwable $e) {
-            if (config('app.debug')) {
-                Log::warning('Expo push notification failed for invitation #'.$invitationId.': '.$e->getMessage());
+        foreach (array_chunk($messages, self::BATCH) as $batch) {
+            try {
+                $tickets = $request->post(self::ENDPOINT, $batch)->json('data');
+            } catch (\Throwable $e) {
+                Log::warning('Expo push: envoi impossible (' . count($batch) . ' message(s)) : ' . $e->getMessage());
+                continue;
+            }
+            foreach (is_array($tickets) ? $tickets : [] as $i => $ticket) {
+                if (($ticket['status'] ?? null) === 'error' && ($ticket['details']['error'] ?? null) === 'DeviceNotRegistered' && isset($batch[$i]['to'])) {
+                    DB::table('push_device_tokens')->where('expo_push_token', $batch[$i]['to'])->delete();
+                }
             }
         }
     }
