@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Season;
 use App\Models\Space;
 use App\Services\SpaceRecords;
 use App\Services\SpaceStatistics;
@@ -32,12 +33,17 @@ class StatController extends Controller
             $this->redirect('/spaces');
         }
 
+        $range = Season::resolve((int) $id, $this->request()->query('season'));
+        $cacheKey = 'space-dashboard:' . (int) $id . ':' . ($range['from_day'] ?? '') . ':' . ($range['to_day'] ?? '');
+
         return $this->render('stats/index', [
-            'title'        => 'Statistiques',
-            'currentSpace' => $space,
-            'spaceRole'    => $member['role'],
-            'activeMenu'   => 'stats',
-        ] + StatsCache::remember('space-dashboard:' . (int) $id, fn () => $statistics->dashboard((int) $id)));
+            'title'          => 'Statistiques',
+            'currentSpace'   => $space,
+            'spaceRole'      => $member['role'],
+            'activeMenu'     => 'stats',
+            'seasons'        => (new Season())->findBySpace((int) $id),
+            'selectedSeason' => $range['season'],
+        ] + StatsCache::remember($cacheKey, fn () => $statistics->dashboard((int) $id, $range['from_day'], $range['to_day'])));
     }
 
     /**
@@ -53,12 +59,16 @@ class StatController extends Controller
             $this->redirect('/spaces');
         }
 
+        $range = Season::resolve((int) $id, $this->request()->query('season'));
+
         return $this->render('stats/records', [
-            'title'        => 'Records',
-            'currentSpace' => $space,
-            'spaceRole'    => $member['role'],
-            'activeMenu'   => 'stats',
-            'records'      => $records->cached((int) $id),
+            'title'          => 'Records',
+            'currentSpace'   => $space,
+            'spaceRole'      => $member['role'],
+            'activeMenu'     => 'stats',
+            'records'        => $records->cached((int) $id, $range['from'], $range['to']),
+            'seasons'        => (new Season())->findBySpace((int) $id),
+            'selectedSeason' => $range['season'],
         ]);
     }
 }

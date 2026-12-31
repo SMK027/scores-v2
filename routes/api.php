@@ -87,6 +87,7 @@ Route::put('/spaces/{id}/games/{gid}/rounds/{rid}/status', [GameApiController::c
 Route::delete('/spaces/{id}/games/{gid}/rounds/{rid}', [GameApiController::class, 'deleteRound']);
 Route::get('/spaces/{id}/stats', [StatApiController::class, 'index']);
 Route::get('/spaces/{id}/records', [StatApiController::class, 'records']);
+Route::get('/spaces/{id}/seasons', [StatApiController::class, 'seasons']);
 Route::get('/spaces/{id}/search', [SearchApiController::class, 'index']);
 Route::get('/leaderboard', [LeaderboardApiController::class, 'index']);
 Route::get('/spaces/{id}/competitions', [CompetitionApiController::class, 'index'])->middleware('feature:competitions');

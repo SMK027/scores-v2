@@ -54,7 +54,8 @@ class PlayerController extends Controller
         $players = $this->playerModel->findBySpace((int) $id);
 
         // Calculer les stats par manches (rounds) pour chaque joueur
-        ['played' => $played, 'won' => $won] = RoundTally::count('space_id', (int) $id);
+        $range = \App\Models\Season::resolve((int) $id, $this->request()->query('season'));
+        ['played' => $played, 'won' => $won] = RoundTally::count('space_id', (int) $id, $range['from_day'], $range['to_day']);
         foreach ($players as &$player) {
             $pid = (int) $player['id'];
             $player['rounds_played'] = $played[$pid] ?? 0;
@@ -73,6 +74,8 @@ class PlayerController extends Controller
             'activeMenu'   => 'players',
             'players'      => $players,
             'isLinked'     => $isLinked,
+            'seasons'        => (new \App\Models\Season())->findBySpace((int) $id),
+            'selectedSeason' => $range['season'],
         ]);
     }
 

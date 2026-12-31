@@ -3,8 +3,14 @@
 @section('content')
 <div class="page-header">
     <h1>🥇 Records</h1>
-    <a href="/spaces/{!! (int) $currentSpace['id'] !!}/stats" class="btn btn-outline">← Statistiques</a>
+    <div class="d-flex gap-1 flex-wrap align-center">
+        @include('partials.season_select', ['path' => '/spaces/' . (int) $currentSpace['id'] . '/records'])
+        <a href="/spaces/{!! (int) $currentSpace['id'] !!}/stats" class="btn btn-outline">← Statistiques</a>
+    </div>
 </div>
+@if ($selectedSeason)
+    <p class="text-muted">Saison <strong>{{ $selectedSeason['name'] }}</strong> : du {{ format_date($selectedSeason['starts_on'], 'd/m/Y') }} au {{ format_date($selectedSeason['ends_on'], 'd/m/Y') }}.</p>
+@endif
 
 @include('partials.space_records', ['records' => $records])
 

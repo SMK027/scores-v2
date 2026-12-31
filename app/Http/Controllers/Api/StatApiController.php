@@ -16,6 +16,29 @@ use App\Models\GamePlayer;
 class StatApiController extends ApiController
 {
     /**
+     * GET /api/spaces/{id}/seasons — saisons (la plus récente d'abord) avec leur podium ;
+     * ?season={sid} ajoute le classement complet de cette saison.
+     */
+    public function seasons(string $id)
+    {
+        $this->requireAuth();
+        $this->checkSpaceAccess((int) $id);
+
+        $seasons = (new \App\Models\Season())->findBySpace((int) $id);
+        foreach ($seasons as &$season) {
+            $season['podium'] = $season['state'] === 'upcoming' ? [] : array_slice(\App\Http\Controllers\SeasonController::standings((int) $id, $season), 0, 3);
+        }
+        unset($season);
+
+        $payload = ['success' => true, 'seasons' => $seasons];
+        $range = \App\Models\Season::resolve((int) $id, $this->request()->query('season'));
+        if ($range['season'] !== null) {
+            $payload['standings'] = \App\Http\Controllers\SeasonController::standings((int) $id, $range['season']);
+        }
+        $this->json($payload);
+    }
+
+    /**
      * GET /api/spaces/{id}/records — records de l'espace (par type de jeu et globaux).
      */
     public function records(string $id)
@@ -25,7 +48,11 @@ class StatApiController extends ApiController
 
         $this->json([
             'success' => true,
-            'records' => (new \App\Services\SpaceRecords())->cached((int) $id),
+            'records' => (function () use ($id) {
+                $range = \App\Models\Season::resolve((int) $id, $this->request()->query('season'));
+
+                return (new \App\Services\SpaceRecords())->cached((int) $id, $range['from'], $range['to']);
+            })(),
         ]);
     }
 

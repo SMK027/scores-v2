@@ -77,3 +77,44 @@
     margin-top: .25rem;
     font-weight: 600;
 }
+
+/* Saisons */
+.season-select {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.season-select-label {
+    margin: 0;
+    color: var(--gray);
+    font-size: var(--text-sm);
+}
+
+.season-select .form-control {
+    width: auto;
+    min-width: 12rem;
+}
+
+.season-list {
+    display: grid;
+    gap: 1rem;
+}
+
+.season-title {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.season-podium {
+    display: grid;
+    gap: .35rem;
+    margin: .5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.season-medal {
+    display: inline-block;
+    width: 1.5rem;
+}

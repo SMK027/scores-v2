@@ -20,10 +20,10 @@ class RoundTally
      * @param 'space_id'|'competition_id' $scope Colonne de games servant de filtre
      * @return array{played: array<int, int>, won: array<int, int>}
      */
-    public static function count(string $scope, int $id): array
+    public static function count(string $scope, int $id, ?string $fromDay = null, ?string $toDay = null): array
     {
         if ($scope === 'space_id') {
-            return self::fromAggregates($id);
+            return self::fromAggregates($id, $fromDay, $toDay);
         }
         $column = 'competition_id';
 
@@ -59,15 +59,18 @@ class RoundTally
     }
 
     /**
-     * Portée espace : lue dans les agrégats player_day_stats (voir PlayerStats).
+     * Portée espace : lue dans les agrégats player_day_stats (voir PlayerStats), bornée
+     * en jours entiers (saisons) si demandé.
      *
      * @return array{played: array<int, int>, won: array<int, int>}
      */
-    private static function fromAggregates(int $spaceId): array
+    private static function fromAggregates(int $spaceId, ?string $fromDay, ?string $toDay): array
     {
         PlayerStats::flush();
         $rows = DB::table('player_day_stats')
             ->where('space_id', $spaceId)
+            ->when($fromDay !== null, fn ($q) => $q->where('day', '>=', $fromDay))
+            ->when($toDay !== null, fn ($q) => $q->where('day', '<=', $toDay))
             ->groupBy('player_id')
             ->selectRaw('player_id, SUM(played) AS played, SUM(won) AS won')
             ->get();

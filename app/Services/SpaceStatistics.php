@@ -20,9 +20,9 @@ class SpaceStatistics
     /**
      * Toutes les données du tableau de bord.
      */
-    public function dashboard(int $spaceId): array
+    public function dashboard(int $spaceId, ?string $fromDay = null, ?string $toDay = null): array
     {
-        $performance = $this->roundPerformance($spaceId);
+        $performance = $this->roundPerformance($spaceId, $fromDay, $toDay);
 
         return [
             'overview'         => $this->overview($spaceId),
@@ -139,9 +139,9 @@ class SpaceStatistics
      *
      * @return list<array{id: int, name: string, rounds_played: int, rounds_won: int, win_rate: float}>
      */
-    public function roundPerformance(int $spaceId): array
+    public function roundPerformance(int $spaceId, ?string $fromDay = null, ?string $toDay = null): array
     {
-        ['played' => $roundsPlayed, 'won' => $roundsWon] = RoundTally::count('space_id', $spaceId);
+        ['played' => $roundsPlayed, 'won' => $roundsWon] = RoundTally::count('space_id', $spaceId, $fromDay, $toDay);
 
         $result = [];
         foreach (Player::query()->where('space_id', $spaceId)->select('id', 'name')->toBase()->get() as $player) {

@@ -4,8 +4,15 @@
 <div class="stats-page">
 <div class="page-header">
     <h1>📊 Statistiques</h1>
-    <a href="/spaces/{!! (int) $currentSpace['id'] !!}/records" class="btn btn-outline">🥇 Records</a>
+    <div class="d-flex gap-1 flex-wrap align-center">
+        @include('partials.season_select', ['path' => '/spaces/' . (int) $currentSpace['id'] . '/stats'])
+        <a href="/spaces/{!! (int) $currentSpace['id'] !!}/seasons" class="btn btn-outline">🗓️ Saisons</a>
+        <a href="/spaces/{!! (int) $currentSpace['id'] !!}/records{{ $selectedSeason ? '?season=' . (int) $selectedSeason['id'] : '' }}" class="btn btn-outline">🥇 Records</a>
+    </div>
 </div>
+@if ($selectedSeason)
+    <div class="alert alert-info mb-3">Saison <strong>{{ $selectedSeason['name'] }}</strong> ({{ format_date($selectedSeason['starts_on'], 'd/m/Y') }} – {{ format_date($selectedSeason['ends_on'], 'd/m/Y') }}) : le joueur le plus actif et le top joueurs portent sur cette période ; les autres chiffres couvrent tout l'historique.</div>
+@endif
 
 <!-- Vue d'ensemble -->
 <div class="stats-grid mb-3">
