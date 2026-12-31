@@ -1,0 +1,69 @@
+/* -----------------------------------------------------------
+   Bandeaux globaux du site (annonces, maintenance)
+   Sous la barre de navigation, sur toute la largeur.
+   ----------------------------------------------------------- */
+.site-banners {
+    display: flex;
+    flex-direction: column;
+}
+
+.site-banner {
+    border-bottom: 1px solid var(--border);
+    border-left: 4px solid var(--site-banner-accent, var(--info));
+    background: var(--site-banner-bg, var(--info-tint));
+    color: var(--site-banner-text, var(--text-info));
+    font-size: var(--text-md);
+}
+
+.site-banner-inner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+}
+
+.site-banner-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.site-banner-body p {
+    margin: 0;
+    white-space: pre-line;
+}
+
+.site-banner-link {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+.site-banner-close {
+    flex-shrink: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font-size: 1.15rem;
+    line-height: 1;
+    padding: 0.15rem 0.35rem;
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    opacity: 0.75;
+}
+
+.site-banner-close:hover,
+.site-banner-close:focus-visible {
+    opacity: 1;
+    background: rgba(127, 127, 127, 0.15);
+}
+
+.site-banner-info    { --site-banner-accent: var(--info);    --site-banner-bg: var(--info-tint);    --site-banner-text: var(--text-info); }
+.site-banner-success { --site-banner-accent: var(--success); --site-banner-bg: var(--success-tint); --site-banner-text: var(--text-success); }
+.site-banner-warning { --site-banner-accent: var(--warning); --site-banner-bg: var(--warning-tint); --site-banner-text: var(--text-warning); }
+.site-banner-danger  { --site-banner-accent: var(--danger);  --site-banner-bg: var(--danger-tint);  --site-banner-text: var(--text-danger); }
+
+.site-banner[hidden] {
+    display: none;
+}

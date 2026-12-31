@@ -71,6 +71,7 @@
                 <a href="/admin/fail2ban" class="btn btn-outline">🛡️ Fail2ban</a>
                 <a href="/admin/leaderboard-criteria" class="btn btn-outline">🏆 Critères leaderboard</a>
                 <a href="/admin/features" class="btn btn-outline">🎛️ Fonctionnalités</a>
+                <a href="/admin/maintenance" class="btn btn-outline">🛠️ Maintenance</a>
             </div>
         </div>
     </div>

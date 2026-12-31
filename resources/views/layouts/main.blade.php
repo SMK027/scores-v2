@@ -76,6 +76,8 @@
         </div>
     </nav>
 
+    @include('partials.site_banners')
+
     @if (session()->get('impersonator_id'))
     <div style="background:var(--warning,#f59e0b);color:#000;text-align:center;padding:.5rem 1rem;font-weight:600;font-size:.95em;position:sticky;top:0;z-index:1100;">
         🎭 Vous contrôlez le compte de <strong>{{ current_username() }}</strong>

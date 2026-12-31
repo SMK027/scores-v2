@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\PlayerApiController;
 use App\Http\Controllers\Api\ProfileApiController;
 use App\Http\Controllers\Api\RefereeApiController;
 use App\Http\Controllers\Api\SearchApiController;
+use App\Http\Controllers\Api\SiteApiController;
 use App\Http\Controllers\Api\SpaceApiController;
 use App\Http\Controllers\Api\StatApiController;
 use App\Http\Controllers\Api\TicketApiController;
@@ -24,6 +25,7 @@ Route::get('/health', function () {
 
     return response()->json($report, $report['status'] === 'fail' ? 503 : 200)->header('Cache-Control', 'no-store');
 });
+Route::get('/site-status', [SiteApiController::class, 'status']);
 Route::post('/login', [AuthApiController::class, 'login']);
 Route::post('/register', [AuthApiController::class, 'register'])->middleware(['throttle:auth-email', 'feature:registration']);
 Route::get('/me', [AuthApiController::class, 'me']);

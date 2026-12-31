@@ -29,6 +29,8 @@
         </div>
     </nav>
 
+    @include('partials.site_banners')
+
     <main class="main-content" id="main-content" tabindex="-1">
         <div class="container">
             @include('partials.flash')

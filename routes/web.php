@@ -240,6 +240,8 @@ Route::middleware('auth.user')->group(function (): void {
         Route::post('/admin/monitoring/slow-queries/clear', [Admin\MonitoringController::class, 'clearSlowQueries']);
         Route::get('/admin/features', [Admin\SiteController::class, 'features']);
         Route::post('/admin/features', [Admin\SiteController::class, 'updateFeatures']);
+        Route::get('/admin/maintenance', [Admin\SiteController::class, 'maintenance']);
+        Route::post('/admin/maintenance', [Admin\SiteController::class, 'updateMaintenance']);
         Route::get('/admin/spaces/{id}/restrictions', [Admin\SpaceController::class, 'spaceRestrictions']);
         Route::post('/admin/spaces/{id}/restrictions', [Admin\SpaceController::class, 'updateSpaceRestrictions']);
         Route::get('/admin/spaces/{id}/schedule-deletion', [Admin\SpaceController::class, 'scheduleDeletion']);

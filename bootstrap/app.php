@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnforceBans;
+use App\Http\Middleware\EnforceMaintenance;
 use App\Http\Middleware\RestoreRememberedLogin;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\VerifyCsrfToken;
@@ -37,7 +38,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'space.role' => \App\Http\Middleware\RequireSpaceRole::class,
             'feature'    => \App\Http\Middleware\RequireFeature::class,
         ]);
-        $middleware->web(append: [RestoreRememberedLogin::class, EnforceBans::class]);
+        $middleware->web(append: [RestoreRememberedLogin::class, EnforceMaintenance::class, EnforceBans::class]);
+        $middleware->api(append: [EnforceMaintenance::class]);
         $middleware->replaceInGroup('web', PreventRequestForgery::class, VerifyCsrfToken::class);
 
         $middleware->encryptCookies(except: [RestoreRememberedLogin::COOKIE]);
