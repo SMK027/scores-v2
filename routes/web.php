@@ -242,6 +242,13 @@ Route::middleware('auth.user')->group(function (): void {
         Route::post('/admin/features', [Admin\SiteController::class, 'updateFeatures']);
         Route::get('/admin/maintenance', [Admin\SiteController::class, 'maintenance']);
         Route::post('/admin/maintenance', [Admin\SiteController::class, 'updateMaintenance']);
+        Route::get('/admin/announcements', [Admin\AnnouncementController::class, 'index']);
+        Route::get('/admin/announcements/create', [Admin\AnnouncementController::class, 'createForm']);
+        Route::post('/admin/announcements/create', [Admin\AnnouncementController::class, 'create']);
+        Route::get('/admin/announcements/{aid}/edit', [Admin\AnnouncementController::class, 'editForm']);
+        Route::post('/admin/announcements/{aid}/edit', [Admin\AnnouncementController::class, 'update']);
+        Route::post('/admin/announcements/{aid}/toggle', [Admin\AnnouncementController::class, 'toggle']);
+        Route::post('/admin/announcements/{aid}/delete', [Admin\AnnouncementController::class, 'delete']);
         Route::get('/admin/spaces/{id}/restrictions', [Admin\SpaceController::class, 'spaceRestrictions']);
         Route::post('/admin/spaces/{id}/restrictions', [Admin\SpaceController::class, 'updateSpaceRestrictions']);
         Route::get('/admin/spaces/{id}/schedule-deletion', [Admin\SpaceController::class, 'scheduleDeletion']);
