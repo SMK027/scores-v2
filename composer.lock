@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "488095833db6871659f5f8eccd7153dd",
+    "content-hash": "fa32175f84bae876b13fdd36a97f50c8",
     "packages": [
         {
             "name": "brick/math",
@@ -2480,6 +2480,59 @@
             ],
             "time": "2026-11-28T14:18:10+00:00",
             "published-time": "2026-11-28T14:27:18+00:00"
+        },
+        {
+            "name": "leofranz/supervision-client",
+            "version": "v1.3.0",
+            "source": {
+                "type": "git",
+                "url": "ssh://git@git.leofranz.fr:2222/lfranz26/supervision-package.git",
+                "reference": "7f72cf499a32d008aa61a66eff2205f256143ef0"
+            },
+            "require": {
+                "ext-openssl": "*",
+                "illuminate/console": "^11.0|^12.0|^13.0",
+                "illuminate/http": "^11.0|^12.0|^13.0",
+                "illuminate/support": "^11.0|^12.0|^13.0",
+                "illuminate/validation": "^11.0|^12.0|^13.0",
+                "illuminate/view": "^11.0|^12.0|^13.0",
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^9.0|^10.0|^11.0",
+                "phpunit/phpunit": "^11.0|^12.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "LeoFranz\\SupervisionClient\\SupervisionServiceProvider"
+                    ],
+                    "aliases": {
+                        "Supervision": "LeoFranz\\SupervisionClient\\Facades\\Supervision"
+                    }
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "LeoFranz\\SupervisionClient\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "LeoFranz\\SupervisionClient\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Client Laravel pour la plateforme de supervision centralisée, avec fallback local.",
+            "time": "2026-12-24T10:56:39+00:00"
         },
         {
             "name": "masterminds/html5",

@@ -224,6 +224,26 @@ Le conteneur exécute `php artisan schedule:run` chaque minute (`routes/console.
 - `/admin/monitoring` : santé des services, erreurs serveur regroupées (rouvertes si elles se reproduisent)
   et requêtes SQL lentes (`SLOW_QUERY_MS`, 1000 ms par défaut). Aucun service externe.
 
+## Validation superviseur
+
+Les opérations sensibles exigent l'accord d'un superviseur habilité
+([leofranz/supervision-client](https://git.leofranz.fr/lfranz26/supervision), dépôt Git privé) :
+maintenance et fonctionnalités, bannissements, rôles, restrictions, prise de contrôle et
+réinitialisation de mot de passe, suppression programmée et import d'espace, restauration de joueurs,
+politique de mots de passe, fail2ban, critères du classement et types de jeux globaux. Pendant une
+prise de contrôle de compte, toute modification faite au nom de l'utilisateur est aussi supervisée.
+La liste est dans `config/supervision.php` (middleware `supervise:<permission>`).
+
+- `.env` : `SUPERVISION_KEY` (clé de l'application sur le serveur de supervision). Sans clé, les
+  opérations supervisées sont refusées.
+- Après avoir renseigné la clé : `php artisan supervision:sync` (envoie les permissions, récupère les
+  superviseurs) ; la synchronisation est ensuite planifiée automatiquement.
+- Construction de l'image de production : l'agent SSH de l'hôte doit détenir une clé ayant accès au
+  dépôt (`docker compose build --ssh default`, déjà configuré dans `docker-compose.yml`).
+- CI : secret GitHub `SUPERVISION_DEPLOY_KEY` (clé de déploiement en lecture seule).
+- Tests : désactivée par `SUPERVISION_ENABLED=false` (phpunit.xml) ; `tests/Feature/SupervisionTest.php`
+  la réactive avec `Supervision::fake()`.
+
 ## Sécurité
 
 - **Injection SQL** : requêtes préparées partout

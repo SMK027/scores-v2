@@ -2,11 +2,14 @@ version: '3.8'
 
 services:
   # Image de production (Dockerfile, cible prod) : code, vendor et assets inclus dans l'image.
-  # Déployer : git pull && docker compose up -d --build
+  # Déployer : git pull && docker compose up -d --build (agent SSH chargé avec la clé du dépôt de supervision)
   app:
     build:
       context: .
       target: prod
+      # Agent SSH de l'hôte pour le dépôt privé du package de supervision (étape vendor).
+      ssh:
+        - default
     image: scores-app:prod
     container_name: scores_app
     ports:
@@ -40,6 +43,9 @@ services:
     build:
       context: .
       target: prod
+      # Agent SSH de l'hôte pour le dépôt privé du package de supervision (étape vendor).
+      ssh:
+        - default
     image: scores-app:prod
     container_name: scores_reverb
     working_dir: /var/www/html

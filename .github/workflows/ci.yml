@@ -51,6 +51,13 @@ jobs:
           path: ~/.composer/cache/files
           key: composer-${{ hashFiles('composer.lock') }}
 
+      # Dépôt Git privé du package de supervision : clé de déploiement (lecture seule) en secret.
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SUPERVISION_DEPLOY_KEY }}
+
+      - run: mkdir -p ~/.ssh && ssh-keyscan -p 2222 git.leofranz.fr >> ~/.ssh/known_hosts
+
       - run: composer install --no-interaction --no-progress --prefer-dist
 
       - uses: actions/setup-node@v4

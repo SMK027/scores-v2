@@ -67,6 +67,10 @@
                 ⚠️ L'import écrase toutes les données de l'espace (types de jeu, joueurs, compétitions, parties, manches, scores, commentaires),
                 mais conserve les membres.
             </p>
+            @if (config('supervision.enabled', true))
+                {{-- Le fichier ne survit pas au rejeu de la page de validation : le superviseur valide dans ce formulaire. --}}
+                <x-supervision::fields label="Validation superviseur" help="L'import doit être autorisé par un superviseur : identifiant et code PIN, ou badge scanné." />
+            @endif
             <div class="form-group">
                 <button type="submit" class="btn btn-warning" data-confirm="Confirmer l'import ? Toutes les données actuelles de l'espace seront remplacées (sauf membres).">
                     ⬆️ Importer et écraser les données

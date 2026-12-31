@@ -22,6 +22,9 @@
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
+        <!-- Supervision : exigée seulement par les tests qui la réactivent (SupervisionTest), jamais d'appel réseau. -->
+        <env name="SUPERVISION_ENABLED" value="false" force="true"/>
+        <env name="SUPERVISION_KEY" value="" force="true"/>
         <env name="CACHE_STORE" value="array" force="true"/>
         <env name="JWT_SECRET" value="test_jwt_secret" force="true"/>
         <!-- SQL spécifique MariaDB : base de test dédiée (créée par docker/mariadb/init) -->

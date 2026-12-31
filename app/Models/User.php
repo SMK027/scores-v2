@@ -24,6 +24,7 @@ use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
  * @property string|null $account_status
  * @property bool|int    $is_anonymized
  * @property string|null $restrictions
+ * @property-read string $name Nom affiché aux superviseurs (voir getNameAttribute)
  */
 class User extends Model implements AuthenticatableContract
 {
@@ -32,6 +33,23 @@ class User extends Model implements AuthenticatableContract
     protected $table = 'users';
 
     protected $hidden = ['password_hash'];
+
+    /**
+     * Auteur transmis à la plateforme de supervision (le package lit auth()->user()->name).
+     * Pendant une prise de contrôle, le membre du staff réel apparaît avec le compte utilisé.
+     */
+    public function getNameAttribute(): string
+    {
+        $username = (string) ($this->attributes['username'] ?? '');
+        $request = request();
+        $impersonator = $request->hasSession() ? $request->session()->get('impersonator_username') : null;
+
+        if ($impersonator && (int) auth()->id() === (int) $this->getKey()) {
+            return $impersonator . ' (en tant que ' . $username . ')';
+        }
+
+        return $username;
+    }
 
     /** Pas de colonne remember_token : « se souvenir de moi » via la table remember_tokens. */
     public function memberships(): HasMany

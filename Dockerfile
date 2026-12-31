@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # =============================================================================
 # Image de l'application Scores (PHP 8.4 + Apache), en plusieurs étapes.
 #
@@ -21,8 +22,11 @@ RUN npm run build
 FROM composer:2 AS vendor
 WORKDIR /build
 COPY composer.json composer.lock ./
+# leofranz/supervision-client vient d'un dépôt Git privé (SSH, port 2222) : la clé reste sur l'hôte,
+# transmise par l'agent SSH de BuildKit (docker compose build --ssh default), jamais copiée dans l'image.
+RUN mkdir -p ~/.ssh && ssh-keyscan -p 2222 git.leofranz.fr >> ~/.ssh/known_hosts
 # Les scripts (package:discover) ont besoin de l'application : lancés plus bas, après la copie du code.
-RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader \
+RUN --mount=type=ssh composer install --no-dev --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader \
         --ignore-platform-req=ext-gd --ignore-platform-req=ext-pcntl --ignore-platform-req=ext-bcmath
 
 # --- Base commune ---------------------------------------------------------------
