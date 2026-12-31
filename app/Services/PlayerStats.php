@@ -32,14 +32,12 @@ class PlayerStats
     /** @var array<int, true> manches à résoudre de nouveau après écriture (date de fin posée) */
     private static array $dirtyRounds = [];
 
-    private static bool $registered = false;
-
+    /** Appelé au démarrage de chaque application (une par requête, une par test). */
     public static function register(): void
     {
-        if (self::$registered) {
-            return;
-        }
-        self::$registered = true;
+        self::$dirtyDays = [];
+        self::$dirtySpaces = [];
+        self::$dirtyRounds = [];
         app()->terminating(static fn () => self::flush());
     }
 

@@ -164,6 +164,7 @@ Route::middleware('auth.user')->group(function (): void {
         Route::post('/spaces/{id}/lobbies/invitations/{invId}/decline', [LobbyController::class, 'declineInvite'])->middleware('feature:interactive_games,lobbies');
         Route::get('/spaces/{id}/play/{sid}/lobby', [LobbyController::class, 'returnToLobby'])->middleware('feature:interactive_games,lobbies');
         Route::get('/spaces/{id}/stats', [StatController::class, 'index']);
+        Route::get('/spaces/{id}/records', [StatController::class, 'records']);
         Route::get('/spaces/{id}/search', [SearchController::class, 'index']);
         Route::get('/spaces/{id}/contact', [ContactController::class, 'index']);
         Route::get('/spaces/{id}/contact/create', [ContactController::class, 'createForm'])->middleware('feature:contact');

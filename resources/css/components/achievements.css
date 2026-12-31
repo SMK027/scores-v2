@@ -1,0 +1,79 @@
+/* Badges (profil) et records (statistiques d'espace) */
+.badge-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: .75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.badge-tile {
+    display: flex;
+    gap: .75rem;
+    align-items: flex-start;
+    padding: .75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius);
+    background: var(--surface);
+}
+
+.badge-tile-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    font-size: 1.15rem;
+    background: var(--gray-lighter);
+    color: var(--gray);
+}
+
+.badge-tile-body {
+    display: flex;
+    flex-direction: column;
+    gap: .1rem;
+    min-width: 0;
+}
+
+.badge-tile-title {
+    font-weight: 600;
+}
+
+.badge-tile-tier {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--gray);
+}
+
+.badge-tile-bronze .badge-tile-icon { background: #f6e3d3; color: #8a4b1c; }
+.badge-tile-silver .badge-tile-icon { background: #e6e9ef; color: #4b5565; }
+.badge-tile-gold .badge-tile-icon { background: #fbefc5; color: #7a5a00; }
+.badge-tile-platinum .badge-tile-icon { background: var(--primary-tint); color: var(--primary); }
+.badge-tile-bronze .badge-tile-tier { color: #8a4b1c; }
+.badge-tile-gold .badge-tile-tier { color: #7a5a00; }
+.badge-tile-platinum .badge-tile-tier { color: var(--primary); }
+.badge-tile-locked { opacity: .65; }
+
+@media (prefers-color-scheme: dark) {
+    .badge-tile-bronze .badge-tile-icon { background: #3b2618; color: #f0b98d; }
+    .badge-tile-silver .badge-tile-icon { background: #2a2f3a; color: #c5cbd6; }
+    .badge-tile-gold .badge-tile-icon { background: #3a3014; color: #f2d36b; }
+    .badge-tile-bronze .badge-tile-tier { color: #f0b98d; }
+    .badge-tile-gold .badge-tile-tier { color: #f2d36b; }
+}
+
+.records-highlights {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: .75rem;
+}
+
+.records-holder {
+    margin-top: .25rem;
+    font-weight: 600;
+}

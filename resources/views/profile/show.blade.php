@@ -111,6 +111,8 @@
             </div>
         </div>
         @endif
+
+        @include('partials.badges', ['badges' => $badges])
         </div>
     </div>
 </div>

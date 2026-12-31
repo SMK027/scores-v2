@@ -4,6 +4,7 @@
 <div class="stats-page">
 <div class="page-header">
     <h1>📊 Statistiques</h1>
+    <a href="/spaces/{!! (int) $currentSpace['id'] !!}/records" class="btn btn-outline">🥇 Records</a>
 </div>
 
 <!-- Vue d'ensemble -->

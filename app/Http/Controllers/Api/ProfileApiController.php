@@ -140,6 +140,17 @@ class ProfileApiController extends ApiController
     }
 
     /**
+     * GET /api/profile/badges — badges du compte connecté.
+     */
+    public function badges()
+    {
+        $this->requireAuth();
+
+        $result = \App\Services\StatsCache::remember('badges:' . $this->userId, fn () => (new \App\Services\Badges())->forUser((int) $this->userId));
+        $this->json(['success' => true, 'badges' => $result['badges']]);
+    }
+
+    /**
      * PUT /api/profile/password
      * Body: { current_password, new_password, new_password_confirm }
      */

@@ -16,6 +16,20 @@ use App\Models\GamePlayer;
 class StatApiController extends ApiController
 {
     /**
+     * GET /api/spaces/{id}/records — records de l'espace (par type de jeu et globaux).
+     */
+    public function records(string $id)
+    {
+        $this->requireAuth();
+        $this->checkSpaceAccess((int) $id);
+
+        $this->json([
+            'success' => true,
+            'records' => (new \App\Services\SpaceRecords())->cached((int) $id),
+        ]);
+    }
+
+    /**
      * GET /api/spaces/{id}/stats
      */
     public function index(string $id)

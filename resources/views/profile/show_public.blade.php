@@ -92,6 +92,8 @@
         @else
         <p class="text-muted mt-2">Aucune statistique disponible pour cet utilisateur.</p>
         @endif
+
+        @include('partials.badges', ['badges' => $badges])
     </div>
 </div>
 

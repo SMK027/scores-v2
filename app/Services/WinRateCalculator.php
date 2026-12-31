@@ -8,6 +8,7 @@ use App\Models\Player;
 use App\Models\RoundScore;
 use App\Models\SpaceMember;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Taux de victoire d'un compte, tous espaces confondus.
@@ -53,7 +54,11 @@ class WinRateCalculator
             $spaceNames[(int) $row->space_id] = (string) $row->space_name;
         }
 
-        // Manches terminées où ces joueurs ont un score
+        if ($dateFrom === null && $dateTo === null) {
+            return $this->fromAggregates($playerIdToSpace, $spaceNames);
+        }
+
+        // Période : manches terminées où ces joueurs ont un score
         $rounds = RoundScore::query()
             ->from('round_scores as rs')
             ->join('rounds as r', fn ($join) => $join->on('r.id', '=', 'rs.round_id')->where('r.status', '=', 'completed'))
@@ -80,8 +85,6 @@ class WinRateCalculator
             ->groupBy('round_id');
 
         $spaceStats = [];
-        $totalPlayed = 0;
-        $totalWon = 0;
 
         foreach ($rounds as $round) {
             $scores = $scoresByRound->get($round->round_id);
@@ -100,15 +103,53 @@ class WinRateCalculator
 
                 $spaceStats[$spaceId] ??= ['played' => 0, 'won' => 0];
                 $spaceStats[$spaceId]['played']++;
-                $totalPlayed++;
 
                 if ((float) $score->score === $best) {
                     $spaceStats[$spaceId]['won']++;
-                    $totalWon++;
                 }
             }
         }
 
+        return $this->summarize($spaceStats, $spaceNames);
+    }
+
+    /**
+     * Sans période : lecture des agrégats player_day_stats (voir PlayerStats), même résultat.
+     *
+     * @param array<int, int> $playerIdToSpace
+     * @param array<int, string> $spaceNames
+     * @return array{rounds_played: int, rounds_won: int, win_rate: float, spaces_played: int, breakdown: list<array{space_name: string, played: int, won: int, rate: ?float}>}|null
+     */
+    private function fromAggregates(array $playerIdToSpace, array $spaceNames): ?array
+    {
+        PlayerStats::flush();
+        $rows = DB::table('player_day_stats')
+            ->whereIn('player_id', array_keys($playerIdToSpace))
+            ->groupBy('player_id')
+            ->selectRaw('player_id, SUM(played) AS played, SUM(won) AS won')
+            ->get();
+
+        $spaceStats = [];
+        foreach ($rows as $row) {
+            $spaceId = $playerIdToSpace[(int) $row->player_id];
+            $spaceStats[$spaceId] ??= ['played' => 0, 'won' => 0];
+            $spaceStats[$spaceId]['played'] += (int) $row->played;
+            $spaceStats[$spaceId]['won'] += (int) $row->won;
+        }
+        $spaceStats = array_filter($spaceStats, static fn (array $s): bool => $s['played'] > 0);
+
+        return $this->summarize($spaceStats, $spaceNames);
+    }
+
+    /**
+     * @param array<int, array{played: int, won: int}> $spaceStats
+     * @param array<int, string> $spaceNames
+     * @return array{rounds_played: int, rounds_won: int, win_rate: float, spaces_played: int, breakdown: list<array{space_name: string, played: int, won: int, rate: ?float}>}|null
+     */
+    private function summarize(array $spaceStats, array $spaceNames): ?array
+    {
+        $totalPlayed = array_sum(array_column($spaceStats, 'played'));
+        $totalWon = array_sum(array_column($spaceStats, 'won'));
         if ($totalPlayed === 0) {
             return null;
         }

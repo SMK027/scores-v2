@@ -34,6 +34,7 @@
 @import './components/modal.css';
 @import './components/toast.css';
 @import './components/pagination.css';
+@import './components/achievements.css';
 @import './pages/calendar.css';
 @import './pages/monitoring.css';
 @import './responsive/laptop.css';

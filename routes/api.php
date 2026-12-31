@@ -34,6 +34,7 @@ Route::post('/me/push-token', [AuthApiController::class, 'registerPushToken']);
 Route::delete('/me/push-token', [AuthApiController::class, 'unregisterPushToken']);
 Route::get('/profile', [ProfileApiController::class, 'show']);
 Route::get('/profile/stats', [ProfileApiController::class, 'stats']);
+Route::get('/profile/badges', [ProfileApiController::class, 'badges']);
 Route::put('/profile', [ProfileApiController::class, 'update']);
 Route::put('/profile/password', [ProfileApiController::class, 'updatePassword']);
 Route::get('/spaces', [SpaceApiController::class, 'index']);
@@ -84,6 +85,7 @@ Route::put('/spaces/{id}/games/{gid}/rounds/{rid}/scores', [GameApiController::c
 Route::put('/spaces/{id}/games/{gid}/rounds/{rid}/status', [GameApiController::class, 'updateRoundStatus']);
 Route::delete('/spaces/{id}/games/{gid}/rounds/{rid}', [GameApiController::class, 'deleteRound']);
 Route::get('/spaces/{id}/stats', [StatApiController::class, 'index']);
+Route::get('/spaces/{id}/records', [StatApiController::class, 'records']);
 Route::get('/spaces/{id}/search', [SearchApiController::class, 'index']);
 Route::get('/leaderboard', [LeaderboardApiController::class, 'index']);
 Route::get('/spaces/{id}/competitions', [CompetitionApiController::class, 'index'])->middleware('feature:competitions');

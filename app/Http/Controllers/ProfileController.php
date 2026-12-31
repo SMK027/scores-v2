@@ -44,6 +44,7 @@ class ProfileController extends Controller
             'title'    => 'Mon profil',
             'user'     => $user,
             'winStats' => $this->computeGlobalWinRate($userId),
+            'badges'   => $this->badgesFor($userId),
         ]);
     }
 
@@ -473,6 +474,12 @@ class ProfileController extends Controller
         return StatsCache::remember('win-rate:' . $userId, fn () => (new WinRateCalculator())->forUser($userId));
     }
 
+    /** @return list<array<string, mixed>> */
+    private function badgesFor(int $userId): array
+    {
+        return StatsCache::remember('badges:' . $userId, fn () => (new \App\Services\Badges())->forUser($userId))['badges'];
+    }
+
     /**
      * Validation simple du format date (YYYY-MM-DD).
      */
@@ -504,6 +511,7 @@ class ProfileController extends Controller
             'title'    => 'Profil de ' . $user['username'],
             'user'     => $user,
             'winStats' => $this->computeGlobalWinRate((int) $user['id']),
+            'badges'   => $this->badgesFor((int) $user['id']),
         ]);
     }
 
