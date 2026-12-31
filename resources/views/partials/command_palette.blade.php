@@ -20,10 +20,10 @@
             ['Parties', '/games', '🎮', 'historique'],
             ['Joueurs', '/players', '👥', ''],
             ['Types de jeux', '/game-types', '🃏', ''],
-            ['Jouer en ligne', '/play', '🕹️', 'morpion yams salon lobby'],
+            ...(feature_enabled('interactive_games') ? [['Jouer en ligne', '/play', '🕹️', 'morpion yams salon lobby']] : []),
             ['Statistiques', '/stats', '📈', 'classement stats'],
             ['Rechercher dans l\'espace', '/search', '🔍', 'commentaires'],
-            ['Compétitions', '/competitions', '🏆', 'tournoi'],
+            ...(feature_enabled('competitions') ? [['Compétitions', '/competitions', '🏆', 'tournoi']] : []),
         ] as [$label, $path, $icon, $kw]) {
             $commands[] = $cmd($label, "/spaces/{$sid}{$path}", $sname, $icon, $kw);
         }
@@ -36,7 +36,7 @@
 
     foreach ([
         ['Mes espaces', '/spaces', '🗂️', 'accueil invitations'],
-        ['Créer un espace', '/spaces/create', '➕', 'nouveau espace'],
+        ...(feature_enabled('space_creation') ? [['Créer un espace', '/spaces/create', '➕', 'nouveau espace']] : []),
         ['Leaderboard', '/leaderboard', '🏅', 'classement global'],
         ['Mon calendrier', '/profile/calendar', '📅', 'historique agenda'],
         ['Mon profil', '/profile', '👤', 'compte'],

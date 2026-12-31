@@ -312,6 +312,9 @@ class ProfileController extends Controller
 
         if ($removeAvatar) {
             $avatarPath = '__REMOVE__';
+        } elseif (isset($this->uploadedFiles()['avatar']) && $this->uploadedFiles()['avatar']['error'] === UPLOAD_ERR_OK
+            && !feature_enabled('avatar_upload')) {
+            $errors[] = \App\Support\Features::disabledMessage('avatar_upload');
         } elseif (isset($this->uploadedFiles()['avatar']) && $this->uploadedFiles()['avatar']['error'] === UPLOAD_ERR_OK) {
             $stored = (new \App\Services\AvatarStorage())->store($this->request()->file('avatar'), $userId);
             if ($stored['error'] !== null) {

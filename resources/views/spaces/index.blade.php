@@ -11,7 +11,9 @@
            class="btn btn-sm {!! ($currentSort ?? '') === 'created_at' ? 'btn-primary' : 'btn-outline' !!}">Date de création</a>
         <a href="/spaces?sort=role"
            class="btn btn-sm {!! ($currentSort ?? '') === 'role' ? 'btn-primary' : 'btn-outline' !!}">Rôle</a>
+        @if (feature_enabled('space_creation'))
         <a href="/spaces/create" class="btn btn-primary btn-sm" style="margin-left:auto;">+ Créer un espace</a>
+        @endif
     </div>
     <div class="mt-1">
         <input type="search" id="spaces-search" placeholder="Rechercher un espace…"
@@ -69,7 +71,9 @@
     <div class="empty-state">
         <div class="empty-icon">🏠</div>
         <p>Vous n'avez pas encore d'espace.<br>Créez-en un pour commencer à enregistrer vos parties !</p>
+        @if (feature_enabled('space_creation'))
         <a href="/spaces/create" class="btn btn-primary">Créer mon premier espace</a>
+        @endif
     </div>
 @else
     <div class="card-grid" id="spaces-grid">

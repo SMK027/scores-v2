@@ -35,7 +35,7 @@
             <a href="/spaces/{!! $currentSpace['id'] !!}/games/create" class="btn btn-primary">🎮 Nouvelle partie</a>
             <a href="/spaces/{!! $currentSpace['id'] !!}/players/create" class="btn btn-outline">👤 Ajouter un joueur</a>
             <a href="/spaces/{!! $currentSpace['id'] !!}/game-types/create" class="btn btn-outline">🃏 Nouveau type de jeu</a>
-            @if (!empty($linkedPlayer))
+            @if (!empty($linkedPlayer) && feature_enabled('member_cards'))
                 <a href="/spaces/{!! $currentSpace['id'] !!}/players/{!! $linkedPlayer['id'] !!}/card" class="btn btn-outline">🪪 Ma carte de membre</a>
             @endif
         </div>

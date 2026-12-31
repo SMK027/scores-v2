@@ -235,3 +235,11 @@ function round_status_class(string $status): string
         default       => 'badge-secondary',
     };
 }
+
+/**
+ * Fonctionnalité du site utilisable par l'utilisateur courant (voir App\Support\Features).
+ */
+function feature_enabled(string $key): bool
+{
+    return \App\Support\Features::enabled($key);
+}

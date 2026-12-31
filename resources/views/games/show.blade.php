@@ -416,7 +416,9 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
             @endforeach
         @endif
 
-        @if (is_authenticated())
+        @if (is_authenticated() && !feature_enabled('comments'))
+            <p class="text-muted text-small mt-2">L'ajout de commentaires est temporairement désactivé.</p>
+        @elseif (is_authenticated())
             <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/comments" class="mt-2">
                 {!! csrf_field() !!}
                 <div class="form-group">

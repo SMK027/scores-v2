@@ -62,7 +62,9 @@
     @endforeach
 </div>
 
-@if ($ticket['status'] !== 'closed')
+@if ($ticket['status'] !== 'closed' && !feature_enabled('contact'))
+    <div class="alert alert-info">Les réponses aux tickets sont temporairement désactivées.</div>
+@elseif ($ticket['status'] !== 'closed')
     <div class="card">
         <div class="card-body">
             <form method="POST" action="/spaces/{!! $currentSpace['id'] !!}/contact/{!! $ticket['id'] !!}/reply">

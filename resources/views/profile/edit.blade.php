@@ -21,9 +21,13 @@
                         <div class="profile-avatar" id="avatarPlaceholder">👤</div>
                     @endif
                 </div>
+                @if (feature_enabled('avatar_upload'))
                 <input type="file" id="avatarInput" name="avatar" class="form-control"
                        accept="image/jpeg,image/png,image/gif,image/webp">
                 <span class="form-hint">JPG, PNG, GIF ou WebP. Max 5 Mo.</span>
+                @else
+                <span class="form-hint">L'envoi de nouvelles photos de profil est temporairement désactivé.</span>
+                @endif
                 @if (!empty($user['avatar']))
                     <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;margin-top:0.5rem;">
                         <input type="checkbox" name="remove_avatar" value="1">

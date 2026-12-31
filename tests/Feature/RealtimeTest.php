@@ -67,6 +67,9 @@ class RealtimeTest extends TestCase
     public function test_private_channel_authorization(): void
     {
         config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.key' => 'k', 'broadcasting.connections.reverb.secret' => 's', 'broadcasting.connections.reverb.app_id' => '1']);
+        // Les canaux sont déclarés au démarrage sur le driver par défaut (null sans .env Reverb, en CI) :
+        // les redéclarer sur le driver reverb configuré ci-dessus.
+        require base_path('routes/channels.php');
         $member = $this->createUser();
         $outsider = $this->createUser();
         $spaceId = DB::table('spaces')->insertGetId(['name' => 'Club', 'created_by' => $member->id]);

@@ -35,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.user'  => \App\Http\Middleware\Authenticate::class,
             'role'       => \App\Http\Middleware\RequireGlobalRole::class,
             'space.role' => \App\Http\Middleware\RequireSpaceRole::class,
+            'feature'    => \App\Http\Middleware\RequireFeature::class,
         ]);
         $middleware->web(append: [RestoreRememberedLogin::class, EnforceBans::class]);
         $middleware->replaceInGroup('web', PreventRequestForgery::class, VerifyCsrfToken::class);

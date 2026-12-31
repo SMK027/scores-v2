@@ -37,7 +37,9 @@
                 </div>
             </form>
             <p class="text-center text-muted text-small mt-2">
+                @if (feature_enabled('registration'))
                 Pas encore de compte ? <a href="/register">Créer un compte</a>
+                @endif
             </p>
         </div>
     </div>

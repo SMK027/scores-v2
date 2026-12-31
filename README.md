@@ -245,6 +245,9 @@ Le conteneur exécute `php artisan schedule:run` chaque minute (`routes/console.
 
 ## Tests
 
+Intégration continue : `.github/workflows/ci.yml` lance à chaque push (`main`, `feat/**`) et pull request les tests
+sur MariaDB 10.11, Larastan, le build Vite, ainsi que `tsc` et `expo-doctor` pour l'application mobile.
+
 Les tests utilisent une base MariaDB dédiée `scores_test` (créée automatiquement au premier démarrage
 de MariaDB par `docker/mariadb/init`, sinon : `CREATE DATABASE scores_test;` + droits pour `scores_user`).
 Un garde-fou interrompt les tests si la base configurée n'est pas `scores_test`.

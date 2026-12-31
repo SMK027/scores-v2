@@ -42,6 +42,7 @@
     </div>
 </div>
 
+@if (feature_enabled('space_transfer'))
 <div class="card mb-3">
     <div class="card-header">
         <h3>Export / Import des données</h3>
@@ -74,6 +75,7 @@
         </form>
     </div>
 </div>
+@endif
 
 <div class="card">
     <div class="card-header">

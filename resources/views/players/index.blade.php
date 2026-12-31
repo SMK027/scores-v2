@@ -54,8 +54,10 @@
                                 <td class="text-right">
                                     @if (in_array($spaceRole, ['admin', 'manager']))
                                         <div class="btn-group">
+                                            @if (feature_enabled('member_cards'))
                                             <a href="/spaces/{!! $currentSpace['id'] !!}/players/{!! $player['id'] !!}/card"
                                                class="btn btn-sm btn-outline" title="Carte de membre">🪪</a>
+                                            @endif
                                             <a href="/spaces/{!! $currentSpace['id'] !!}/players/{!! $player['id'] !!}/edit"
                                                class="btn btn-sm btn-outline">Modifier</a>
                                             <form class="d-inline" method="POST" action="/spaces/{!! $currentSpace['id'] !!}/players/{!! $player['id'] !!}/delete">
@@ -64,7 +66,7 @@
                                                         data-undo="Joueur supprimé.">Supprimer</button>
                                             </form>
                                         </div>
-                                    @elseif (!empty($player['user_id']) && (int)$player['user_id'] === (int)current_user_id())
+                                    @elseif (!empty($player['user_id']) && (int)$player['user_id'] === (int)current_user_id() && feature_enabled('member_cards'))
                                         <a href="/spaces/{!! $currentSpace['id'] !!}/players/{!! $player['id'] !!}/card"
                                            class="btn btn-sm btn-outline" title="Ma carte de membre">🪪 Ma carte</a>
                                     @elseif (empty($player['user_id']) && !$isLinked)

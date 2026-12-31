@@ -3,7 +3,9 @@
 @section('content')
 <div class="page-header">
     <h1>🕹️ Jeux en ligne</h1>
+    @if (feature_enabled('lobbies'))
     <a href="/spaces/{!! $currentSpace['id'] !!}/lobbies" class="btn btn-outline btn-sm">🏠 Salons de jeu</a>
+    @endif
 </div>
 
 @php

@@ -5,7 +5,9 @@
     <h1>🎲 Gérez vos parties de jeux</h1>
     <p>Enregistrez vos scores, suivez vos statistiques et comparez-vous avec vos amis. Tarot, Belotte, Yams et bien plus encore !</p>
     <div class="btn-group">
+        @if (feature_enabled('registration'))
         <a href="/register" class="btn btn-primary btn-lg">Créer un compte</a>
+        @endif
         <a href="/login" class="btn btn-outline btn-lg">Se connecter</a>
     </div>
 </div>

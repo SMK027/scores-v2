@@ -36,6 +36,7 @@ $actionLabels = [
     'contact_ticket_reply'           => 'Réponse à un ticket',
     'contact_ticket_status'          => 'Changement de statut de ticket',
     'fail2ban.update'                => 'Mise à jour Fail2Ban',
+    'site.features_update'           => 'Fonctionnalités du site modifiées',
     'global_game_type.create'        => 'Création type de jeu global',
     'global_game_type.delete'        => 'Suppression type de jeu global',
     'global_game_type.update'        => 'Modification type de jeu global',

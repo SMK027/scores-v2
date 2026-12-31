@@ -3,14 +3,18 @@
 @section('content')
 <div class="page-header">
     <h1>📬 Contact modération</h1>
+    @if (feature_enabled('contact'))
     <a href="/spaces/{!! $currentSpace['id'] !!}/contact/create" class="btn btn-primary">+ Nouveau ticket</a>
+    @endif
 </div>
 
 @if (empty($tickets['data']))
     <div class="empty-state">
         <div class="empty-icon">📬</div>
         <p>Aucun ticket de contact.</p>
+        @if (feature_enabled('contact'))
         <a href="/spaces/{!! $currentSpace['id'] !!}/contact/create" class="btn btn-primary">Contacter la modération</a>
+        @endif
     </div>
 @else
     <div class="card">

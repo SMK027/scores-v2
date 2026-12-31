@@ -68,7 +68,9 @@
                     </div>
                 @else
                     <a href="/login" class="btn btn-sm btn-outline">Connexion</a>
+                    @if (feature_enabled('registration'))
                     <a href="/register" class="btn btn-sm btn-primary">Inscription</a>
+                    @endif
                 @endif
             </div>
         </div>
@@ -104,18 +106,22 @@
                 <a href="/spaces/{!! $currentSpace['id'] !!}/game-types" class="sidebar-link {!! ($activeMenu ?? '') === 'game-types' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'game-types') aria-current="page"@endif>
                     <span aria-hidden="true">🃏</span> Types de jeux
                 </a>
+                @if (feature_enabled('interactive_games'))
                 <a href="/spaces/{!! $currentSpace['id'] !!}/play" class="sidebar-link {!! ($activeMenu ?? '') === 'play' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'play') aria-current="page"@endif>
                     <span aria-hidden="true">🕹️</span> Jouer en ligne
                 </a>
+                @endif
                 <a href="/spaces/{!! $currentSpace['id'] !!}/stats" class="sidebar-link {!! ($activeMenu ?? '') === 'stats' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'stats') aria-current="page"@endif>
                     <span aria-hidden="true">📈</span> Statistiques
                 </a>
                 <a href="/spaces/{!! $currentSpace['id'] !!}/search" class="sidebar-link {!! ($activeMenu ?? '') === 'search' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'search') aria-current="page"@endif>
                     <span aria-hidden="true">🔍</span> Rechercher
                 </a>
+                @if (feature_enabled('competitions'))
                 <a href="/spaces/{!! $currentSpace['id'] !!}/competitions" class="sidebar-link {!! ($activeMenu ?? '') === 'competitions' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'competitions') aria-current="page"@endif>
                     <span aria-hidden="true">🏆</span> Compétitions
                 </a>
+                @endif
                 @if (isset($spaceRole) && in_array($spaceRole, ['admin', 'manager']))
                 <a href="/spaces/{!! $currentSpace['id'] !!}/contact" class="sidebar-link {!! ($activeMenu ?? '') === 'contact' ? 'active' : '' !!}" @if (($activeMenu ?? '') === 'contact') aria-current="page"@endif>
                     <span aria-hidden="true">📬</span> Contact
