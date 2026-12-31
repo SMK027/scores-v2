@@ -155,6 +155,7 @@
             'space.invite':          '🏠',
             'space.invite_accepted': '✅',
             'space.invite_declined': '❌',
+            'ticket.assigned':       '📬',
         };
         return icons[type] || '🔔';
     }

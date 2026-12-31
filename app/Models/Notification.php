@@ -40,6 +40,7 @@ class Notification extends Model
     public const TYPE_SPACE_INVITE          = 'space.invite';
     public const TYPE_SPACE_INVITE_ACCEPTED = 'space.invite_accepted';
     public const TYPE_SPACE_INVITE_DECLINED = 'space.invite_declined';
+    public const TYPE_TICKET_ASSIGNED       = 'ticket.assigned';
 
     /**
      * Crée une notification pour un utilisateur.

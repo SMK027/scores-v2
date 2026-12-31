@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\ContactTicket;
 use App\Models\ContactMessage;
+use App\Models\TicketCategory;
 use App\Models\ActivityLog;
 
 /**
@@ -35,6 +36,7 @@ class TicketApiController extends ApiController
         $status = $this->request()->query()['status'] ?? '';
 
         $result = $this->ticketModel->findBySpace((int) $id, $page, 20, $status);
+        $result['data'] = array_map([ContactTicket::class, 'forSpace'], $result['data']);
 
         $this->json(['success' => true, ...$result]);
     }
@@ -54,7 +56,7 @@ class TicketApiController extends ApiController
         $subject  = trim($data['subject'] ?? '');
         $body     = trim($data['body'] ?? '');
 
-        if (!array_key_exists($category, ContactTicket::CATEGORIES)) {
+        if (!array_key_exists($category, TicketCategory::activeOptions())) {
             $this->error('Catégorie invalide.');
         }
         if ($subject === '' || mb_strlen($subject) > 255) {
@@ -70,6 +72,7 @@ class TicketApiController extends ApiController
             'category' => $category,
             'subject'  => $subject,
             'status'   => 'open',
+            'priority' => TicketCategory::defaultPriority($category),
         ]);
 
         $this->messageModel->insertRow([
@@ -86,7 +89,7 @@ class TicketApiController extends ApiController
         $ticket   = $this->ticketModel->findWithDetails($ticketId);
         $messages = $this->messageModel->findByTicket($ticketId);
 
-        $this->json(['success' => true, 'ticket' => $ticket, 'messages' => $messages], 201);
+        $this->json(['success' => true, 'ticket' => ContactTicket::forSpace($ticket), 'messages' => $messages], 201);
     }
 
     /**
@@ -104,7 +107,7 @@ class TicketApiController extends ApiController
 
         $messages = $this->messageModel->findByTicket((int) $tid);
 
-        $this->json(['success' => true, 'ticket' => $ticket, 'messages' => $messages]);
+        $this->json(['success' => true, 'ticket' => ContactTicket::forSpace($ticket), 'messages' => $messages]);
     }
 
     /**
@@ -142,6 +145,16 @@ class TicketApiController extends ApiController
         $updatedTicket = $this->ticketModel->findWithDetails((int) $tid);
         $messages      = $this->messageModel->findByTicket((int) $tid);
 
-        $this->json(['success' => true, 'ticket' => $updatedTicket, 'messages' => $messages]);
+        $this->json(['success' => true, 'ticket' => ContactTicket::forSpace($updatedTicket), 'messages' => $messages]);
+    }
+
+    /**
+     * GET /api/ticket-categories — catégories proposées à la création d'un ticket.
+     */
+    public function categories()
+    {
+        $this->requireAuth();
+
+        $this->json(['success' => true, 'categories' => TicketCategory::activeForApi()]);
     }
 }

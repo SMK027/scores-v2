@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
-use App\Models\ContactTicket;
+use App\Models\TicketCategory;
 use Illuminate\Validation\Rule;
 
 /**
@@ -15,7 +15,7 @@ class ContactTicketRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'category' => ['required', Rule::in(array_keys(ContactTicket::CATEGORIES))],
+            'category' => ['required', Rule::in(array_keys(TicketCategory::activeOptions()))],
             'subject'  => ['required', 'string', 'max:255'],
             'body'     => ['required', 'string', 'max:10000'],
         ];

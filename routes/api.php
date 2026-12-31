@@ -63,6 +63,7 @@ Route::post('/spaces/{id}/players', [PlayerApiController::class, 'create']);
 Route::put('/spaces/{id}/players/{pid}', [PlayerApiController::class, 'update']);
 Route::delete('/spaces/{id}/players/{pid}', [PlayerApiController::class, 'delete']);
 Route::post('/spaces/{id}/players/{pid}/link', [PlayerApiController::class, 'linkSelf']);
+Route::get('/ticket-categories', [TicketApiController::class, 'categories']);
 Route::get('/spaces/{id}/tickets', [TicketApiController::class, 'index']);
 Route::post('/spaces/{id}/tickets', [TicketApiController::class, 'create'])->middleware('feature:contact');
 Route::get('/spaces/{id}/tickets/{tid}', [TicketApiController::class, 'show']);

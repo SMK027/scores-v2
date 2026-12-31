@@ -15,21 +15,25 @@
     <a href="/admin/contact" class="btn btn-outline">← Retour</a>
 </div>
 
-<div class="card mb-3">
+<div class="ticket-admin-grid mb-3">
+<div class="card">
     <div class="card-body">
         <div class="d-flex gap-1 flex-wrap mb-2">
             <div><strong>Espace :</strong> {{ $ticket['space_name'] }}</div>
             <div><strong>Auteur :</strong> {{ $ticket['author_username'] }}</div>
         </div>
-        <p><strong>Catégorie :</strong> {{ \App\Models\ContactTicket::CATEGORIES[$ticket['category']] ?? $ticket['category'] }}</p>
         <p><strong>Sujet :</strong> {{ $ticket['subject'] }}</p>
-        <p><strong>Statut :</strong> <span class="badge {!! $statusBadge !!}">{{ \App\Models\ContactTicket::STATUSES[$ticket['status']] ?? $ticket['status'] }}</span></p>
+        <p><strong>Statut :</strong> <span class="badge {!! $statusBadge !!}">{{ \App\Models\ContactTicket::statusLabel($ticket['status']) }}</span></p>
         <p><strong>Créé le :</strong> {!! date('d/m/Y H:i', strtotime($ticket['created_at'])) !!}</p>
+        @if ($ticket['assigned_at'])
+            <p class="text-muted text-small">Assigné à {{ $ticket['assignee_username'] ?? '—' }} le {{ date('d/m/Y H:i', strtotime($ticket['assigned_at'])) }}</p>
+        @endif
 
         <!-- Modifier le statut -->
         <form method="POST" action="/admin/contact/{!! $ticket['id'] !!}/status" class="d-flex gap-1 align-center mt-2">
             {!! csrf_field() !!}
-            <select name="status" class="form-control w-auto">
+            <label for="status" class="sr-only">Statut</label>
+            <select name="status" id="status" class="form-control w-auto">
                 @foreach ($statuses as $key => $label)
                     <option value="{{ $key }}" {!! $ticket['status'] === $key ? 'selected' : '' !!}>{{ $label }}</option>
                 @endforeach
@@ -37,6 +41,60 @@
             <button type="submit" class="btn btn-sm btn-outline">Mettre à jour</button>
         </form>
     </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h3>Tri</h3></div>
+    <div class="card-body">
+        <form method="POST" action="/admin/contact/{!! $ticket['id'] !!}/triage">
+            {!! csrf_field() !!}
+            <div class="form-group">
+                <label for="category" class="form-label">Catégorie</label>
+                <select name="category" id="category" class="form-control">
+                    @foreach ($categories as $key => $label)
+                        <option value="{{ $key }}" @selected($ticket['category'] === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="priority" class="form-label">Priorité</label>
+                <select name="priority" id="priority" class="form-control">
+                    @foreach ($priorities as $key => $label)
+                        <option value="{{ $key }}" @selected($ticket['priority'] === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="assigned_to" class="form-label">Responsable</label>
+                <select name="assigned_to" id="assigned_to" class="form-control">
+                    <option value="">— Personne —</option>
+                    @foreach ($staff as $id => $name)
+                        <option value="{{ $id }}" @selected((int) $ticket['assigned_to'] === (int) $id)>{{ $name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            @if ($tags)
+            <fieldset class="form-group">
+                <legend class="form-label">Étiquettes</legend>
+                <div class="ticket-tags">
+                    @foreach ($tags as $tag)
+                        <label class="ticket-tag ticket-tag-choice" style="--tag-color: {{ $tag['color'] }};">
+                            <input type="checkbox" name="tags[]" value="{{ $tag['id'] }}" @checked(in_array((int) $tag['id'], $ticketTagIds, true))>
+                            {{ $tag['name'] }}
+                        </label>
+                    @endforeach
+                </div>
+            </fieldset>
+            @endif
+            <div class="d-flex gap-1 flex-wrap">
+                <button type="submit" class="btn btn-primary btn-sm">Enregistrer</button>
+                @if ((int) $ticket['assigned_to'] !== (int) current_user_id())
+                    <button type="submit" name="assign_me" value="1" class="btn btn-outline btn-sm">Me l'assigner</button>
+                @endif
+            </div>
+        </form>
+    </div>
+</div>
 </div>
 
 <h2>Conversation</h2>

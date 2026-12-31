@@ -241,6 +241,14 @@ Route::middleware('auth.user')->group(function (): void {
         Route::post('/admin/monitoring/slow-queries/clear', [Admin\MonitoringController::class, 'clearSlowQueries']);
         Route::get('/admin/features', [Admin\SiteController::class, 'features']);
         Route::post('/admin/features', [Admin\SiteController::class, 'updateFeatures']);
+        Route::post('/admin/contact/{ticketId}/triage', [Admin\ContactController::class, 'contactTicketTriage']);
+        Route::get('/admin/ticket-settings', [Admin\TicketSettingsController::class, 'index']);
+        Route::post('/admin/ticket-settings/categories/create', [Admin\TicketSettingsController::class, 'createCategory']);
+        Route::post('/admin/ticket-settings/categories/{cid}/edit', [Admin\TicketSettingsController::class, 'updateCategory']);
+        Route::post('/admin/ticket-settings/categories/{cid}/delete', [Admin\TicketSettingsController::class, 'deleteCategory']);
+        Route::post('/admin/ticket-settings/tags/create', [Admin\TicketSettingsController::class, 'createTag']);
+        Route::post('/admin/ticket-settings/tags/{tid}/edit', [Admin\TicketSettingsController::class, 'updateTag']);
+        Route::post('/admin/ticket-settings/tags/{tid}/delete', [Admin\TicketSettingsController::class, 'deleteTag']);
         Route::get('/admin/maintenance', [Admin\SiteController::class, 'maintenance']);
         Route::post('/admin/maintenance', [Admin\SiteController::class, 'updateMaintenance']);
         Route::get('/admin/announcements', [Admin\AnnouncementController::class, 'index']);

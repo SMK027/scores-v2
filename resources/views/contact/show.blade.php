@@ -17,7 +17,7 @@
 
 <div class="card mb-3">
     <div class="card-body">
-        <p><strong>Catégorie :</strong> {{ \App\Models\ContactTicket::CATEGORIES[$ticket['category']] ?? $ticket['category'] }}</p>
+        <p><strong>Catégorie :</strong> {{ \App\Models\TicketCategory::label($ticket['category']) }}</p>
         <p><strong>Sujet :</strong> {{ $ticket['subject'] }}</p>
         <p><strong>Statut :</strong> <span class="badge {!! $statusBadge !!}">{{ \App\Models\ContactTicket::STATUSES[$ticket['status']] ?? $ticket['status'] }}</span></p>
         <p><strong>Créé par :</strong> {{ $ticket['author_username'] }} — {!! date('d/m/Y H:i', strtotime($ticket['created_at'])) !!}</p>

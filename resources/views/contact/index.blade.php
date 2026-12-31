@@ -44,7 +44,7 @@
 @endphp
                         <tr>
                             <td>{!! $t['id'] !!}</td>
-                            <td>{{ \App\Models\ContactTicket::CATEGORIES[$t['category']] ?? $t['category'] }}</td>
+                            <td>{{ \App\Models\TicketCategory::label($t['category']) }}</td>
                             <td>
                                 <a href="/spaces/{!! $currentSpace['id'] !!}/contact/{!! $t['id'] !!}">
                                     {{ $t['subject'] }}

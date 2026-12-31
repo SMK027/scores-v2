@@ -8,6 +8,7 @@ use App\Http\Requests\ContactTicketRequest;
 use App\Support\SpaceAccess;
 use App\Models\ContactTicket;
 use App\Models\ContactMessage;
+use App\Models\TicketCategory;
 use App\Models\Space;
 use App\Models\ActivityLog;
 
@@ -76,7 +77,7 @@ class ContactController extends Controller
             'currentSpace' => $ctx['space'],
             'spaceRole'    => $ctx['role'],
             'activeMenu'   => 'contact',
-            'categories'   => ContactTicket::CATEGORIES,
+            'categories'   => TicketCategory::activeOptions(),
         ]);
     }
 
@@ -96,6 +97,7 @@ class ContactController extends Controller
             'category'  => $category,
             'subject'   => $subject,
             'status'    => 'open',
+            'priority'  => TicketCategory::defaultPriority($category),
         ]);
 
         $this->messageModel->insertRow([

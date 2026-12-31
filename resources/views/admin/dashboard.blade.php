@@ -73,6 +73,7 @@
                 <a href="/admin/features" class="btn btn-outline">🎛️ Fonctionnalités</a>
                 <a href="/admin/maintenance" class="btn btn-outline">🛠️ Maintenance</a>
                 <a href="/admin/announcements" class="btn btn-outline">📢 Annonces</a>
+                <a href="/admin/ticket-settings" class="btn btn-outline">🏷️ Catégories de tickets</a>
             </div>
         </div>
     </div>

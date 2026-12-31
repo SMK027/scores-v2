@@ -35,6 +35,13 @@ $actionLabels = [
     // Admin
     'contact_ticket_reply'           => 'Réponse à un ticket',
     'contact_ticket_status'          => 'Changement de statut de ticket',
+    'contact_ticket_triage'          => 'Tri d\'un ticket (catégorie, priorité, responsable, étiquettes)',
+    'ticket_category.create'         => 'Création de catégorie de ticket',
+    'ticket_category.update'         => 'Modification de catégorie de ticket',
+    'ticket_category.delete'         => 'Suppression de catégorie de ticket',
+    'ticket_tag.create'              => 'Création d\'étiquette de ticket',
+    'ticket_tag.update'              => 'Modification d\'étiquette de ticket',
+    'ticket_tag.delete'              => 'Suppression d\'étiquette de ticket',
     'fail2ban.update'                => 'Mise à jour Fail2Ban',
     'site.features_update'           => 'Fonctionnalités du site modifiées',
     'site.maintenance_on'            => 'Mode maintenance activé',
