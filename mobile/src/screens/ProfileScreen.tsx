@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
 import { Icon } from "../components/ui";
+import { NotificationPreferencesCard } from "../components/NotificationPreferencesCard";
 import { Text, TextInput } from "../components/ui/Typography";
 import { ApiError, fetchProfile, fetchProfileStats, updateProfile } from "../services/api";
 import { useAppTheme } from "../context/ThemeContext";
@@ -250,6 +251,8 @@ export function ProfileScreen({
           <Text style={styles.bio}>{profile.bio?.trim() ? profile.bio : "Aucune bio renseignée."}</Text>
         )}
       </View>
+
+      <NotificationPreferencesCard token={token} />
 
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Actions rapides</Text>

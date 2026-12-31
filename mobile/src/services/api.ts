@@ -9,6 +9,8 @@ import type {
   LeaderboardEntry,
   LeaderboardResponse,
   MemberCard,
+  NotificationChannel,
+  NotificationPreferenceCategory,
   Player,
   ProfileStats,
   SpaceSearchResponse,
@@ -882,4 +884,25 @@ export async function refereeCompleteGame(
   gameId: number
 ): Promise<{ success: boolean; message: string }> {
   return request(`/api/referee/games/${gameId}/complete`, { method: "POST" }, refereeToken);
+}
+
+export async function fetchNotificationPreferences(token: string): Promise<NotificationPreferenceCategory[]> {
+  const response = await request<{ success: boolean; categories: NotificationPreferenceCategory[] }>(
+    "/api/profile/notification-preferences",
+    {},
+    token
+  );
+  return response.categories;
+}
+
+export async function updateNotificationPreferences(
+  token: string,
+  preferences: Record<string, Record<NotificationChannel, boolean>>
+): Promise<NotificationPreferenceCategory[]> {
+  const response = await request<{ success: boolean; categories: NotificationPreferenceCategory[] }>(
+    "/api/profile/notification-preferences",
+    { method: "PUT", body: JSON.stringify({ preferences }) },
+    token
+  );
+  return response.categories;
 }

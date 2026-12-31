@@ -29,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.main', LayoutComposer::class);
         \App\Services\StatsCache::register();
         \App\Services\PlayerStats::register();
+        \App\Services\GameEvents::register();
         \App\Services\Notifier::register();
         \App\Realtime\Realtime::register();
         \App\Monitoring\SlowQueryRecorder::register();

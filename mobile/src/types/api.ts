@@ -464,3 +464,11 @@ export type NotificationsResponse = {
   new_items: NotificationItem[];
   max_id: number;
 };
+
+export type NotificationChannel = "in_app" | "push" | "email";
+
+export type NotificationPreferenceCategory = {
+  key: string;
+  label: string;
+  help: string;
+} & Record<NotificationChannel, boolean>;

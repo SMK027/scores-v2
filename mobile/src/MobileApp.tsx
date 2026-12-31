@@ -8,7 +8,8 @@ import Constants from "expo-constants";
 import { StatusBar } from "expo-status-bar";
 import * as NavigationBar from "expo-navigation-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { refreshAuthToken, registerDevicePushToken, unregisterDevicePushToken } from "./services/api";
+import { fetchSpaces, refreshAuthToken, registerDevicePushToken, unregisterDevicePushToken } from "./services/api";
+import { pushTarget } from "./services/pushNavigation";
 import { registerForPushNotificationsAsync } from "./services/pushNotifications";
 import { clearSession, loadSession, saveSession } from "./services/session";
 import { loadAuthSession } from "./services/db";
@@ -53,6 +54,9 @@ type Route =
 const isExpoGo =
   Constants.executionEnvironment === "storeClient" ||
   Constants.appOwnership === "expo";
+
+/** Identifiant du dernier push ouvert : évite de rouvrir le même écran à chaque reconnexion. */
+let lastHandledPushId: string | null = null;
 
 if (!isExpoGo) {
   Notifications.setNotificationHandler({
@@ -193,15 +197,49 @@ function MobileAppContent() {
       return;
     }
 
-    const responseSubscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const notificationType = response.notification.request.content.data?.type;
-      if (notificationType === "space_invitation") {
-        setRoute({ name: "dashboard" });
+    // Push touché : ouvre l'écran correspondant (partie, compétition, espace) ; l'espace est
+    // relu dans la liste de l'utilisateur, à défaut l'écran des notifications s'ouvre.
+    const openFromPush = (response: Notifications.NotificationResponse) => {
+      const responseId = response.notification.request.identifier;
+      if (responseId === lastHandledPushId) {
+        return;
       }
-    });
+      lastHandledPushId = responseId;
+      const target = pushTarget(response.notification.request.content.data as Record<string, unknown> | undefined);
+      if (target.screen === "dashboard" || target.screen === "notifications" || !token) {
+        setRoute(target.screen === "dashboard" || !token ? { name: "dashboard" } : { name: "notifications" });
+        return;
+      }
+      void fetchSpaces(token)
+        .then(({ spaces }) => {
+          const space = spaces.find((item) => item.id === target.spaceId);
+          if (!space) {
+            setRoute({ name: "notifications" });
+          } else if (target.screen === "game") {
+            setRoute({ name: "game", space, gameId: target.gameId });
+          } else if (target.screen === "competition") {
+            setRoute({ name: "competition", space, competitionId: target.competitionId });
+          } else {
+            setRoute({ name: "space", space });
+          }
+        })
+        .catch(() => setRoute({ name: "notifications" }));
+    };
+
+    const responseSubscription = Notifications.addNotificationResponseReceivedListener(openFromPush);
+    // Appli lancée en touchant un push : la réponse est relue une fois la session chargée.
+    if (token && Platform.OS !== "web") {
+      void Notifications.getLastNotificationResponseAsync()
+        .then((response) => {
+          if (response) {
+            openFromPush(response);
+          }
+        })
+        .catch(() => undefined);
+    }
 
     return () => responseSubscription.remove();
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     if (!token) {

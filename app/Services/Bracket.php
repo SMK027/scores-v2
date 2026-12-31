@@ -190,6 +190,10 @@ class Bracket
                 }
             }
         });
+        foreach (Model::rows(BracketMatch::query()->where('competition_id', $competitionId)
+            ->whereNotNull('player1_id')->whereNotNull('player2_id')->whereNull('winner_id')) as $ready) {
+            GameEvents::bracketMatchReady($ready, self::roundName((int) $ready['round'], $rounds, (bool) $ready['is_third_place']));
+        }
     }
 
     public static function delete(int $competitionId): void
@@ -379,7 +383,11 @@ class Bracket
             throw new \DomainException('Ce match est une exemption.');
         }
 
+        $previousWinner = $match['winner_id'] !== null ? (int) $match['winner_id'] : null;
         DB::transaction(fn () => self::applyWinner($match, $playerId, $decidedBy));
+        if ($previousWinner !== $playerId) {
+            self::notifyResult($competitionId, $match, $playerId);
+        }
     }
 
     /**
@@ -469,6 +477,36 @@ class Bracket
             }
             BracketMatch::query()->whereKey($match['id'])->update(['winner_id' => null, 'decided_by' => null]);
         });
+    }
+
+    /**
+     * Prévient les deux joueurs du résultat, et ceux des matchs suivants désormais complets.
+     *
+     * @param array<string, mixed> $match
+     */
+    private static function notifyResult(int $competitionId, array $match, int $winnerId): void
+    {
+        $rounds = self::roundCount((int) (self::settings($competitionId)['size'] ?? 2));
+        $round = (int) $match['round'];
+        $third = (bool) $match['is_third_place'];
+        $loserId = $winnerId === (int) $match['player1_id'] ? (int) $match['player2_id'] : (int) $match['player1_id'];
+        $nextName = !$third && $round < $rounds ? self::roundName($round + 1, $rounds) : null;
+        GameEvents::bracketResult($competitionId, $winnerId, $loserId, self::roundName($round, $rounds, $third), $nextName);
+
+        if ($nextName === null) {
+            return;
+        }
+        $positions = [[$round + 1, intdiv((int) $match['position'], 2), false]];
+        if ($round === $rounds - 1) {
+            $positions[] = [$rounds, 1, true];
+        }
+        foreach ($positions as [$targetRound, $position, $isThird]) {
+            $next = Model::row(BracketMatch::query()->where('competition_id', $competitionId)
+                ->where('round', $targetRound)->where('position', $position)->where('is_third_place', $isThird));
+            if ($next !== null && $next['player1_id'] !== null && $next['player2_id'] !== null && $next['winner_id'] === null && $next['game_id'] === null) {
+                GameEvents::bracketMatchReady($next, self::roundName($targetRound, $rounds, $isThird));
+            }
+        }
     }
 
     /** Nom d'un joueur (journal d'activité). */

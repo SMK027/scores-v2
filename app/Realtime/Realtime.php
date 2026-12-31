@@ -21,14 +21,13 @@ final class Realtime
     /** @var array<string, string> canal => motif */
     private static array $pending = [];
 
-    private static bool $registered = false;
-
+    /**
+     * Branche l'envoi en fin de requête sur l'application courante (une par requête, et une
+     * nouvelle à chaque test : sans remise à zéro, les signaux d'un test passaient au suivant).
+     */
     public static function register(): void
     {
-        if (self::$registered) {
-            return;
-        }
-        self::$registered = true;
+        self::$pending = [];
         app()->terminating(static fn () => self::flush());
     }
 

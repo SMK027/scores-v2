@@ -30,6 +30,9 @@ class Game extends Model
         $result = parent::updateRow($id, $data);
         if (array_key_exists('status', $data)) {
             \App\Services\CompetitionScreen::touchGame($id);
+            if ($data['status'] === 'completed') {
+                \App\Services\GameEvents::gameCompleted($id);
+            }
         }
         if ($tracked) {
             \App\Services\PlayerStats::markGame($id);
