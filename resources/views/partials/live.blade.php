@@ -1,4 +1,4 @@
-{{-- Mises à jour en direct. ScoresLive.poll(canal, tick, intervalle) relit l'état par polling ;
+{{-- Mises à jour en direct. ScoresLive.poll(canal, tick, intervalle[, {public: true}]) relit l'état par polling ;
      quand le module temps réel (resources/js/modules/realtime.js) est connecté à Reverb, chaque signal
      du canal déclenche tick() immédiatement et le polling ralentit (filet de sécurité).
      Script classique dans <head> : disponible pour les scripts inline des pages. --}}
@@ -9,13 +9,14 @@ window.ScoresLive = (function () {
     var listeners = [];
     var connected = false;
 
-    function poll(channel, tick, interval) {
+    function poll(channel, tick, interval, options) {
         var stopped = false;
         var timer = null;
         var running = false;
         var again = false;
         var sub = {
             channel: channel,
+            isPublic: !!(options && options.public),
             run: function () {
                 if (stopped) return;
                 if (running) { again = true; return; } // signal reçu pendant une lecture : relire ensuite

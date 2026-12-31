@@ -555,6 +555,7 @@ class SpaceTransferController extends Controller
             ->orderBy('id')))
             ->groupBy('competition_id');
         foreach ($competitions as &$competition) {
+            unset($competition['screen_token']); // lien secret de l'écran géant : jamais exporté
             $competition['sessions'] = $sessionsByCompetition->get($competition['id'], collect())
                 ->map(static function (array $session): array {
                     unset($session['password']);

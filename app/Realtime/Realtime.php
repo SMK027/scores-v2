@@ -78,6 +78,12 @@ final class Realtime
         self::send('play.' . $sessionId, $reason);
     }
 
+    /** Écran géant d'une compétition : canal public, nommé par le jeton secret du lien. */
+    public static function screen(string $token, string $reason = 'changed'): void
+    {
+        self::send('screen.' . $token, $reason);
+    }
+
     /**
      * Configuration transmise au navigateur (null si le temps réel est désactivé).
      *

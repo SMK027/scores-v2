@@ -43,6 +43,7 @@ class RoundService
     public function create(array $game, ?string $notes = null): int
     {
         $this->assertGameOpen($game);
+        \App\Services\CompetitionScreen::touchGame((int) $game['id']);
 
         return $this->rounds->createForGame((int) $game['id'], $notes);
     }

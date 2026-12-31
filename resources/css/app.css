@@ -38,6 +38,7 @@
 @import './components/achievements.css';
 @import './pages/calendar.css';
 @import './pages/monitoring.css';
+@import './pages/screen.css';
 @import './responsive/laptop.css';
 @import './responsive/tablet.css';
 @import './layout/spaces.css';

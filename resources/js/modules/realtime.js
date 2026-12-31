@@ -24,5 +24,7 @@ echo.connector.pusher.connection.bind('state_change', (states) => {
 });
 
 window.ScoresLive.onSubscribe((sub) => {
-    echo.private(sub.channel).listen('.changed', () => sub.run());
+    // Canal public (écran géant ouvert sans compte) ou privé (autorisé par /broadcasting/auth).
+    const channel = sub.isPublic ? echo.channel(sub.channel) : echo.private(sub.channel);
+    channel.listen('.changed', () => sub.run());
 });

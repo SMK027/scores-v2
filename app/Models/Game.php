@@ -28,6 +28,9 @@ class Game extends Model
             \App\Services\PlayerStats::markGame($id);
         }
         $result = parent::updateRow($id, $data);
+        if (array_key_exists('status', $data)) {
+            \App\Services\CompetitionScreen::touchGame($id);
+        }
         if ($tracked) {
             \App\Services\PlayerStats::markGame($id);
         }
@@ -35,9 +38,21 @@ class Game extends Model
         return $result;
     }
 
+    /** Nouvelle partie de compétition : écrans géants à rafraîchir. */
+    public function insertRow(array $data): int
+    {
+        $id = parent::insertRow($data);
+        if (!empty($data['competition_id'])) {
+            \App\Services\CompetitionScreen::touchGame($id);
+        }
+
+        return $id;
+    }
+
     public function deleteRow(int $id): bool
     {
         \App\Services\PlayerStats::markGame($id);
+        \App\Services\CompetitionScreen::touchGame($id);
 
         return parent::deleteRow($id);
     }
@@ -132,6 +147,9 @@ class Game extends Model
      */
     public function recalculateTotals(int $gameId): void
     {
+        // Appelé après toute saisie, correction ou suppression de manche : écrans géants à rafraîchir.
+        \App\Services\CompetitionScreen::touchGame($gameId);
+
         $game = $this->findWithDetails($gameId);
         if (!$game) return;
 

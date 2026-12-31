@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CompetitionController;
+use App\Http\Controllers\CompetitionScreenController;
 use App\Http\Controllers\CompetitionSessionController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\GameController;
@@ -36,6 +37,9 @@ use Illuminate\Support\Facades\Route;
 // Accès public (dont l'arbitrage, authentifié par la session d'arbitre)
 Route::get('/', [HomeController::class, 'index']);
 Route::get('/legal', [HomeController::class, 'legal']);
+// Écran géant d'une compétition (projecteur) : lien secret révocable, sans compte.
+Route::get('/screen/{token}', [CompetitionScreenController::class, 'show'])->middleware('feature:competitions');
+Route::get('/screen/{token}/data', [CompetitionScreenController::class, 'data'])->middleware(['feature:competitions', 'throttle:120,1']);
 Route::get('/cards', [MemberCardController::class, 'verifySearch'])->middleware('feature:member_cards');
 Route::get('/cards/{ref}', [MemberCardController::class, 'verifyPublic'])->middleware('feature:member_cards');
 Route::get('/login', [AuthController::class, 'loginForm']);
@@ -197,6 +201,8 @@ Route::middleware('auth.user')->group(function (): void {
         Route::post('/spaces/{id}/competitions/{cid}/participants/add', [CompetitionController::class, 'addParticipant'])->middleware('feature:competitions');
         Route::post('/spaces/{id}/competitions/{cid}/participants/{pid}/remove', [CompetitionController::class, 'removeParticipant'])->middleware('feature:competitions');
         Route::post('/spaces/{id}/competitions/{cid}/delete', [CompetitionController::class, 'delete'])->middleware('feature:competitions');
+        Route::post('/spaces/{id}/competitions/{cid}/screen', [CompetitionScreenController::class, 'generate'])->middleware('feature:competitions');
+        Route::post('/spaces/{id}/competitions/{cid}/screen/revoke', [CompetitionScreenController::class, 'revoke'])->middleware('feature:competitions');
     });
 
     // Administration : personnel global (le contrôleur affine admin / superadmin)

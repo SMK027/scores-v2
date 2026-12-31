@@ -245,6 +245,38 @@
 })();
 </script>
 
+<!-- Écran géant -->
+@if ($isStaff)
+<div class="card mb-3" id="ecran-geant">
+    <div class="card-header"><h3>📺 Écran géant</h3></div>
+    <div class="card-body">
+        <p class="text-muted">Page en lecture seule pour un projecteur ou une télévision : classement, parties en cours et derniers résultats, mis à jour en direct. Elle s'ouvre sans compte : ne partagez le lien qu'avec l'équipe qui l'affiche.</p>
+        @if (!empty($competition['screen_token']))
+            @php $screenUrl = rtrim((string) config('app.url'), '/') . '/screen/' . $competition['screen_token']; @endphp
+            <div class="d-flex gap-1 flex-wrap align-center mb-2">
+                <input type="text" class="form-control" readonly value="{{ $screenUrl }}" aria-label="Lien de l'écran géant" style="max-width:520px" onclick="this.select()">
+                <a href="/screen/{{ $competition['screen_token'] }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Ouvrir</a>
+            </div>
+            <div class="d-flex gap-1 flex-wrap">
+                <form method="POST" action="/spaces/{!! (int) $currentSpace['id'] !!}/competitions/{!! (int) $competition['id'] !!}/screen" class="d-inline">
+                    {!! csrf_field() !!}
+                    <button type="submit" class="btn btn-sm btn-outline" data-confirm="Créer un nouveau lien ? L'ancien cessera de fonctionner.">Nouveau lien</button>
+                </form>
+                <form method="POST" action="/spaces/{!! (int) $currentSpace['id'] !!}/competitions/{!! (int) $competition['id'] !!}/screen/revoke" class="d-inline">
+                    {!! csrf_field() !!}
+                    <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Désactiver l'écran géant ? Le lien cessera de fonctionner.">Désactiver</button>
+                </form>
+            </div>
+        @else
+            <form method="POST" action="/spaces/{!! (int) $currentSpace['id'] !!}/competitions/{!! (int) $competition['id'] !!}/screen">
+                {!! csrf_field() !!}
+                <button type="submit" class="btn btn-primary btn-sm">Créer le lien</button>
+            </form>
+        @endif
+    </div>
+</div>
+@endif
+
 <!-- Sessions -->
 <div class="card mb-3">
     <div class="card-header d-flex justify-between align-center">
