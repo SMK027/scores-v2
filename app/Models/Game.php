@@ -197,6 +197,11 @@ class Game extends Model
                 ]);
             }
         });
+
+        // Match de tableau à élimination : le vainqueur unique est qualifié pour le tour suivant.
+        if ($game['status'] === 'completed' && !empty($game['competition_id'])) {
+            \App\Services\Bracket::onGameCompleted($gameId);
+        }
     }
 
     /**

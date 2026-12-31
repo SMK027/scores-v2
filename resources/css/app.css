@@ -39,6 +39,7 @@
 @import './pages/calendar.css';
 @import './pages/monitoring.css';
 @import './pages/screen.css';
+@import './pages/bracket.css';
 @import './responsive/laptop.css';
 @import './responsive/tablet.css';
 @import './layout/spaces.css';

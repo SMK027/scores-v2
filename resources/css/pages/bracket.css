@@ -1,0 +1,192 @@
+/* Compétitions — Tableau à élimination directe */
+.bracket-scroll {
+    overflow-x: auto;
+    padding-bottom: .5rem;
+}
+
+.bracket-scroll:focus-visible {
+    outline: none;
+    box-shadow: var(--ring);
+    border-radius: var(--border-radius);
+}
+
+.bracket {
+    display: grid;
+    grid-template-columns: repeat(var(--bracket-rounds), minmax(230px, 1fr));
+    gap: 1.25rem;
+    min-width: calc(var(--bracket-rounds) * 245px);
+}
+
+.bracket-round {
+    display: flex;
+    flex-direction: column;
+}
+
+.bracket-round-title {
+    margin: 0 0 .75rem;
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--gray);
+}
+
+.bracket-round-matches {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-around;
+    gap: .75rem;
+}
+
+.bracket-round-matches.has-third {
+    justify-content: center;
+}
+
+.bracket-third {
+    margin-top: 2rem;
+}
+
+.bracket-match {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius);
+    padding: .5rem;
+    scroll-margin-top: 5rem;
+}
+
+.bracket-match:target {
+    box-shadow: var(--ring);
+}
+
+.bracket-match-ready {
+    border-color: var(--warning);
+}
+
+.bracket-match-playing {
+    border-color: var(--info);
+}
+
+.bracket-match-bye {
+    opacity: .75;
+    padding-block: .3rem;
+}
+
+.bracket-match-bye .bracket-match-head {
+    margin-bottom: .1rem;
+}
+
+.bracket-match-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .35rem;
+}
+
+.bracket-side {
+    display: grid;
+    grid-template-columns: 1.75rem 1fr auto;
+    align-items: center;
+    gap: .35rem;
+    padding: .3rem .25rem;
+    border-radius: calc(var(--border-radius) / 2);
+}
+
+.bracket-side + .bracket-side {
+    border-top: 1px solid var(--border);
+}
+
+.bracket-side.is-winner {
+    background: var(--success-tint);
+    font-weight: 600;
+}
+
+.bracket-side.is-winner .bi {
+    color: var(--text-success);
+}
+
+.bracket-side.is-loser .bracket-name {
+    color: var(--gray);
+}
+
+.bracket-seed {
+    font-size: .75rem;
+    color: var(--gray);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.bracket-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bracket-score {
+    display: inline-flex;
+    gap: .25rem;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.bracket-actions {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    margin-top: .5rem;
+}
+
+.bracket-manual summary {
+    cursor: pointer;
+    color: var(--primary);
+}
+
+.bracket-manual form {
+    margin-top: .4rem;
+}
+
+.bracket-podium {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.bracket-podium-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 140px;
+    gap: .15rem;
+}
+
+.bracket-podium-medal {
+    font-size: 2rem;
+}
+
+.bracket-podium-name {
+    font-weight: 600;
+}
+
+.bracket-podium-1 {
+    order: 2;
+}
+
+.bracket-podium-2 {
+    order: 1;
+}
+
+.bracket-podium-3 {
+    order: 3;
+}
+
+.bracket-form {
+    max-width: 480px;
+}
+
+.bracket-seeds {
+    columns: 3 180px;
+    margin: 0;
+    padding-left: 1.5rem;
+}

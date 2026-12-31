@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BracketController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\CompetitionScreenController;
 use App\Http\Controllers\CompetitionSessionController;
@@ -203,6 +204,11 @@ Route::middleware('auth.user')->group(function (): void {
         Route::post('/spaces/{id}/competitions/{cid}/delete', [CompetitionController::class, 'delete'])->middleware('feature:competitions');
         Route::post('/spaces/{id}/competitions/{cid}/screen', [CompetitionScreenController::class, 'generate'])->middleware('feature:competitions');
         Route::post('/spaces/{id}/competitions/{cid}/screen/revoke', [CompetitionScreenController::class, 'revoke'])->middleware('feature:competitions');
+        Route::get('/spaces/{id}/competitions/{cid}/bracket', [BracketController::class, 'show'])->middleware('feature:competitions');
+        Route::post('/spaces/{id}/competitions/{cid}/bracket', [BracketController::class, 'generate'])->middleware('feature:competitions');
+        Route::post('/spaces/{id}/competitions/{cid}/bracket/delete', [BracketController::class, 'delete'])->middleware('feature:competitions');
+        Route::post('/spaces/{id}/competitions/{cid}/bracket/matches/{mid}/start', [BracketController::class, 'start'])->middleware('feature:competitions');
+        Route::post('/spaces/{id}/competitions/{cid}/bracket/matches/{mid}/winner', [BracketController::class, 'winner'])->middleware('feature:competitions');
     });
 
     // Administration : personnel global (le contrôleur affine admin / superadmin)

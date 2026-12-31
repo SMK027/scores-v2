@@ -35,6 +35,7 @@
     </div>
     <div class="d-flex gap-1 flex-wrap">
         <a href="/spaces/{!! $currentSpace['id'] !!}/competitions" class="btn btn-outline btn-sm">← Retour</a>
+        <a href="/spaces/{!! (int) $currentSpace['id'] !!}/competitions/{!! (int) $competition['id'] !!}/bracket" class="btn btn-outline btn-sm"><i class="bi bi-diagram-3" aria-hidden="true"></i> Tableau</a>
         @if (!empty($assignedArbitrationSession))
             <form class="d-inline" method="POST" action="/competition/sessions/{!! (int) $assignedArbitrationSession['id'] !!}/open">
                 {!! csrf_field() !!}
