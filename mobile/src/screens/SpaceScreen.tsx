@@ -73,6 +73,10 @@ type SpaceView =
   | "competitions"
   | "card";
 
+/** Relances automatiques après un échec de chargement des compétitions, puis bouton « Réessayer ». */
+const COMPETITIONS_AUTO_RETRIES = 3;
+const COMPETITIONS_RETRY_DELAYS_MS = [1000, 3000];
+
 const MEMBER_ROLES: SpaceMember["role"][] = ["admin", "manager", "member", "guest"];
 
 type PlayerStats = {
@@ -120,19 +124,20 @@ function getStatusMeta(status: Game["status"], theme: AppTheme): {
 }
 
 function getCompetitionStatusMeta(status: Competition["status"], theme: AppTheme): {
+  label: string;
   backgroundColor: string;
   textColor: string;
 } {
   switch (status) {
     case "active":
-      return { backgroundColor: theme.colors.backgroundSoft, textColor: theme.colors.success };
+      return { label: "Active", backgroundColor: theme.colors.backgroundSoft, textColor: theme.colors.success };
     case "paused":
-      return { backgroundColor: theme.colors.backgroundSoft, textColor: theme.colors.warning };
+      return { label: "En pause", backgroundColor: theme.colors.backgroundSoft, textColor: theme.colors.warning };
     case "planned":
-      return { backgroundColor: theme.colors.backgroundSoft, textColor: theme.colors.mutedText };
+      return { label: "Planifiée", backgroundColor: theme.colors.backgroundSoft, textColor: theme.colors.mutedText };
     case "closed":
     default:
-      return { backgroundColor: theme.colors.primarySoft, textColor: theme.colors.primary };
+      return { label: "Clôturée", backgroundColor: theme.colors.primarySoft, textColor: theme.colors.primary };
   }
 }
 
@@ -305,6 +310,8 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
   const [competitionsLoading, setCompetitionsLoading] = useState(false);
   const [competitionsError, setCompetitionsError] = useState<string | null>(null);
   const [competitionsLoaded, setCompetitionsLoaded] = useState(false);
+  // Échecs consécutifs : relance automatique espacée (1 s, puis 3 s), puis bouton « Réessayer ».
+  const [competitionsFailures, setCompetitionsFailures] = useState(0);
 
   const [memberCard, setMemberCard] = useState<MemberCard | null | undefined>(undefined);
   const [cardLoading, setCardLoading] = useState(false);
@@ -555,7 +562,9 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
       const data = await fetchCompetitions(token, space.id);
       setCompetitions(data);
       setCompetitionsLoaded(true);
+      setCompetitionsFailures(0);
     } catch (err) {
+      setCompetitionsFailures((count) => count + 1);
       if (err instanceof ApiError) {
         setCompetitionsError(err.message);
       } else {
@@ -754,10 +763,21 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
     // Chargées aussi sur l'accueil de l'espace : sa tuile « Compét. » affichait 0 tant que
     // l'onglet n'avait pas été ouvert.
     const wanted = currentView === "competitions" || (currentView === "menu" && !competitionsError);
-    if (wanted && !competitionsLoaded && !competitionsLoading) {
-      void loadCompetitions();
+    if (!wanted || competitionsLoaded || competitionsLoading || competitionsFailures >= COMPETITIONS_AUTO_RETRIES) {
+      return;
     }
-  }, [competitionsError, competitionsLoaded, competitionsLoading, currentView, loadCompetitions]);
+    if (competitionsFailures === 0) {
+      void loadCompetitions();
+      return;
+    }
+    const timer = setTimeout(() => void loadCompetitions(), COMPETITIONS_RETRY_DELAYS_MS[competitionsFailures - 1]);
+    return () => clearTimeout(timer);
+  }, [competitionsError, competitionsFailures, competitionsLoaded, competitionsLoading, currentView, loadCompetitions]);
+
+  const retryCompetitions = useCallback(() => {
+    setCompetitionsFailures(0);
+    void loadCompetitions();
+  }, [loadCompetitions]);
 
   useEffect(() => {
     if (currentView === "leaderboard") {
@@ -2054,11 +2074,20 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
         <ScrollView contentContainerStyle={styles.formCard}>
           <Text style={styles.sectionTitle}>Compétitions</Text>
 
-          {competitionsError ? <Text style={styles.error}>{competitionsError}</Text> : null}
+          {competitionsError ? (
+            <View style={styles.retryRow} accessibilityRole="alert">
+              <Text style={[styles.error, styles.retryMessage]}>{competitionsError}</Text>
+              {competitionsFailures >= COMPETITIONS_AUTO_RETRIES && !competitionsLoading ? (
+                <Pressable style={styles.secondaryButton} onPress={retryCompetitions} accessibilityRole="button">
+                  <Text style={styles.secondaryButtonText}>Réessayer</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
           {competitionsLoading ? (
             <ActivityIndicator />
           ) : competitions.length === 0 ? (
-            <Text style={styles.empty}>Aucune compétition dans cet espace.</Text>
+            competitionsError ? null : <Text style={styles.empty}>Aucune compétition dans cet espace.</Text>
           ) : (
             competitions.map((competition) => {
               const statusTone = getCompetitionStatusMeta(competition.status, theme);
@@ -2071,7 +2100,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                   <View style={styles.gameRow}>
                     <Text style={styles.gameTitle}>{competition.name}</Text>
                     <View style={[styles.statusBadge, { backgroundColor: statusTone.backgroundColor }]}> 
-                      <Text style={[styles.statusText, { color: statusTone.textColor }]}>{competition.status}</Text>
+                      <Text style={[styles.statusText, { color: statusTone.textColor }]}>{statusTone.label}</Text>
                     </View>
                   </View>
                   {competition.description ? <Text style={styles.gameMeta}>{competition.description}</Text> : null}
@@ -3236,6 +3265,13 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   error: {
     color: theme.colors.danger,
     marginBottom: 10,
+  },
+  retryRow: {
+    gap: 8,
+    marginBottom: 12,
+  },
+  retryMessage: {
+    marginBottom: 0,
   },
   menuContainer: {
     gap: 8,
