@@ -26,6 +26,8 @@ use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\SpaceController;
 use App\Http\Controllers\SpaceTransferController;
 use App\Http\Controllers\StatController;
+use App\Http\Controllers\TwoFactorController;
+use App\Http\Middleware\EnsureTwoFactor;
 use Illuminate\Support\Facades\Route;
 
 // Routes web (session, CSRF). Les contrôleurs appliquent leurs propres contrôles d'accès.
@@ -50,6 +52,11 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::get('/register', [AuthController::class, 'registerForm'])->middleware('feature:registration');
 Route::post('/register', [AuthController::class, 'register'])->middleware(['throttle:auth-email', 'feature:registration']);
 Route::get('/logout', [AuthController::class, 'logout']);
+// Double authentification à la connexion (après le mot de passe)
+Route::get('/two-factor', [AuthController::class, 'twoFactorForm']);
+Route::post('/two-factor', [AuthController::class, 'twoFactorVerify'])->middleware('throttle:auth-code');
+Route::post('/two-factor/key/options', [AuthController::class, 'twoFactorKeyOptions'])->middleware('throttle:auth-code');
+Route::post('/two-factor/key', [AuthController::class, 'twoFactorKeyVerify'])->middleware('throttle:auth-code');
 Route::get('/forgot-password', [AuthController::class, 'forgotPasswordForm']);
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-email');
 Route::get('/reset-password/{token}', [AuthController::class, 'resetPasswordForm']);
@@ -72,7 +79,14 @@ Route::post('/competition/games/{gid}/rounds/{rid}/scores', [CompetitionSessionC
 Route::post('/competition/games/{gid}/rounds/{rid}/delete', [CompetitionSessionController::class, 'deleteRound'])->middleware('feature:competitions');
 Route::post('/competition/games/{gid}/complete', [CompetitionSessionController::class, 'completeGame'])->middleware('feature:competitions');
 
-Route::middleware('auth.user')->group(function (): void {
+Route::middleware(['auth.user', EnsureTwoFactor::class])->group(function (): void {
+    Route::get('/profile/security', [TwoFactorController::class, 'show']);
+    Route::post('/profile/security/totp', [TwoFactorController::class, 'confirmTotp'])->middleware('throttle:auth-code');
+    Route::post('/profile/security/totp/disable', [TwoFactorController::class, 'disableTotp'])->middleware('throttle:auth-code');
+    Route::post('/profile/security/recovery', [TwoFactorController::class, 'regenerateRecovery'])->middleware('throttle:auth-code');
+    Route::post('/profile/security/keys/options', [TwoFactorController::class, 'keyOptions']);
+    Route::post('/profile/security/keys', [TwoFactorController::class, 'registerKey']);
+    Route::post('/profile/security/keys/{kid}/delete', [TwoFactorController::class, 'deleteKey'])->middleware('throttle:auth-code');
     Route::get('/account/verify-email', [AuthController::class, 'requestVerifyEmailForm']);
     Route::post('/account/verify-email/request', [AuthController::class, 'requestVerifyEmail'])->middleware('throttle:auth-email');
     Route::post('/account/verify-email/confirm', [AuthController::class, 'confirmVerifyEmail'])->middleware('throttle:auth-code');

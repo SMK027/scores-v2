@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Security\TwoFactor;
+
 use App\Services\Jwt;
 use App\Models\User;
 use App\Models\UserBan;
@@ -84,6 +86,51 @@ class AuthApiController extends ApiController
             $this->error('Votre adresse IP est bannie.', 403);
         }
 
+        // Double authentification : obligatoire pour admin et superadmin (à configurer sur le site),
+        // sinon un jeton de défi de 5 minutes, qui n'ouvre aucun accès, attend le code.
+        if (TwoFactor::isEnabled((int) $user['id'])) {
+            $this->json([
+                'success'             => true,
+                'two_factor_required' => true,
+                'challenge_token'     => Jwt::encode(['two_factor_user' => (int) $user['id'], 'purpose' => 'two_factor'], 300),
+            ]);
+        }
+        if (TwoFactor::isRequiredFor($user['global_role'] ?? null)) {
+            $this->error('La double authentification est obligatoire pour votre rôle : activez-la depuis le site (Mon profil › Sécurité du compte), puis reconnectez-vous.', 403);
+        }
+
+        $this->issueToken($user, $clientIp);
+    }
+
+    /**
+     * POST /api/login/two-factor
+     * Body: { challenge_token, code } — code de l'application ou code de secours.
+     */
+    public function loginTwoFactor()
+    {
+        $data = $this->getJsonBody();
+        $clientIp = get_client_ip();
+        $payload = Jwt::decode((string) ($data['challenge_token'] ?? ''));
+        if (!$payload || ($payload['purpose'] ?? null) !== 'two_factor' || empty($payload['two_factor_user'])) {
+            $this->error('Session de connexion expirée : recommencez.', 401);
+        }
+        $user = $this->userModel->findRow((int) $payload['two_factor_user']);
+        $locks = new LoginLock();
+        if (!$user || ($user['account_status'] ?? '') !== User::ACCOUNT_STATUS_ACTIVE || $locks->findActiveByUser((int) $user['id']) || $locks->findActiveByIp($clientIp)) {
+            $this->error('Connexion impossible pour le moment.', 429);
+        }
+        if (TwoFactor::verifyCode((int) $user['id'], (string) ($data['code'] ?? '')) === null) {
+            $this->recordFailedAttempt($clientIp, (string) $user['email']);
+            ActivityLog::logAuth('two_factor.failed', (int) $user['id'], ['api' => true]);
+            $this->error('Code incorrect.', 401);
+        }
+
+        $this->issueToken($user, $clientIp);
+    }
+
+    /** @param array<string, mixed> $user */
+    private function issueToken(array $user, string $clientIp): never
+    {
         // Succès : effacer tentatives
         $attemptModel = new LoginAttempt();
         $attemptModel->clearByIp($clientIp);

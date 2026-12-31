@@ -4,6 +4,7 @@
 <div class="page-header">
     <h1>Mon profil</h1>
     <div class="d-flex gap-1 flex-wrap">
+        <a href="/profile/security" class="btn btn-outline"><i class="bi bi-shield-lock" aria-hidden="true"></i> Sécurité</a>
         <a href="/profile/notifications" class="btn btn-outline"><i class="bi bi-bell" aria-hidden="true"></i> Notifications</a>
         <a href="/profile/edit" class="btn btn-primary">Modifier</a>
     </div>

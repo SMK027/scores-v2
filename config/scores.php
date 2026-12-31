@@ -38,6 +38,14 @@ return [
     | Supervision locale (App\Monitoring) : erreurs regroupées et requêtes lentes, page /admin/monitoring,
     | récapitulatif horaire par email aux superadmins (scores:error-digest).
     */
+    /*
+    | Double authentification obligatoire pour les rôles admin et superadmin (App\Security\TwoFactor).
+    | Ne la désactivez que pour un environnement de développement isolé.
+    */
+    'two_factor' => [
+        'required' => (bool) env('TWO_FACTOR_REQUIRED', true),
+    ],
+
     'monitoring' => [
         'enabled'       => (bool) env('MONITORING_ENABLED', true),
         // Durée (ms) à partir de laquelle une requête SQL est enregistrée comme lente.

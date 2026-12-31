@@ -28,6 +28,7 @@ Route::get('/health', function () {
 });
 Route::get('/site-status', [SiteApiController::class, 'status']);
 Route::post('/login', [AuthApiController::class, 'login']);
+Route::post('/login/two-factor', [AuthApiController::class, 'loginTwoFactor'])->middleware('throttle:auth-code');
 Route::post('/register', [AuthApiController::class, 'register'])->middleware(['throttle:auth-email', 'feature:registration']);
 Route::get('/me', [AuthApiController::class, 'me']);
 Route::post('/refresh-token', [AuthApiController::class, 'refreshToken']);

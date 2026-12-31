@@ -20,8 +20,8 @@ class EnforceMaintenance
 {
     /** Chemins accessibles pendant la maintenance. */
     private const ALWAYS_OPEN = [
-        'login', 'logout',
-        'api/login', 'api/refresh-token', 'api/site-status', 'api/health',
+        'login', 'logout', 'two-factor', 'two-factor/*',
+        'api/login', 'api/login/two-factor', 'api/refresh-token', 'api/site-status', 'api/health',
     ];
 
     public function handle(Request $request, Closure $next): Response

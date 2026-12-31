@@ -22,7 +22,12 @@ abstract class TestCase extends BaseTestCase
             throw new \RuntimeException("Tests interrompus : base « {$database} » au lieu de scores_test (voir phpunit.xml).");
         }
 
-        return parent::setUpTraits();
+        $traits = parent::setUpTraits();
+        // Les tests existants utilisent des comptes admin sans double authentification :
+        // l'obligation n'est vérifiée que par TwoFactorTest, qui la réactive.
+        config(['scores.two_factor.required' => false]);
+
+        return $traits;
     }
 
     /**

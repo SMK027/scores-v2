@@ -18,6 +18,8 @@ use App\Models\LoginAttempt;
 use App\Models\LoginLock;
 use App\Models\Fail2banConfig;
 use App\Models\ActivityLog;
+use App\Security\SecurityKeys;
+use App\Security\TwoFactor;
 use App\Models\RememberToken;
 
 /**
@@ -26,6 +28,8 @@ use App\Models\RememberToken;
  */
 class AuthController extends Controller
 {
+    private const TWO_FACTOR_PENDING = 'two_factor.pending';
+
     private const REMEMBER_COOKIE = 'remember_me';
     private const REMEMBER_DAYS = 7;
 
@@ -189,13 +193,33 @@ class AuthController extends Controller
             $this->redirect('/verify-email');
         }
 
+        $rememberMe = isset($this->request()->post()['remember_me']) && $this->request()->post()['remember_me'] === '1';
+
+        // Double authentification : le mot de passe ne suffit pas, la session n'est ouverte
+        // qu'après le code de l'application, un code de secours ou une clé de sécurité.
+        if (TwoFactor::isEnabled((int) $user['id'])) {
+            session()->regenerate();
+            session()->put(self::TWO_FACTOR_PENDING, ['user_id' => (int) $user['id'], 'remember' => $rememberMe, 'at' => now()->getTimestamp()]);
+            $this->redirect('/two-factor');
+        }
+
+        $this->finishLogin($user, $clientIp, $rememberMe);
+    }
+
+    /**
+     * Ouvre la session (mot de passe vérifié et, si elle est activée, double authentification).
+     *
+     * @param array<string, mixed> $user
+     */
+    private function finishLogin(array $user, string $clientIp, bool $rememberMe): never
+    {
         // Connexion réussie : effacer les tentatives et verrous pour cette IP/compte
         $attemptModel = new LoginAttempt();
         $attemptModel->clearByIp($clientIp);
         if ($user['id']) {
             $attemptModel->clearByUser((int) $user['id']);
         }
-        $lockModel->cleanExpired();
+        (new LoginLock())->cleanExpired();
 
         // Créer la session
         session()->regenerate();
@@ -204,7 +228,6 @@ class AuthController extends Controller
         // Gérer l'option "Se souvenir de moi" (cookie persistant 7 jours)
         // On révoque d'abord le cookie/token courant sur ce navigateur pour éviter l'accumulation.
         $this->revokeCurrentRememberMeToken();
-        $rememberMe = isset($this->request()->post()['remember_me']) && $this->request()->post()['remember_me'] === '1';
         if ($rememberMe) {
             $this->issueRememberMeToken((int) $user['id']);
         }
@@ -216,6 +239,104 @@ class AuthController extends Controller
 
         $this->setFlash('success', 'Bienvenue, ' . $user['username'] . ' !');
         $this->redirect('/spaces');
+    }
+
+    /**
+     * Compte en attente de double authentification (5 minutes après le mot de passe).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function pendingTwoFactorUser(): ?array
+    {
+        $pending = session()->get(self::TWO_FACTOR_PENDING);
+        if (!is_array($pending) || now()->getTimestamp() - (int) ($pending['at'] ?? 0) > 300) {
+            session()->forget(self::TWO_FACTOR_PENDING);
+
+            return null;
+        }
+        $user = $this->userModel->findRow((int) $pending['user_id']);
+        // Trop d'essais (verrou fail2ban du compte ou de l'IP) : retour à l'écran de connexion.
+        $locks = new LoginLock();
+        if (!$user || ($user['account_status'] ?? 'active') !== User::ACCOUNT_STATUS_ACTIVE
+            || $locks->findActiveByUser((int) $user['id']) || $locks->findActiveByIp(get_client_ip())) {
+            session()->forget(self::TWO_FACTOR_PENDING);
+
+            return null;
+        }
+
+        return $user;
+    }
+
+    public function twoFactorForm()
+    {
+        $user = $this->pendingTwoFactorUser();
+        if ($user === null) {
+            $this->setFlash('warning', 'Session expirée : reconnectez-vous.');
+            $this->redirect('/login');
+        }
+
+        return $this->render('auth/two_factor', [
+            'title'  => 'Double authentification',
+            'status' => TwoFactor::status((int) $user['id']),
+        ]);
+    }
+
+    public function twoFactorVerify()
+    {
+        $user = $this->pendingTwoFactorUser();
+        if ($user === null) {
+            $this->setFlash('warning', 'Session expirée : reconnectez-vous.');
+            $this->redirect('/login');
+        }
+        $clientIp = get_client_ip();
+        $method = TwoFactor::verifyCode((int) $user['id'], (string) ($this->request()->post('code') ?? ''));
+        if ($method === null) {
+            $this->recordFailedAttempt($clientIp, (string) $user['email']);
+            ActivityLog::logAuth('two_factor.failed', (int) $user['id']);
+            $this->setFlash('danger', 'Code incorrect.');
+            $this->redirect('/two-factor');
+        }
+        $remember = (bool) (session()->get(self::TWO_FACTOR_PENDING)['remember'] ?? false);
+        session()->forget(self::TWO_FACTOR_PENDING);
+        if ($method === 'recovery') {
+            $left = TwoFactor::status((int) $user['id'])['recovery_left'];
+            session()->flash('two_factor_notice', "Code de secours utilisé : il vous en reste {$left}. Pensez à en générer de nouveaux dans Sécurité du compte.");
+        }
+        $this->finishLogin($user, $clientIp, $remember);
+    }
+
+    public function twoFactorKeyOptions()
+    {
+        $user = $this->pendingTwoFactorUser();
+        $options = $user !== null ? SecurityKeys::authenticationOptions((int) $user['id']) : null;
+        if ($options === null) {
+            return response()->json(['success' => false, 'message' => 'Aucune clé de sécurité pour ce compte.'], 422);
+        }
+
+        return response()->json($options);
+    }
+
+    public function twoFactorKeyVerify()
+    {
+        $user = $this->pendingTwoFactorUser();
+        if ($user === null) {
+            return response()->json(['success' => false, 'message' => 'Session expirée : reconnectez-vous.', 'redirect' => '/login'], 419);
+        }
+        if (!SecurityKeys::verify((int) $user['id'], $this->request()->json()->all())) {
+            $this->recordFailedAttempt(get_client_ip(), (string) $user['email']);
+            ActivityLog::logAuth('two_factor.failed', (int) $user['id'], ['method' => 'key']);
+
+            return response()->json(['success' => false, 'message' => 'Clé non reconnue.'], 422);
+        }
+        $remember = (bool) (session()->get(self::TWO_FACTOR_PENDING)['remember'] ?? false);
+        session()->forget(self::TWO_FACTOR_PENDING);
+        try {
+            $this->finishLogin($user, get_client_ip(), $remember);
+        } catch (\Illuminate\Http\Exceptions\HttpResponseException) {
+            // finishLogin redirige : la page suit l'adresse renvoyée.
+        }
+
+        return response()->json(['success' => true, 'redirect' => '/spaces']);
     }
 
     /**

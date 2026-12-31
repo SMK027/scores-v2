@@ -10,10 +10,12 @@
     "license": "proprietary",
     "require": {
         "php": "^8.3",
+        "bacon/bacon-qr-code": "^3.0",
         "dompdf/dompdf": "^3.1",
         "laravel/framework": "^13.17",
         "laravel/reverb": "^1.15",
         "laravel/tinker": "^3.0",
+        "lbuchs/webauthn": "^2.2",
         "leofranz/supervision-client": "^1.3"
     },
     "require-dev": {

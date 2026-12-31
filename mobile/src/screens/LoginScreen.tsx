@@ -3,7 +3,7 @@ import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from "react-
 import { Pressable } from "../components/ui/Pressable";
 import { Icon } from "../components/ui";
 import { Text, TextInput } from "../components/ui/Typography";
-import { ApiError, login } from "../services/api";
+import { ApiError, login, loginTwoFactor } from "../services/api";
 import { FORGOT_PASSWORD_URL, REGISTER_URL, TERMS_URL } from "../config/constants";
 import type { User } from "../types/api";
 import { useAppTheme } from "../context/ThemeContext";
@@ -25,14 +25,29 @@ export function LoginScreen({ onBack, onLoginSuccess }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  // Double authentification : jeton de défi reçu après le mot de passe (valable 5 minutes).
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+  const [code, setCode] = useState("");
 
   const submit = async () => {
     try {
       setLoading(true);
       setError(null);
+      if (challengeToken) {
+        onLoginSuccess(await loginTwoFactor(challengeToken, code.trim()));
+        return;
+      }
       const payload = await login(email.trim(), password);
+      if (payload.two_factor_required) {
+        setChallengeToken(payload.challenge_token);
+        setCode("");
+        return;
+      }
       onLoginSuccess(payload);
     } catch (err) {
+      if (challengeToken && err instanceof ApiError && err.status === 401 && /expir/i.test(err.message)) {
+        setChallengeToken(null);
+      }
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
@@ -78,6 +93,40 @@ export function LoginScreen({ onBack, onLoginSuccess }: Props) {
           </View>
         ) : null}
 
+        {challengeToken ? (
+          <>
+            <Text style={styles.fieldLabel}>Code de double authentification</Text>
+            <Text style={styles.twoFactorHint}>
+              Saisissez le code à 6 chiffres de votre application d’authentification, ou l’un de vos codes de secours.
+            </Text>
+            <TextInput
+              value={code}
+              onChangeText={setCode}
+              keyboardType="default"
+              autoCapitalize="characters"
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+              maxLength={11}
+              autoFocus
+              placeholder="123456"
+              placeholderTextColor={theme.colors.mutedText}
+              style={styles.input}
+              accessibilityLabel="Code de double authentification"
+              onSubmitEditing={submit}
+            />
+            <Pressable
+              style={[styles.primaryButton, loading || code.trim() === "" ? styles.disabledButton : undefined]}
+              disabled={loading || code.trim() === ""}
+              onPress={submit}
+            >
+              {loading ? <ActivityIndicator color={theme.colors.onPrimary} /> : <Text style={styles.primaryText}>Vérifier</Text>}
+            </Pressable>
+            <Pressable style={styles.forgotLink} onPress={() => { setChallengeToken(null); setError(null); }}>
+              <Text style={styles.forgotLinkText}>Revenir au mot de passe</Text>
+            </Pressable>
+          </>
+        ) : (
+        <>
         <Text style={styles.fieldLabel}>Adresse e-mail</Text>
         <TextInput
           value={email}
@@ -116,6 +165,8 @@ export function LoginScreen({ onBack, onLoginSuccess }: Props) {
         >
           {loading ? <ActivityIndicator color={theme.colors.onPrimary} /> : <Text style={styles.primaryText}>Se connecter</Text>}
         </Pressable>
+        </>
+        )}
       </View>
 
       {/* Inscription */}
@@ -136,6 +187,11 @@ export function LoginScreen({ onBack, onLoginSuccess }: Props) {
 }
 
 const createStyles = (theme: AppTheme) => StyleSheet.create({
+  twoFactorHint: {
+    color: theme.colors.mutedText,
+    fontSize: theme.font.size.sm,
+    marginBottom: 10,
+  },
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,

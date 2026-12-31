@@ -50,3 +50,103 @@
     width: 1.15rem;
     height: 1.15rem;
 }
+
+/* Sécurité du compte (double authentification) */
+.security-inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+}
+
+.security-inline-form .form-control {
+    max-width: 260px;
+}
+
+.security-setup {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    align-items: flex-start;
+}
+
+.security-qr {
+    background: #fff;
+    padding: .5rem;
+    border-radius: var(--border-radius);
+    border: 1px solid var(--border);
+    line-height: 0;
+}
+
+.security-secret {
+    font-size: 1rem;
+    letter-spacing: .05em;
+    word-break: break-all;
+}
+
+.security-steps {
+    padding-left: 1.25rem;
+}
+
+.security-code-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: .4rem;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+}
+
+.security-code-list code {
+    font-size: 1rem;
+    letter-spacing: .04em;
+}
+
+.security-key-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+}
+
+.security-key-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    padding: .6rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.security-key-meta {
+    display: block;
+}
+
+.security-key-list .security-inline-form {
+    flex-wrap: nowrap;
+}
+
+@media (max-width: 640px) {
+    .security-key-list li {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    .security-codes,
+    .security-codes * {
+        visibility: visible;
+    }
+
+    .security-codes {
+        position: absolute;
+        inset: 0 auto auto 0;
+    }
+
+    .security-codes button {
+        display: none;
+    }
+}

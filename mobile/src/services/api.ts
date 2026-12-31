@@ -104,10 +104,22 @@ async function request<T>(
   return payload as T;
 }
 
-export async function login(email: string, password: string): Promise<{ token: string; user: User }> {
-  return request<{ token: string; user: User }>("/api/login", {
+/** Mot de passe vérifié : session ouverte, ou jeton de défi si la double authentification est activée. */
+export type LoginResult =
+  | { token: string; user: User; two_factor_required?: false }
+  | { two_factor_required: true; challenge_token: string };
+
+export async function login(email: string, password: string): Promise<LoginResult> {
+  return request<LoginResult>("/api/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
+  });
+}
+
+export async function loginTwoFactor(challengeToken: string, code: string): Promise<{ token: string; user: User }> {
+  return request<{ token: string; user: User }>("/api/login/two-factor", {
+    method: "POST",
+    body: JSON.stringify({ challenge_token: challengeToken, code }),
   });
 }
 
