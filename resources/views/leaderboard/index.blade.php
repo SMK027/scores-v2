@@ -3,6 +3,9 @@
 @section('content')
 <div class="page-header">
     <h1>🏆 Leaderboard global</h1>
+    <div class="d-flex gap-1 flex-wrap">
+        @include('partials.export_buttons', ['url' => '/leaderboard/export', 'query' => array_filter(['period' => $period ?? 'all', 'from' => $customFrom ?? '', 'to' => $customTo ?? '']), 'size' => 'btn-sm'])
+    </div>
 </div>
 
 @php

@@ -8,6 +8,7 @@
         <a href="/spaces/{!! $spaceId !!}/seasons" class="btn btn-outline">← Saisons</a>
         <a href="/spaces/{!! $spaceId !!}/stats?season={!! $sid !!}" class="btn btn-outline">📊 Statistiques</a>
         <a href="/spaces/{!! $spaceId !!}/records?season={!! $sid !!}" class="btn btn-outline">🥇 Records</a>
+        @include('partials.export_buttons', ['url' => '/spaces/' . (int) $spaceId . '/ranking/export', 'query' => ['season' => (int) $sid]])
         @if ($canManage)
             <a href="/spaces/{!! $spaceId !!}/seasons/{!! $sid !!}/edit" class="btn btn-outline">Modifier</a>
             <form method="POST" action="/spaces/{!! $spaceId !!}/seasons/{!! $sid !!}/delete" class="d-inline">

@@ -6,6 +6,7 @@ use App\Http\Controllers\BracketController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\CompetitionScreenController;
 use App\Http\Controllers\CompetitionSessionController;
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\GameController;
 use App\Http\Controllers\GameTypeController;
@@ -81,6 +82,7 @@ Route::middleware('auth.user')->group(function (): void {
     Route::post('/profile/edit', [ProfileController::class, 'update']);
     Route::post('/profile/delete-request', [ProfileController::class, 'requestDeletion']);
     Route::get('/leaderboard', [LeaderboardController::class, 'index']);
+    Route::get('/leaderboard/export/{format}', [ExportController::class, 'leaderboard'])->whereIn('format', ['csv', 'pdf'])->middleware('throttle:20,1');
     Route::get('/search/global', [GlobalSearchController::class, 'search']);
     Route::get('/spaces', [SpaceController::class, 'index']);
     Route::get('/spaces/create', [SpaceController::class, 'createForm'])->middleware('feature:space_creation');
@@ -119,6 +121,10 @@ Route::middleware('auth.user')->group(function (): void {
         Route::get('/spaces/{id}/game-types/{gtid}/replace', [GameTypeController::class, 'replaceForm']);
         Route::post('/spaces/{id}/game-types/{gtid}/replace', [GameTypeController::class, 'replace']);
         Route::get('/spaces/{id}/players', [PlayerController::class, 'index']);
+        Route::get('/spaces/{id}/ranking/export/{format}', [ExportController::class, 'ranking'])->whereIn('format', ['csv', 'pdf'])->middleware('throttle:20,1');
+        Route::get('/spaces/{id}/games/{gid}/export/{format}', [ExportController::class, 'game'])->whereIn('format', ['csv', 'pdf'])->middleware('throttle:30,1');
+        Route::get('/spaces/{id}/competitions.ics', [ExportController::class, 'competitionsCalendar'])->middleware('feature:competitions');
+        Route::get('/spaces/{id}/competitions/{cid}/calendar.ics', [ExportController::class, 'competitionCalendar'])->middleware('feature:competitions');
         Route::get('/spaces/{id}/players/create', [PlayerController::class, 'createForm']);
         Route::post('/spaces/{id}/players/create', [PlayerController::class, 'create']);
         Route::get('/spaces/{id}/players/{pid}/edit', [PlayerController::class, 'editForm']);

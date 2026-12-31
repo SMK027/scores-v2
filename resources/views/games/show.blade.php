@@ -23,6 +23,7 @@ $canReopenGame = $isCompetitionGame ? $isGlobalStaff : in_array($spaceRole, ['ad
     </div>
     <div class="d-flex gap-1 flex-wrap">
         <a href="/spaces/{!! $currentSpace['id'] !!}/games" class="btn btn-outline btn-sm">← Retour</a>
+        @include('partials.export_buttons', ['url' => '/spaces/' . (int) $currentSpace['id'] . '/games/' . (int) $game['id'] . '/export', 'size' => 'btn-sm'])
         @if ($canManageGame)
             @if ($game['status'] !== 'completed')
                 <a href="/spaces/{!! $currentSpace['id'] !!}/games/{!! $game['id'] !!}/edit" class="btn btn-sm btn-outline">Modifier</a>

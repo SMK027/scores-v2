@@ -5,6 +5,7 @@
     <h1>Joueurs</h1>
     <div class="d-flex gap-1 flex-wrap align-center">
         @include('partials.season_select', ['path' => '/spaces/' . (int) $currentSpace['id'] . '/players'])
+        @include('partials.export_buttons', ['url' => '/spaces/' . (int) $currentSpace['id'] . '/ranking/export', 'query' => $selectedSeason ? ['season' => (int) $selectedSeason['id']] : []])
         @if (in_array($spaceRole, ['admin', 'manager']))
             <a href="/spaces/{!! $currentSpace['id'] !!}/players/create" class="btn btn-primary">+ Ajouter un joueur</a>
         @endif

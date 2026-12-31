@@ -3,9 +3,12 @@
 @section('content')
 <div class="page-header">
     <h1>🏆 Compétitions</h1>
-    @if ($isStaff)
-        <a href="/spaces/{!! $currentSpace['id'] !!}/competitions/create" class="btn btn-primary btn-sm">+ Nouvelle compétition</a>
-    @endif
+    <div class="d-flex gap-1 flex-wrap">
+        <a href="/spaces/{!! (int) $currentSpace['id'] !!}/competitions.ics" class="btn btn-outline btn-sm" download title="Importer toutes les compétitions dans votre agenda (Google Agenda, Outlook, Calendrier…)"><i class="bi bi-calendar-plus" aria-hidden="true"></i> Agenda (.ics)</a>
+        @if ($isStaff)
+            <a href="/spaces/{!! $currentSpace['id'] !!}/competitions/create" class="btn btn-primary btn-sm">+ Nouvelle compétition</a>
+        @endif
+    </div>
 </div>
 
 @if (empty($competitions))
