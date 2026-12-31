@@ -1,43 +1,17 @@
-FROM node:20-alpine as builder
+# Outils de compilation Android de l'appli mobile (Expo SDK 58 / React Native 0.88) :
+# Node 22 et JDK 17. Le SDK Android n'est pas copié dans l'image : celui de l'hôte est monté
+# en /opt/android-sdk par mobile/scripts/build-android-local.sh (les composants manquants,
+# plateforme ou NDK, y sont installés par Gradle au premier build).
+FROM node:22-bookworm
 
-# Install additional dependencies
-RUN apk add --no-cache openjdk17 wget unzip bash
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openjdk-17-jdk-headless unzip \
+    && rm -rf /var/lib/apt/lists/*
 
-# Set environment variables for Android SDK
-ENV ANDROID_HOME=/opt/android-sdk \
-    PATH=${PATH}:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/opt/android-sdk/build-tools/34.0.0
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
+    ANDROID_HOME=/opt/android-sdk \
+    ANDROID_SDK_ROOT=/opt/android-sdk \
+    GRADLE_USER_HOME=/cache/gradle \
+    npm_config_cache=/cache/npm
 
-# Install Android SDK
-RUN mkdir -p /opt/android-sdk && \
-    cd /opt/android-sdk && \
-    wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip && \
-    unzip -q commandlinetools-linux-11076708_latest.zip && \
-    rm commandlinetools-linux-11076708_latest.zip && \
-    mv cmdline-tools latest && \
-    mkdir -p cmdline-tools && \
-    mv latest cmdline-tools/
-
-# Accept licenses and install SDK components
-RUN yes | sdkmanager --licenses && \
-    sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
-
-# Set working directory
-WORKDIR /app
-
-# Copy mobile app
-COPY mobile/ /app/
-
-# Install npm dependencies
-RUN npm ci
-
-# Generate Android native code with Expo
-RUN npx expo prebuild --platform android --clean || true
-
-# Build APK using Gradle
-RUN cd android && \
-    ./gradlew assembleRelease || ./gradlew assembleDebug
-
-# Output stage
-FROM scratch as output
-COPY --from=builder /app/android/app/build/outputs/apk/ /
-
+WORKDIR /work

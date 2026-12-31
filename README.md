@@ -15,6 +15,11 @@ Application web PHP complète pour enregistrer et suivre vos parties de jeux de 
 - **Administration** : panneau d'admin global pour la gestion des utilisateurs et espaces
 - **Profils** : page de profil avec avatar, bio et changement de mot de passe
 - **Responsive** : interface adaptée mobile, tablette et desktop
+- **Compétitions** : sessions d'arbitrage, écran géant public (lien secret révocable, temps réel) et tableau à élimination directe (têtes de série selon le classement de l'espace, exemptions, petite finale, qualification automatique)
+- **Saisons, records et badges** : classements et statistiques par période, records d'espace, badges de profil
+- **Exports** : CSV et PDF d'une partie, du classement d'un espace ou d'une saison et du leaderboard ; agenda `.ics` des compétitions
+- **Notifications** : dans l'appli, push mobile et email, réglables par type d'événement (`/profile/notifications`)
+- **Double authentification** : application TOTP, codes de secours et clés de sécurité WebAuthn ; obligatoire pour les rôles admin et superadmin
 
 ## Prérequis
 
@@ -144,7 +149,15 @@ restent valides.
 
 - Définir `EXPO_PROJECT_ID` côté application Expo pour permettre la génération du token push
 - Définir `EXPO_ACCESS_TOKEN` côté backend pour authentifier les appels vers l'API Expo Push
-- Les invitations d'espace déclenchent une notification push vers les terminaux mobiles du destinataire
+- Événements notifiés : invitations (espace, salon), fin de partie, matchs de tableau, activité des salons, réponses aux invitations, tickets (staff)
+- Chaque compte choisit ses canaux par type d'événement ; par défaut tout arrive dans l'appli, push et email seulement pour les invitations
+- Les push et emails partent après la réponse HTTP ; les jetons Expo désinscrits sont supprimés
+
+#### Builds de l'application mobile
+
+- `mobile/eas.json` : profils `development` (APK debug, API `http://10.0.2.2:8082`), `preview` (APK interne) et `production` (AAB, numéro de version incrémenté) ; `eas build --profile preview --platform android`
+- Les variantes `development` et `preview` s'installent à côté de la version de production (identifiant `com.smk.scoresmobile.dev` / `.preview`)
+- APK sans EAS : `mobile/scripts/build-android-local.sh [preview|development|production]` (Java et SDK de l'hôte, sinon l'image `Dockerfile.android` avec le SDK de l'hôte monté) ; résultat dans `mobile/dist-android/`
 
 ## Installation manuelle
 
@@ -252,6 +265,7 @@ La liste est dans `config/supervision.php` (middleware `supervise:<permission>`)
 - **Mots de passe** : `password_hash()` (bcrypt), politique configurable, verrouillage après échecs
 - **Sessions** : gestionnaire Laravel, régénération d'ID à la connexion
 - **API** : JWT HS256, bannissements IP/compte vérifiés à chaque requête
+- **Double authentification** : TOTP (RFC 6238, secret chiffré, anti-rejeu), codes de secours hachés, clés WebAuthn ; obligatoire pour admin et superadmin (`TWO_FACTOR_REQUIRED`), étape comptée par fail2ban, également exigée à la connexion de l'API mobile (`POST /api/login/two-factor`)
 
 ## Rôles
 
