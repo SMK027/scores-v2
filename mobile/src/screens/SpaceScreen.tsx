@@ -33,6 +33,7 @@ import {
   regenerateMemberCard,
   toggleMemberCard,
   fetchTickets,
+  fetchTicketCategories,
   createTicket,
   fetchTicketDetail,
   replyToTicket,
@@ -41,8 +42,9 @@ import { cacheGameDetails, cacheGameTypes, cacheGames, cachePlayers, enqueue, ge
 import { useNetwork } from "../context/NetworkContext";
 import { useAppTheme } from "../context/ThemeContext";
 import { useNotifications } from "../context/NotificationContext";
+import { useSiteStatus } from "../context/SiteStatusContext";
 import type { AppTheme } from "../styles";
-import type { Competition, ContactMessage, ContactTicket, Game, GameDetailsResponse, GamePlayer, GameType, LeaderboardEntry, MemberCard, Player, SearchResults, Space, SpaceMember, User } from "../types/api";
+import type { Competition, ContactMessage, ContactTicket, TicketCategory, Game, GameDetailsResponse, GamePlayer, GameType, LeaderboardEntry, MemberCard, Player, SearchResults, Space, SpaceMember, User } from "../types/api";
 import { getAvatarUri, getInitials } from "../utils/avatar";
 import { getRoleLabel } from "../utils/roles";
 
@@ -200,7 +202,8 @@ function formatShortDate(value?: string | null): string {
   });
 }
 
-const TICKET_CATEGORY_LABELS: Record<ContactTicket["category"], string> = {
+// Catégories historiques : repli tant que GET /api/ticket-categories n'a pas répondu.
+const TICKET_CATEGORY_LABELS: Record<string, string> = {
   assistance: "Demande d'assistance",
   competition_request: "Demande de compétition",
   restriction_contest: "Contestation de restriction",
@@ -222,6 +225,10 @@ function NotifBell({ onPress }: { onPress: () => void }) {
 
 export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenNotifications, onOpenGame, onOpenCompetition, onOpenCreatePlayer, onOpenCreateGameType }: Props) {
   const { theme } = useAppTheme();
+  const { isFeatureEnabled } = useSiteStatus();
+  const competitionsEnabled = isFeatureEnabled("competitions");
+  const memberCardsEnabled = isFeatureEnabled("member_cards");
+  const contactEnabled = isFeatureEnabled("contact");
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { isOnline, refreshQueueLength } = useNetwork();
   // Ref pour éviter de recréer les callbacks à chaque changement d'isOnline
@@ -335,6 +342,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
   const [ticketMessages, setTicketMessages] = useState<ContactMessage[]>([]);
   const [ticketDetailLoading, setTicketDetailLoading] = useState(false);
   const [newTicketCategory, setNewTicketCategory] = useState<ContactTicket["category"]>("assistance");
+  const [ticketCategories, setTicketCategories] = useState<TicketCategory[] | null>(null);
   const [newTicketSubject, setNewTicketSubject] = useState("");
   const [newTicketBody, setNewTicketBody] = useState("");
   const [sendingTicket, setSendingTicket] = useState(false);
@@ -763,7 +771,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
     // Chargées aussi sur l'accueil de l'espace : sa tuile « Compét. » affichait 0 tant que
     // l'onglet n'avait pas été ouvert.
     const wanted = currentView === "competitions" || (currentView === "menu" && !competitionsError);
-    if (!wanted || competitionsLoaded || competitionsLoading || competitionsFailures >= COMPETITIONS_AUTO_RETRIES) {
+    if (!wanted || !competitionsEnabled || competitionsLoaded || competitionsLoading || competitionsFailures >= COMPETITIONS_AUTO_RETRIES) {
       return;
     }
     if (competitionsFailures === 0) {
@@ -772,7 +780,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
     }
     const timer = setTimeout(() => void loadCompetitions(), COMPETITIONS_RETRY_DELAYS_MS[competitionsFailures - 1]);
     return () => clearTimeout(timer);
-  }, [competitionsError, competitionsFailures, competitionsLoaded, competitionsLoading, currentView, loadCompetitions]);
+  }, [competitionsEnabled, competitionsError, competitionsFailures, competitionsLoaded, competitionsLoading, currentView, loadCompetitions]);
 
   const retryCompetitions = useCallback(() => {
     setCompetitionsFailures(0);
@@ -790,6 +798,24 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
       void loadTickets();
     }
   }, [currentView, ticketsLoaded, ticketsLoading, loadTickets]);
+
+  // Catégories administrables : chargées une fois à l'ouverture du contact.
+  useEffect(() => {
+    if (currentView !== "contact" || ticketCategories !== null) {
+      return;
+    }
+    let cancelled = false;
+    void fetchTicketCategories(token)
+      .then((categories) => {
+        if (cancelled || categories.length === 0) return;
+        setTicketCategories(categories);
+        setNewTicketCategory((current) => (categories.some((c) => c.slug === current) ? current : categories[0].slug));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [currentView, ticketCategories, token]);
 
   const selectGameType = (id: number) => {
     const gameType = gameTypes.find((item) => item.id === id);
@@ -1510,7 +1536,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
   const viewGroupItems: Array<{ key: Exclude<SpaceView, "menu">; label: string; icon: IconName }> = [
     { key: "leaderboard", label: "Classement", icon: "trophy-outline" },
     { key: "stats", label: "Stats", icon: "stats-chart-outline" },
-    { key: "competitions", label: "Compét.", icon: "flag-outline" },
+    ...(competitionsEnabled ? [{ key: "competitions" as const, label: "Compét.", icon: "flag-outline" as IconName }] : []),
   ];
 
   const manageGroupItems: Array<{ key: Exclude<SpaceView, "menu">; label: string; icon: IconName }> = [
@@ -1518,7 +1544,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
     { key: "gameTypes", label: "Types", icon: "extension-puzzle-outline" },
   ];
 
-  if (linkedPlayer) {
+  if (linkedPlayer && memberCardsEnabled) {
     viewGroupItems.push({ key: "card", label: "Ma carte", icon: "id-card-outline" });
   }
 
@@ -2661,7 +2687,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                 </Pressable>
               ) : null}
             </View>
-            {contactSubView === "list" ? (
+            {contactSubView === "list" && contactEnabled ? (
               <Pressable style={styles.addPlayerButton} onPress={() => { setContactSubView("create"); setTicketsError(null); }}>
                 <Text style={styles.addPlayerButtonText}>+ Nouveau ticket</Text>
               </Pressable>
@@ -2709,7 +2735,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
                         <View style={styles.playerCardHeaderMain}>
                           <Text style={styles.playerName} numberOfLines={1}>{ticket.subject}</Text>
                           <Text style={styles.playerLinkInfo}>
-                            {TICKET_CATEGORY_LABELS[ticket.category]} · {ticket.message_count ?? 0} message{(ticket.message_count ?? 0) !== 1 ? "s" : ""}
+                            {ticket.category_label ?? TICKET_CATEGORY_LABELS[ticket.category] ?? ticket.category} · {ticket.message_count ?? 0} message{(ticket.message_count ?? 0) !== 1 ? "s" : ""}
                           </Text>
                           <Text style={styles.playerLinkInfo}>
                             Par {ticket.author_username} · {new Date(ticket.updated_at).toLocaleDateString("fr-FR")}
@@ -2746,7 +2772,10 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
             <View style={styles.inlineEditor}>
               <Text style={styles.label}>Catégorie</Text>
               <View style={styles.conditionOptionsRow}>
-                {(Object.entries(TICKET_CATEGORY_LABELS) as [ContactTicket["category"], string][]).map(([key, label]) => (
+                {(ticketCategories
+                  ? ticketCategories.map((c) => [c.slug, c.label] as [string, string])
+                  : Object.entries(TICKET_CATEGORY_LABELS)
+                ).map(([key, label]) => (
                   <Pressable
                     key={key}
                     style={[styles.conditionOption, newTicketCategory === key ? styles.conditionOptionActive : undefined]}
@@ -2800,7 +2829,7 @@ export function SpaceScreen({ token, user, space, onBack, onOpenProfile, onOpenN
               <View style={styles.playerCard}>
                 <Text style={styles.playerName}>{selectedTicket.subject}</Text>
                 <Text style={styles.playerLinkInfo}>
-                  {TICKET_CATEGORY_LABELS[selectedTicket.category]} · Par {selectedTicket.author_username}
+                  {selectedTicket.category_label ?? TICKET_CATEGORY_LABELS[selectedTicket.category] ?? selectedTicket.category} · Par {selectedTicket.author_username}
                 </Text>
                 <Text style={styles.playerLinkInfo}>
                   Statut : <Text style={{ color: TICKET_STATUS_COLORS[selectedTicket.status], fontFamily: theme.font.family.bold }}>

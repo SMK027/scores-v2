@@ -2,6 +2,59 @@ export type ApiErrorPayload = {
   success?: boolean;
   message?: string;
   errors?: string[];
+  /** « maintenance » (503) ou « feature_disabled » (403). */
+  code?: string;
+  feature?: string;
+};
+
+// ─── État global du site (GET /api/site-status) ──────────────────────────────
+
+export type SiteFeature =
+  | "registration"
+  | "space_creation"
+  | "interactive_games"
+  | "lobbies"
+  | "competitions"
+  | "member_cards"
+  | "contact"
+  | "comments"
+  | "space_transfer"
+  | "avatar_upload";
+
+export type SiteAnnouncement = {
+  id: number;
+  title: string | null;
+  message: string;
+  type: "info" | "success" | "warning" | "maintenance";
+  link_url: string | null;
+  link_label: string | null;
+  dismissible: boolean;
+  dismiss_key: string;
+  starts_at: string | null;
+  ends_at: string | null;
+};
+
+export type MaintenanceState = {
+  active: boolean;
+  scheduled: boolean;
+  message: string;
+  starts_at: string | null;
+  ends_at: string | null;
+};
+
+export type SiteStatus = {
+  success: boolean;
+  is_staff: boolean;
+  maintenance: MaintenanceState;
+  announcements: SiteAnnouncement[];
+  features: Partial<Record<SiteFeature, boolean>>;
+};
+
+export type TicketCategory = {
+  slug: string;
+  label: string;
+  description: string | null;
+  color: string;
 };
 
 export type User = {
@@ -247,7 +300,10 @@ export type ContactTicket = {
   id: number;
   space_id: number;
   user_id: number;
-  category: "assistance" | "competition_request" | "restriction_contest" | "member_report" | "bug_report";
+  /** Slug d'une catégorie administrable (voir GET /api/ticket-categories). */
+  category: string;
+  category_label?: string;
+  category_color?: string;
   subject: string;
   status: "open" | "in_progress" | "closed";
   closed_by?: number | null;

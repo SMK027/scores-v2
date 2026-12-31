@@ -7,6 +7,7 @@ import { ApiError, login } from "../services/api";
 import { FORGOT_PASSWORD_URL, REGISTER_URL, TERMS_URL } from "../config/constants";
 import type { User } from "../types/api";
 import { useAppTheme } from "../context/ThemeContext";
+import { useSiteStatus } from "../context/SiteStatusContext";
 import type { AppTheme } from "../styles";
 
 type Props = {
@@ -16,6 +17,7 @@ type Props = {
 
 export function LoginScreen({ onBack, onLoginSuccess }: Props) {
   const { theme } = useAppTheme();
+  const registrationEnabled = useSiteStatus().isFeatureEnabled("registration");
   const styles = useMemo(() => createStyles(theme), [theme]);
 
   const [email, setEmail] = useState("");
@@ -119,9 +121,11 @@ export function LoginScreen({ onBack, onLoginSuccess }: Props) {
       {/* Inscription */}
       <View style={styles.footerCard}>
         <Text style={styles.footerLabel}>Pas encore de compte ?</Text>
-        <Pressable style={styles.secondaryButton} onPress={openRegister}>
-          <Text style={styles.secondaryButtonText}>Créer un compte</Text>
-        </Pressable>
+        {registrationEnabled ? (
+          <Pressable style={styles.secondaryButton} onPress={openRegister}>
+            <Text style={styles.secondaryButtonText}>Créer un compte</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <Pressable style={styles.termsButton} onPress={openTerms}>

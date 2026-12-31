@@ -5,6 +5,7 @@ import { Icon } from "../components/ui";
 import { Text } from "../components/ui/Typography";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useAppTheme } from "../context/ThemeContext";
+import { useSiteStatus } from "../context/SiteStatusContext";
 import { useNotifications } from "../context/NotificationContext";
 import { ApiError, fetchProfileStats, fetchSpaces } from "../services/api";
 import type { AppTheme } from "../styles";
@@ -31,6 +32,7 @@ export function DashboardScreen({
   onLogout,
 }: Props) {
   const { theme } = useAppTheme();
+  const refereeEnabled = useSiteStatus().isFeatureEnabled("competitions");
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { unreadCount } = useNotifications();
 
@@ -190,19 +192,21 @@ export function DashboardScreen({
       </View>
 
       {/* Accès arbitre */}
-      <Pressable
-        style={({ pressed }) => [styles.refereeButton, pressed && styles.pressed]}
-        onPress={onOpenReferee}
-      >
-        <View style={styles.refereeIconWrap}>
-          <Icon name="flag-outline" size={20} color={theme.colors.success} />
-        </View>
-        <View style={styles.refereeTextWrap}>
-          <Text style={styles.refereeTitle}>Mode arbitre</Text>
-          <Text style={styles.refereeDesc}>Gérez les scores en temps réel</Text>
-        </View>
-        <Icon name="chevron-forward" size={18} color={theme.colors.mutedText} />
-      </Pressable>
+      {refereeEnabled ? (
+        <Pressable
+          style={({ pressed }) => [styles.refereeButton, pressed && styles.pressed]}
+          onPress={onOpenReferee}
+        >
+          <View style={styles.refereeIconWrap}>
+            <Icon name="flag-outline" size={20} color={theme.colors.success} />
+          </View>
+          <View style={styles.refereeTextWrap}>
+            <Text style={styles.refereeTitle}>Mode arbitre</Text>
+            <Text style={styles.refereeDesc}>Gérez les scores en temps réel</Text>
+          </View>
+          <Icon name="chevron-forward" size={18} color={theme.colors.mutedText} />
+        </Pressable>
+      ) : null}
 
       {/* Déconnexion */}
       <View style={styles.dangerSection}>

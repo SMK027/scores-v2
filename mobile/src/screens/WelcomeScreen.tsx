@@ -5,6 +5,7 @@ import { Icon } from "../components/ui";
 import { Text } from "../components/ui/Typography";
 import { REGISTER_URL, TERMS_URL } from "../config/constants";
 import { useAppTheme } from "../context/ThemeContext";
+import { useSiteStatus } from "../context/SiteStatusContext";
 import type { AppTheme } from "../styles";
 
 type Props = {
@@ -14,6 +15,9 @@ type Props = {
 
 export function WelcomeScreen({ onLoginPress, onRefereePress }: Props) {
   const { theme } = useAppTheme();
+  const { isFeatureEnabled } = useSiteStatus();
+  const refereeEnabled = isFeatureEnabled("competitions");
+  const registrationEnabled = isFeatureEnabled("registration");
   const styles = useMemo(() => createStyles(theme), [theme]);
 
   const openRegister = async () => {
@@ -59,22 +63,28 @@ export function WelcomeScreen({ onLoginPress, onRefereePress }: Props) {
           <Text style={styles.primaryButtonText}>Se connecter</Text>
         </Pressable>
 
-        <Pressable style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]} onPress={openRegister}>
-          <Text style={styles.secondaryButtonText}>Créer un compte</Text>
-        </Pressable>
+        {registrationEnabled ? (
+          <Pressable style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]} onPress={openRegister}>
+            <Text style={styles.secondaryButtonText}>Créer un compte</Text>
+          </Pressable>
+        ) : null}
 
-        <View style={styles.dividerRow}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>Accès spécial</Text>
-          <View style={styles.dividerLine} />
-        </View>
+        {refereeEnabled ? (
+          <>
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>Accès spécial</Text>
+              <View style={styles.dividerLine} />
+            </View>
 
-        <Pressable style={({ pressed }) => [styles.refereeButton, pressed && styles.pressed]} onPress={onRefereePress}>
-          <View style={styles.refereeButtonInner}>
-            <View style={styles.refereeDot} />
-            <Text style={styles.refereeButtonText}>Accéder à l'arbitrage</Text>
-          </View>
-        </Pressable>
+            <Pressable style={({ pressed }) => [styles.refereeButton, pressed && styles.pressed]} onPress={onRefereePress}>
+              <View style={styles.refereeButtonInner}>
+                <View style={styles.refereeDot} />
+                <Text style={styles.refereeButtonText}>Accéder à l'arbitrage</Text>
+              </View>
+            </Pressable>
+          </>
+        ) : null}
 
         <Pressable style={styles.termsButton} onPress={openTerms}>
           <Text style={styles.termsText}>Conditions d'utilisation</Text>

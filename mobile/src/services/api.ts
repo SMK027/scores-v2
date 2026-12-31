@@ -30,15 +30,31 @@ import type {
   RefereeRoundScore,
   NotificationItem,
   NotificationsResponse,
+  SiteStatus,
+  TicketCategory,
 } from "../types/api";
 
 class ApiError extends Error {
   readonly status: number;
+  /** « maintenance » ou « feature_disabled » quand le serveur le précise. */
+  readonly code?: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
+}
+
+// Écouteurs prévenus quand le serveur répond « maintenance » (503) : l'écran de maintenance s'affiche.
+type MaintenanceListener = () => void;
+const maintenanceListeners = new Set<MaintenanceListener>();
+
+export function onMaintenanceResponse(listener: MaintenanceListener): () => void {
+  maintenanceListeners.add(listener);
+  return () => {
+    maintenanceListeners.delete(listener);
+  };
 }
 
 async function request<T>(
@@ -61,7 +77,15 @@ async function request<T>(
   });
 
   const raw = await response.text();
-  const payload = raw ? (JSON.parse(raw) as unknown) : null;
+  let payload: unknown = null;
+  try {
+    payload = raw ? (JSON.parse(raw) as unknown) : null;
+  } catch {
+    // Réponse non JSON (proxy, page d'erreur HTML) : traitée comme une erreur générique.
+    if (response.ok) {
+      throw new ApiError("Réponse invalide du serveur.", response.status);
+    }
+  }
 
   if (!response.ok) {
     const errorPayload = (payload || {}) as ApiErrorPayload;
@@ -69,7 +93,10 @@ async function request<T>(
       errorPayload.message ||
       (errorPayload.errors && errorPayload.errors.join("\n")) ||
       "Une erreur est survenue.";
-    throw new ApiError(message, response.status);
+    if (response.status === 503 && errorPayload.code === "maintenance") {
+      maintenanceListeners.forEach((listener) => listener());
+    }
+    throw new ApiError(message, response.status, errorPayload.code);
   }
 
   return payload as T;
@@ -594,6 +621,18 @@ export async function markAllNotificationsRead(token: string): Promise<void> {
 }
 
 export { ApiError };
+
+// ─── État du site ─────────────────────────────────────────────────────────────
+
+/** Maintenance, annonces et fonctionnalités actives (public, jeton facultatif). */
+export async function fetchSiteStatus(token?: string | null): Promise<SiteStatus> {
+  return request<SiteStatus>("/api/site-status", {}, token ?? undefined);
+}
+
+export async function fetchTicketCategories(token: string): Promise<TicketCategory[]> {
+  const response = await request<{ success: boolean; categories: TicketCategory[] }>("/api/ticket-categories", {}, token);
+  return response.categories;
+}
 
 // ─── Tickets de contact ────────────────────────────────────────────────────────
 

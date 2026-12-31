@@ -30,6 +30,8 @@ import { WelcomeScreen } from "./screens/WelcomeScreen";
 import { ThemeProvider, useAppTheme } from "./context/ThemeContext";
 import { NotificationProvider, useNotifications } from "./context/NotificationContext";
 import { NetworkProvider, useNetwork } from "./context/NetworkContext";
+import { SiteStatusProvider, useSiteStatus } from "./context/SiteStatusContext";
+import { MaintenanceScreen, SiteBanners } from "./components/SiteBanners";
 import type { RefereeSession, Space, User } from "./types/api";
 
 type Route =
@@ -254,11 +256,17 @@ function MobileAppContent() {
   }
 
   return (
+    <SiteStatusProvider token={token}>
     <NotificationProvider token={token}>
       <NetworkProvider token={token}>
       <SafeAreaView style={styles.safeArea}>
         <StatusBar hidden style={resolvedMode === "dark" ? "light" : "dark"} />
         <OfflineBanner />
+        <SiteBanners />
+        <MaintenanceGate
+          allow={route.name === "login"}
+          onStaffLogin={() => setRoute({ name: "login" })}
+        >
         <NotificationBell
           visible={
             !!token &&
@@ -447,10 +455,23 @@ function MobileAppContent() {
           }
         />
       ) : null}
+        </MaintenanceGate>
     </SafeAreaView>
     </NetworkProvider>
     </NotificationProvider>
+    </SiteStatusProvider>
   );
+}
+
+/** Pendant une maintenance, remplace l'application par l'écran dédié (le staff et la connexion passent). */
+function MaintenanceGate({ allow, onStaffLogin, children }: { allow: boolean; onStaffLogin: () => void; children: React.ReactNode }) {
+  const { maintenance, isStaff } = useSiteStatus();
+
+  if (maintenance?.active && !isStaff && !allow) {
+    return <MaintenanceScreen onStaffLogin={onStaffLogin} />;
+  }
+
+  return <>{children}</>;
 }
 
 /** Bannière hors connexion avec compteur d'actions en attente */

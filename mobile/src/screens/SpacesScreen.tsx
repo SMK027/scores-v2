@@ -4,6 +4,7 @@ import { Pressable } from "../components/ui/Pressable";
 import { Icon, IconButton } from "../components/ui";
 import { Text, TextInput } from "../components/ui/Typography";
 import { useAppTheme } from "../context/ThemeContext";
+import { useSiteStatus } from "../context/SiteStatusContext";
 import { useNotifications } from "../context/NotificationContext";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import type { AppTheme } from "../styles";
@@ -26,6 +27,7 @@ type Props = {
 
 export function SpacesScreen({ token, user, onSelectSpace, onLogout, onOpenDashboard, onOpenProfile, onOpenCreateSpace, onOpenNotifications }: Props) {
   const { theme } = useAppTheme();
+  const canCreateSpace = useSiteStatus().isFeatureEnabled("space_creation");
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { unreadCount } = useNotifications();
 
@@ -321,9 +323,11 @@ export function SpacesScreen({ token, user, onSelectSpace, onLogout, onOpenDashb
           <Text style={styles.resultsCount}>
             {filteredSpaces.length} espace{filteredSpaces.length > 1 ? "s" : ""}
           </Text>
-          <Pressable style={styles.inlineCreateButton} onPress={onOpenCreateSpace}>
-            <Text style={styles.inlineCreateButtonText}>Créer un espace</Text>
-          </Pressable>
+          {canCreateSpace ? (
+            <Pressable style={styles.inlineCreateButton} onPress={onOpenCreateSpace}>
+              <Text style={styles.inlineCreateButtonText}>Créer un espace</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
 
@@ -348,7 +352,7 @@ export function SpacesScreen({ token, user, onSelectSpace, onLogout, onOpenDashb
                 ? "Aucun espace ne correspond à votre recherche."
                 : "Commencez par créer votre premier espace de jeu."}
             </Text>
-            {!searchQuery.trim() ? (
+            {!searchQuery.trim() && canCreateSpace ? (
               <Pressable style={styles.emptyButton} onPress={onOpenCreateSpace}>
                 <Text style={styles.emptyButtonText}>Créer mon premier espace</Text>
               </Pressable>
@@ -412,9 +416,11 @@ export function SpacesScreen({ token, user, onSelectSpace, onLogout, onOpenDashb
         )}
       />
 
-      <Pressable style={styles.fab} onPress={onOpenCreateSpace}>
-        <Icon name="add" size={28} color={theme.colors.onPrimary} />
-      </Pressable>
+      {canCreateSpace ? (
+        <Pressable style={styles.fab} onPress={onOpenCreateSpace}>
+          <Icon name="add" size={28} color={theme.colors.onPrimary} />
+        </Pressable>
+      ) : null}
 
       <ConfirmDialog
         visible={confirmDialog.visible}

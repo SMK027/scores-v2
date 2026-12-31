@@ -18,6 +18,7 @@ import {
 import { cacheGameDetails, enqueue, getCachedGameDetails } from "../services/db";
 import { useNetwork } from "../context/NetworkContext";
 import { useAppTheme } from "../context/ThemeContext";
+import { useSiteStatus } from "../context/SiteStatusContext";
 import { getAvatarUri } from "../utils/avatar";
 import type { AppTheme } from "../styles";
 import type { Comment, GameDetailsResponse, Round, Space, User } from "../types/api";
@@ -183,7 +184,8 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
 
   const winCondition = details?.game.win_condition ?? "highest_score";
 
-  const canComment = details?.can_comment ?? false;
+  const commentsEnabled = useSiteStatus().isFeatureEnabled("comments");
+  const canComment = (details?.can_comment ?? false) && commentsEnabled;
   const gameDurations = useMemo(() => {
     if (!details) {
       return { play: 0, pause: 0, total: 0 };
@@ -898,7 +900,9 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
           </KeyboardAvoidingView>
         ) : (
           <Text style={styles.commentRestricted}>
-            La publication de commentaires est désactivée sur votre compte.
+            {commentsEnabled
+              ? "La publication de commentaires est désactivée sur votre compte."
+              : "L'ajout de commentaires est temporairement désactivé."}
           </Text>
         )}
       </View>
