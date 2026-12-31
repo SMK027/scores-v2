@@ -13,6 +13,24 @@ class Round extends Model
 {
     protected $table = 'rounds';
 
+    /** Statut ou dates d'une manche modifiés : agrégats player_day_stats à recalculer. */
+    public function updateRow(int $id, array $data): bool
+    {
+        $tracked = array_intersect_key($data, ['status' => true, 'ended_at' => true, 'game_id' => true]) !== [];
+        if ($tracked) {
+            \App\Services\PlayerStats::markRound($id);
+        }
+
+        return parent::updateRow($id, $data);
+    }
+
+    public function deleteRow(int $id): bool
+    {
+        \App\Services\PlayerStats::markRound($id);
+
+        return parent::deleteRow($id);
+    }
+
     public function game(): BelongsTo
     {
         return $this->belongsTo(Game::class);

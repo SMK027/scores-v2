@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
  * Le gagnant d'une manche est celui qui a le meilleur score selon la
  * win_condition du type de jeu ; en cas d'égalité, tous les ex-aequo gagnent.
  * Les manches terminées des parties encore en cours sont incluses.
+ * Portée espace : agrégats player_day_stats ; portée compétition : calcul direct.
  */
 class RoundTally
 {
@@ -21,7 +22,10 @@ class RoundTally
      */
     public static function count(string $scope, int $id): array
     {
-        $column = $scope === 'competition_id' ? 'competition_id' : 'space_id';
+        if ($scope === 'space_id') {
+            return self::fromAggregates($id);
+        }
+        $column = 'competition_id';
 
         // Agrégation côté base : charger tous les scores en PHP dépassait 256 Mo
         // de mémoire pour un espace de quelques dizaines de milliers de parties.
@@ -40,6 +44,33 @@ class RoundTally
             JOIN round_scores rs ON rs.round_id = b.round_id
             GROUP BY rs.player_id
             SQL, [$id]);
+
+        $played = [];
+        $won = [];
+        foreach ($rows as $row) {
+            $pid = (int) $row->player_id;
+            $played[$pid] = (int) $row->played;
+            if ((int) $row->won > 0) {
+                $won[$pid] = (int) $row->won;
+            }
+        }
+
+        return ['played' => $played, 'won' => $won];
+    }
+
+    /**
+     * Portée espace : lue dans les agrégats player_day_stats (voir PlayerStats).
+     *
+     * @return array{played: array<int, int>, won: array<int, int>}
+     */
+    private static function fromAggregates(int $spaceId): array
+    {
+        PlayerStats::flush();
+        $rows = DB::table('player_day_stats')
+            ->where('space_id', $spaceId)
+            ->groupBy('player_id')
+            ->selectRaw('player_id, SUM(played) AS played, SUM(won) AS won')
+            ->get();
 
         $played = [];
         $won = [];

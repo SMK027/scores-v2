@@ -52,6 +52,8 @@ class StatisticsTest extends TestCase
         $this->round(2, 'completed', ['Alice' => 3, 'Bob' => 8, 'Chloé' => 8]);
         $this->round(3, 'in_progress', ['Alice' => 50, 'Bob' => 0, 'Chloé' => 0]);
         (new \App\Models\Game())->recalculateTotals($this->gameId);
+        // Données insérées en SQL brut : agrégats player_day_stats construits explicitement.
+        \App\Services\PlayerStats::rebuildSpace($this->spaceId);
     }
 
     private function round(int $number, string $status, array $scores): void

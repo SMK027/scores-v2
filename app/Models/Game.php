@@ -20,6 +20,28 @@ class Game extends Model
 {
     protected $table = 'games';
 
+    /** Partie supprimée ou déplacée (espace, type) : agrégats player_day_stats à recalculer. */
+    public function updateRow(int $id, array $data): bool
+    {
+        $tracked = array_intersect_key($data, ['space_id' => true, 'game_type_id' => true]) !== [];
+        if ($tracked) {
+            \App\Services\PlayerStats::markGame($id);
+        }
+        $result = parent::updateRow($id, $data);
+        if ($tracked) {
+            \App\Services\PlayerStats::markGame($id);
+        }
+
+        return $result;
+    }
+
+    public function deleteRow(int $id): bool
+    {
+        \App\Services\PlayerStats::markGame($id);
+
+        return parent::deleteRow($id);
+    }
+
     public function space(): BelongsTo
     {
         return $this->belongsTo(Space::class);

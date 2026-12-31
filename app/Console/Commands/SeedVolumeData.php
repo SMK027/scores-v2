@@ -127,6 +127,7 @@ class SeedVolumeData extends Command
         }
 
         $this->step('Archivage chiffré des anciens logs (procédure réelle)', fn () => $this->archiveLogs());
+        $this->step('Agrégats de classement (player_day_stats)', fn () => \App\Services\PlayerStats::rebuildAll());
 
         ksort($this->counts);
         $this->table(['Table', 'Lignes ajoutées'], array_map(

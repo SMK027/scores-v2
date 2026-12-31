@@ -19,6 +19,23 @@ class GameType extends Model
 
     protected $table = 'game_types';
 
+    /** Condition de victoire changée ou type supprimé (parties en cascade) : espaces concernés à recalculer. */
+    public function updateRow(int $id, array $data): bool
+    {
+        if (array_key_exists('win_condition', $data)) {
+            \App\Services\PlayerStats::markGameType($id);
+        }
+
+        return parent::updateRow($id, $data);
+    }
+
+    public function deleteRow(int $id): bool
+    {
+        \App\Services\PlayerStats::markGameType($id);
+
+        return parent::deleteRow($id);
+    }
+
     public function games(): HasMany
     {
         return $this->hasMany(Game::class);

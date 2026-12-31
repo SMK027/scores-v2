@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
         \App\Auth\Abilities::register();
         View::composer('layouts.main', LayoutComposer::class);
         \App\Services\StatsCache::register();
+        \App\Services\PlayerStats::register();
         \App\Realtime\Realtime::register();
     }
 

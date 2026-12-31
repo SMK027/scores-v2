@@ -214,6 +214,7 @@ Le conteneur exécute `php artisan schedule:run` chaque minute (`routes/console.
 | `scores:purge-spaces` | chaque minute — supprime les espaces dont la suppression programmée est échue |
 | `scores:archive-logs` | chaque jour à minuit — archive les logs d'activité (> 3 mois) |
 | `scores:process-account-deletions` | chaque jour à 00:10 — anonymise les comptes arrivés à échéance |
+| `scores:rebuild-player-stats` | chaque jour à 03:30 — reconstruit les agrégats du classement (`player_day_stats`) ; à lancer aussi après une migration ou un import SQL direct |
 
 ## Sécurité
 

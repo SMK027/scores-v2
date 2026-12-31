@@ -49,6 +49,8 @@ class RoundScore extends Model
      */
     public function saveScores(int $roundId, array $scores, string $winCondition = 'highest_score', int $gameId = 0): void
     {
+        \App\Services\PlayerStats::markRound($roundId);
+
         // Supprimer les scores existants pour cette manche
         $this->q()->where('round_id', $roundId)->delete();
 

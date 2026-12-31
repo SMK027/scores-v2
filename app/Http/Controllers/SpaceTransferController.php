@@ -242,6 +242,7 @@ class SpaceTransferController extends Controller
 
     private function importAllData(int $spaceId, array $data, int $currentUserId): void
     {
+        \App\Services\PlayerStats::markSpace($spaceId);
         $gameTypeMap = $this->importGameTypes($spaceId, $data['game_types'] ?? []);
         $playerMap = $this->importPlayers($spaceId, $data['players'] ?? []);
 

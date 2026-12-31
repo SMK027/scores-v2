@@ -67,6 +67,8 @@ class StatsCacheTest extends TestCase
         DB::table('game_players')->insert(['game_id' => $gameId, 'player_id' => $playerId]);
         $roundId = DB::table('rounds')->insertGetId(['game_id' => $gameId, 'round_number' => 1, 'status' => 'completed']);
         DB::table('round_scores')->insert(['round_id' => $roundId, 'player_id' => $playerId, 'score' => 10]);
+        // Écritures SQL brutes : elles ne signalent rien aux agrégats (voir PlayerStatsTest).
+        \App\Services\PlayerStats::rebuildSpace($spaceId);
 
         $this->actingAs($user)->get('/leaderboard')->assertOk()->assertSee('href="/profile/champion"', false);
     }
