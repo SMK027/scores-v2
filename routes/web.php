@@ -233,6 +233,11 @@ Route::middleware('auth.user')->group(function (): void {
         Route::post('/admin/contact/{ticketId}/reply', [Admin\ContactController::class, 'contactTicketReply']);
         Route::post('/admin/contact/{ticketId}/status', [Admin\ContactController::class, 'contactTicketUpdateStatus']);
         Route::get('/admin/logs', [Admin\DashboardController::class, 'activityLogs']);
+        Route::get('/admin/monitoring', [Admin\MonitoringController::class, 'index']);
+        Route::get('/admin/monitoring/errors/{id}', [Admin\MonitoringController::class, 'showError']);
+        Route::post('/admin/monitoring/errors/resolve-all', [Admin\MonitoringController::class, 'resolveAll']);
+        Route::post('/admin/monitoring/errors/{id}/resolve', [Admin\MonitoringController::class, 'resolveError']);
+        Route::post('/admin/monitoring/slow-queries/clear', [Admin\MonitoringController::class, 'clearSlowQueries']);
         Route::get('/admin/features', [Admin\SiteController::class, 'features']);
         Route::post('/admin/features', [Admin\SiteController::class, 'updateFeatures']);
         Route::get('/admin/spaces/{id}/restrictions', [Admin\SpaceController::class, 'spaceRestrictions']);

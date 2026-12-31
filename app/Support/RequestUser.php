@@ -21,14 +21,14 @@ final class RequestUser
             return $request->attributes->get('request_user');
         }
 
-        $user = auth()->user();
-        if (! $user instanceof User) {
-            $user = null;
-            $token = $request->bearerToken();
-            $payload = $token ? Jwt::decode($token) : null;
-            if (! empty($payload['user_id'])) {
-                $user = User::find((int) $payload['user_id']);
-            }
+        // Un jeton Bearer (API mobile) prime sur la session.
+        $token = $request->bearerToken();
+        if ($token !== null) {
+            $payload = Jwt::decode($token);
+            $user = ! empty($payload['user_id']) ? User::find((int) $payload['user_id']) : null;
+        } else {
+            $user = auth()->user();
+            $user = $user instanceof User ? $user : null;
         }
 
         $request->attributes->set('request_user', $user);

@@ -17,6 +17,13 @@ use App\Http\Controllers\Api\TicketApiController;
 use Illuminate\Support\Facades\Route;
 
 // API REST mobile : préfixe /api, authentification JWT (Bearer) dans les contrôleurs.
+
+// Santé détaillée (supervision externe) : 200 si tout va bien ou dégradé, 503 si un service manque.
+Route::get('/health', function () {
+    $report = \App\Monitoring\HealthCheck::run();
+
+    return response()->json($report, $report['status'] === 'fail' ? 503 : 200)->header('Cache-Control', 'no-store');
+});
 Route::post('/login', [AuthApiController::class, 'login']);
 Route::post('/register', [AuthApiController::class, 'register'])->middleware(['throttle:auth-email', 'feature:registration']);
 Route::get('/me', [AuthApiController::class, 'me']);

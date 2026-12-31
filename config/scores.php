@@ -33,4 +33,17 @@ return [
         'port'    => (int) env('REVERB_CLIENT_PORT', env('REVERB_PORT', 443)),
         'scheme'  => env('REVERB_CLIENT_SCHEME', env('REVERB_SCHEME', 'https')),
     ],
+
+    /*
+    | Supervision locale (App\Monitoring) : erreurs regroupées et requêtes lentes, page /admin/monitoring,
+    | récapitulatif horaire par email aux superadmins (scores:error-digest).
+    */
+    'monitoring' => [
+        'enabled'       => (bool) env('MONITORING_ENABLED', true),
+        // Durée (ms) à partir de laquelle une requête SQL est enregistrée comme lente.
+        'slow_query_ms' => (int) env('SLOW_QUERY_MS', 1000),
+        'digest'        => (bool) env('ERROR_DIGEST', true),
+        // Conservation (jours) des erreurs résolues et des requêtes lentes.
+        'retention_days' => 30,
+    ],
 ];

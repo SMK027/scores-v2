@@ -1,0 +1,72 @@
+/* Administration — Supervision */
+.monitoring-title {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.monitoring-health {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: .75rem;
+}
+
+.monitoring-check {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    padding: .75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius);
+}
+
+.monitoring-check .badge {
+    align-self: flex-start;
+}
+
+.monitoring-check-name {
+    font-weight: 600;
+}
+
+.monitoring-sql {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: .8rem;
+}
+
+.monitoring-message {
+    font-size: 1.05rem;
+    word-break: break-word;
+}
+
+.monitoring-meta {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: .35rem 1rem;
+    margin: 1rem 0;
+}
+
+.monitoring-meta dt {
+    color: var(--gray);
+}
+
+.monitoring-meta dd {
+    margin: 0;
+    word-break: break-word;
+}
+
+.monitoring-trace {
+    overflow-x: auto;
+    padding: 1rem;
+    border-radius: var(--border-radius);
+    background: var(--gray-lighter);
+    font-size: .8rem;
+    line-height: 1.5;
+}
+
+.ml-auto {
+    margin-left: auto;
+}
+
+.m-0 {
+    margin: 0;
+}

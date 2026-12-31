@@ -30,6 +30,14 @@ class AppServiceProvider extends ServiceProvider
         \App\Services\StatsCache::register();
         \App\Services\PlayerStats::register();
         \App\Realtime\Realtime::register();
+        \App\Monitoring\SlowQueryRecorder::register();
+
+        // /up (sonde du proxy / de Docker) : en échec si la base ne répond pas.
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Foundation\Events\DiagnosingHealth::class, function (): void {
+            if (\App\Monitoring\HealthCheck::database()['status'] !== 'ok') {
+                throw new \RuntimeException('Base de données injoignable.');
+            }
+        });
     }
 
     /**

@@ -214,7 +214,15 @@ Le conteneur exécute `php artisan schedule:run` chaque minute (`routes/console.
 | `scores:purge-spaces` | chaque minute — supprime les espaces dont la suppression programmée est échue |
 | `scores:archive-logs` | chaque jour à minuit — archive les logs d'activité (> 3 mois) |
 | `scores:process-account-deletions` | chaque jour à 00:10 — anonymise les comptes arrivés à échéance |
+| `scores:error-digest` | chaque heure — email aux superadmins des nouvelles erreurs serveur, purge des erreurs résolues et requêtes lentes de plus de 30 jours |
 | `scores:rebuild-player-stats` | chaque jour à 03:30 — reconstruit les agrégats du classement (`player_day_stats`) ; à lancer aussi après une migration ou un import SQL direct |
+
+## Supervision
+
+- `/up` : sonde simple (200 si l'application et la base répondent), pour Docker ou le proxy.
+- `/api/health` : état détaillé en JSON (base, Reverb, planificateur, disque) ; 503 si un service est en panne.
+- `/admin/monitoring` : santé des services, erreurs serveur regroupées (rouvertes si elles se reproduisent)
+  et requêtes SQL lentes (`SLOW_QUERY_MS`, 1000 ms par défaut). Aucun service externe.
 
 ## Sécurité
 

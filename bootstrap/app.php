@@ -52,6 +52,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(\App\Http\Controllers\Controller::SENSITIVE_INPUT);
 
+        // Supervision locale : erreurs signalées regroupées dans error_reports (page /admin/monitoring).
+        $exceptions->report(fn (Throwable $e) => \App\Monitoring\ErrorReporter::record($e));
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

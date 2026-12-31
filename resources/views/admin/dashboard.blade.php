@@ -81,6 +81,7 @@
             <h3 style="margin:0 0 .75rem;font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted,#6c757d);">Supervision</h3>
             <div class="d-flex gap-1 flex-wrap">
                 <a href="/admin/logs" class="btn btn-outline">📋 Journal d'activité</a>
+                <a href="/admin/monitoring" class="btn btn-outline">🩺 Santé et erreurs</a>
             </div>
         </div>
     </div>
