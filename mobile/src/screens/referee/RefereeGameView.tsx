@@ -39,6 +39,8 @@ export function RefereeGameView({ refereeToken, gameId: initialGameId, onBack, o
   const [gameId, setGameId] = useState(initialGameId);
   const [game, setGame] = useState<LocalRefereeGame | null>(null);
   const [isLocal, setIsLocal] = useState(false);
+  const isLocalRef = useRef(false);
+  isLocalRef.current = isLocal;
   const [loadedAt, setLoadedAt] = useState(() => Date.now());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +82,11 @@ export function RefereeGameView({ refereeToken, gameId: initialGameId, onBack, o
   useEffect(() => {
     const scope = tokenScope(refereeToken);
     return onOfflineEvent((event) => {
+      // Action en attente supprimée depuis la page Synchronisation : l'état local n'est plus à jour.
+      if (event.type === "queue-changed" && isLocalRef.current) {
+        void offline.hasPendingActions(refereeToken).then((pending) => !pending && void load());
+        return;
+      }
       if (event.type !== "sync-applied" || event.scope !== scope) return;
       setDrafts((prev) => {
         const next: Record<number, ScoreDraft> = {};
@@ -89,6 +96,7 @@ export function RefereeGameView({ refereeToken, gameId: initialGameId, onBack, o
         }
         return next;
       });
+      setNotice((prev) => (prev?.includes("téléphone") ? "Actions envoyées : le classement est confirmé par le serveur." : prev));
       void load();
     });
   }, [refereeToken, load]);

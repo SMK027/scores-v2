@@ -5,7 +5,9 @@
  *  - cached_spaces       : liste des espaces + rôle utilisateur
  *  - cached_game_types   : types de jeux (space_id NULL = global)
  *  - cached_players      : joueurs par espace
- *  - offline_queue       : actions en attente de synchronisation
+ *  - sync_queue          : actions en attente de synchronisation (par compte / session d'arbitrage)
+ *  - id_map              : identifiant local → identifiant serveur
+ *  - cached_responses    : dernières réponses des lectures, pour l'affichage hors connexion
  */
 
 import * as SQLite from "expo-sqlite";
@@ -299,17 +301,6 @@ export async function getCachedGameDetails(
 // ─── Ancienne file d'attente (versions précédentes) ───────────────────────────
 // Lue une seule fois pour être convertie dans sync_queue (voir services/offline.ts).
 
-/** @deprecated remplacée par sync_queue. */
-export async function enqueue(action: QueueAction): Promise<number> {
-  const db = await getDb();
-  const result = await db.runAsync(
-    "INSERT INTO offline_queue (action_json, created_at, attempts) VALUES (?, ?, 0)",
-    JSON.stringify(action),
-    Date.now(),
-  );
-  return result.lastInsertRowId;
-}
-
 export async function getQueue(): Promise<QueueEntry[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ id: number; action_json: string; created_at: number; attempts: number }>(
@@ -321,22 +312,6 @@ export async function getQueue(): Promise<QueueEntry[]> {
     createdAt: r.created_at,
     attempts: r.attempts,
   }));
-}
-
-export async function dequeue(id: number): Promise<void> {
-  const db = await getDb();
-  await db.runAsync("DELETE FROM offline_queue WHERE id = ?", id);
-}
-
-export async function incrementAttempts(id: number): Promise<void> {
-  const db = await getDb();
-  await db.runAsync("UPDATE offline_queue SET attempts = attempts + 1 WHERE id = ?", id);
-}
-
-export async function getQueueLength(): Promise<number> {
-  const db = await getDb();
-  const row = await db.getFirstAsync<{ count: number }>("SELECT COUNT(*) as count FROM offline_queue");
-  return row?.count ?? 0;
 }
 
 // ─── Session d'authentification offline ──────────────────────────────────────

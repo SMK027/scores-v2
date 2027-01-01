@@ -57,7 +57,7 @@ export function SyncScreen() {
     confirm(
       "Supprimer l'action ?",
       deps > 0
-        ? `« ${entry.label} » ne sera jamais envoyée, ni les ${deps} action${deps > 1 ? "s" : ""} qui en dépendent.`
+        ? `« ${entry.label} » ne sera jamais envoyée, ni ${deps > 1 ? `les ${deps} actions qui en dépendent` : "l'action qui en dépend"}.`
         : `« ${entry.label} » ne sera jamais envoyée au serveur.`,
       () => void deleteSyncEntry(entry),
       { confirmText: "Supprimer", destructive: true }

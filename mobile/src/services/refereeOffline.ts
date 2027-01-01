@@ -201,6 +201,7 @@ export async function createGame(
   return { gameId: localId, queued: true };
 }
 
+const gameName = (game: RefereeGameDetail) => (game.id > 0 ? `Partie n°${game.id}` : "Partie locale");
 const gameSeg = (game: RefereeGameDetail) => `/api/referee/games/${idRef(game.id)}`;
 
 function newRound(game: RefereeGameDetail, id: number): RefereeRound {
@@ -215,7 +216,7 @@ export async function createRound(token: string, game: LocalRefereeGame) {
     {
       method: "POST",
       path: `${gameSeg(game)}/rounds`,
-      label: `Partie n°${game.id > 0 ? game.id : "locale"} · nouvelle manche`,
+      label: `${gameName(game)} · nouvelle manche`,
       produces: { localId, field: "round.id" },
       context: { kind: "referee-round", gameId: game.id, roundId: localId },
     },
@@ -231,7 +232,7 @@ export async function saveScores(token: string, game: LocalRefereeGame, round: R
       method: "POST",
       path: `${gameSeg(game)}/rounds/${idRef(round.id)}/scores`,
       body: { scores, next_round: next },
-      label: `Partie n°${game.id > 0 ? game.id : "locale"} · scores de la manche ${round.round_number}${next ? " + suivante" : ""}`,
+      label: `${gameName(game)} · scores de la manche ${round.round_number}${next ? " + suivante" : ""}`,
       ...(nextId !== null ? { produces: { localId: nextId, field: "next_round.id" } } : {}),
       context: { kind: "referee-scores", gameId: game.id, roundId: round.id },
     },
@@ -262,7 +263,7 @@ export async function setRoundStatus(token: string, game: LocalRefereeGame, roun
       method: "POST",
       path: `${gameSeg(game)}/rounds/${idRef(round.id)}/status`,
       body: { status },
-      label: `Partie n°${game.id > 0 ? game.id : "locale"} · manche ${round.round_number} ${status === "paused" ? "en pause" : "reprise"}`,
+      label: `${gameName(game)} · manche ${round.round_number} ${status === "paused" ? "en pause" : "reprise"}`,
       context: { kind: "referee-round-status", gameId: game.id, roundId: round.id },
     },
     () =>
@@ -280,7 +281,7 @@ export async function deleteRound(token: string, game: LocalRefereeGame, round: 
       method: "DELETE",
       path: `${gameSeg(game)}/rounds/${idRef(round.id)}`,
       body: { reason },
-      label: `Partie n°${game.id > 0 ? game.id : "locale"} · suppression de la manche ${round.round_number}`,
+      label: `${gameName(game)} · suppression de la manche ${round.round_number}`,
       context: { kind: "referee-round-delete", gameId: game.id, roundId: round.id },
     },
     () => markPending(recomputeStandings({ ...game, rounds: (game.rounds ?? []).filter((r) => r.id !== round.id) }), [])
@@ -293,7 +294,7 @@ export async function completeGame(token: string, game: LocalRefereeGame) {
     {
       method: "POST",
       path: `${gameSeg(game)}/complete`,
-      label: `Partie n°${game.id > 0 ? game.id : "locale"} · finalisation`,
+      label: `${gameName(game)} · finalisation`,
       context: { kind: "referee-complete", gameId: game.id },
     },
     () => markPending({ ...recomputeStandings(game), status: "completed", ended_at: nowIso() }, [])

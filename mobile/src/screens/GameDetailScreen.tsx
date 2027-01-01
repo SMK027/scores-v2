@@ -83,6 +83,7 @@ export function GameDetailScreen({ token, user, space, gameId: initialGameId, on
   const [gameId, setGameId] = useState(initialGameId);
   const [notice, setNotice] = useState<string | null>(null);
   const [fromCache, setFromCache] = useState(false);
+  const provisionalRef = useRef(false);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -125,8 +126,14 @@ export function GameDetailScreen({ token, user, space, gameId: initialGameId, on
   useEffect(() => {
     const scope = tokenScope(token);
     return onOfflineEvent((event) => {
+      // Action en attente supprimée depuis la page Synchronisation : on relit l'état.
+      if (event.type === "queue-changed" && provisionalRef.current) {
+        void offline.hasPending(token).then((pending) => !pending && void loadDetails());
+        return;
+      }
       if (event.type !== "sync-applied" || event.scope !== scope) return;
       setEditingRoundId((current) => (current !== null && current < 0 ? (event.refs[refName(current)] ?? current) : current));
+      setNotice((prev) => (prev === QUEUED ? "Actions envoyées : scores confirmés par le serveur." : prev));
       void loadDetails();
     });
   }, [token, loadDetails]);
@@ -504,6 +511,7 @@ export function GameDetailScreen({ token, user, space, gameId: initialGameId, on
   const pendingRounds = new Set(details._pendingRounds ?? []);
   const isPendingRound = (round: Round) => round.id < 0 || pendingRounds.has(round.id);
   const provisional = details._provisional === true || details.game.id < 0;
+  provisionalRef.current = provisional;
 
   const editingRound = editingRoundId
     ? (details.rounds.find((r) => r.id === editingRoundId) ?? null)

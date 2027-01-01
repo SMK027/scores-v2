@@ -16,7 +16,7 @@ export type LocalGameDetails = GameDetailsResponse & {
   _pendingRounds?: number[];
 };
 
-async function hasPending(token: string): Promise<boolean> {
+export async function hasPending(token: string): Promise<boolean> {
   const scope = tokenScope(token);
   return scope ? (await listSyncEntries([scope], "pending")).length > 0 : false;
 }
