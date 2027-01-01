@@ -9,7 +9,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { countSyncEntries, listRefereeTokens, listSyncEntries } from "../services/db";
-import { onOfflineEvent, setOnlineState, setSyncRequester, tokenScope } from "../services/offline";
+import { onOfflineEvent, setOnlineState, setSyncRequester, tokenExpiry, tokenScope } from "../services/offline";
 import { migrateLegacyQueue, syncScope } from "../services/sync";
 
 type NetworkContextValue = {
@@ -27,6 +27,8 @@ type NetworkContextValue = {
   staleSince: number | null;
   /** Portées visibles sur cet appareil pour le compte connecté. */
   scopes: string[];
+  /** Fin de validité de la session du compte (utilisable hors ligne jusque-là). */
+  sessionExpiresAt: number | null;
   syncNow: () => Promise<void>;
   refreshQueueLength: () => Promise<void>;
 };
@@ -41,6 +43,7 @@ const NetworkContext = createContext<NetworkContextValue>({
   authRequired: false,
   staleSince: null,
   scopes: [],
+  sessionExpiresAt: null,
   syncNow: async () => {},
   refreshQueueLength: async () => {},
 });
@@ -191,10 +194,11 @@ export function NetworkProvider({ children, token }: { children: React.ReactNode
       authRequired: authScopes.length > 0,
       staleSince,
       scopes,
+      sessionExpiresAt: token ? tokenExpiry(token) : null,
       syncNow,
       refreshQueueLength,
     }),
-    [isOnline, counts, isSyncing, lastSyncError, lastSyncAt, authScopes, staleSince, scopes, syncNow, refreshQueueLength]
+    [isOnline, counts, isSyncing, lastSyncError, lastSyncAt, authScopes, staleSince, scopes, token, syncNow, refreshQueueLength]
   );
 
   return <NetworkContext.Provider value={value}>{children}</NetworkContext.Provider>;

@@ -39,7 +39,8 @@ export type Route =
   | { name: "moderation" }
   | { name: "moderation-ticket"; ticketId: number }
   | { name: "referee-login"; competitionId?: number }
-  | { name: "referee-dashboard"; refereeToken: string; session: RefereeSession };
+  | { name: "referee-dashboard"; refereeToken: string; session: RefereeSession }
+  | { name: "sync" };
 
 export type TabKey = "home" | "spaces" | "notifications" | "profile";
 
@@ -61,4 +62,5 @@ export const FULLSCREEN_ROUTES: ReadonlySet<Route["name"]> = new Set([
   "game",
   "referee-login",
   "referee-dashboard",
+  "sync",
 ]);

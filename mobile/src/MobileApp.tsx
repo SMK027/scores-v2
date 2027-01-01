@@ -6,11 +6,16 @@ import Constants from "expo-constants";
 import { StatusBar } from "expo-status-bar";
 import * as NavigationBar from "expo-navigation-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { refreshAuthToken, registerDevicePushToken, unregisterDevicePushToken } from "./services/api";
+import { ApiError, refreshAuthToken, registerDevicePushToken, unregisterDevicePushToken } from "./services/api";
 import { pushTarget } from "./services/pushNavigation";
 import { registerForPushNotificationsAsync } from "./services/pushNotifications";
 import { clearSession, loadSession, saveSession } from "./services/session";
-import { loadAuthSession } from "./services/db";
+import { clearUserCaches, countSyncEntries, loadAuthSession } from "./services/db";
+import { tokenScope } from "./services/offline";
+import { useConfirm } from "./hooks/useConfirm";
+import { Icon } from "./components/ui/Icon";
+import { Pressable } from "./components/ui/Pressable";
+import { SyncScreen, formatStamp } from "./screens/SyncScreen";
 import { NavigationProvider, NavigationStacks, useNavigation } from "./navigation/Navigator";
 import { openTarget } from "./navigation/openTarget";
 import type { Route } from "./navigation/routes";
@@ -72,21 +77,43 @@ function MobileAppContent() {
   const [showSplash, setShowSplash] = useState(true);
   const [registeredPushToken, setRegisteredPushToken] = useState<string | null>(null);
 
-  const signOut = useCallback(() => {
+  const { confirm, dialog } = useConfirm();
+
+  const signOut = useCallback((previousToken: string | null) => {
     setToken(null);
     setUser(null);
     setRegisteredPushToken(null);
     clearSpaceData();
+    // Les données d'espace en cache partent ; la file d'attente reste liée au compte.
+    void clearUserCaches(tokenScope(previousToken)).catch(() => undefined);
     void clearSession();
   }, []);
 
   const logout = () => {
     const currentToken = token;
     const currentPushToken = registeredPushToken;
-    signOut();
-    if (currentToken && currentPushToken) {
-      void unregisterDevicePushToken(currentToken, currentPushToken).catch(() => undefined);
-    }
+    const doLogout = () => {
+      signOut(currentToken);
+      if (currentToken && currentPushToken) {
+        void unregisterDevicePushToken(currentToken, currentPushToken).catch(() => undefined);
+      }
+    };
+    void (async () => {
+      const scope = tokenScope(currentToken);
+      const counts = scope ? await countSyncEntries([scope]).catch(() => ({ pending: 0, failed: 0 })) : { pending: 0, failed: 0 };
+      const waiting = counts.pending + counts.failed;
+      if (waiting === 0) {
+        doLogout();
+        return;
+      }
+      confirm(
+        "Se déconnecter ?",
+        `${waiting} action${waiting > 1 ? "s" : ""} en attente ${waiting > 1 ? "ne sont" : "n'est"} pas encore envoyée${waiting > 1 ? "s" : ""}. ` +
+          "Elles restent enregistrées sur ce téléphone et partiront à votre prochaine connexion avec ce compte, jamais sous un autre compte.",
+        doLogout,
+        { confirmText: "Se déconnecter", destructive: true }
+      );
+    })();
   };
 
   useEffect(() => {
@@ -115,9 +142,9 @@ function MobileAppContent() {
           setToken(refreshed.token);
           setUser(refreshed.user);
           await saveSession(refreshed.token, refreshed.user);
-        } catch {
-          // Échec réseau : session SQLite locale tant qu'elle n'a pas expiré.
-          const cached = await loadAuthSession();
+        } catch (err) {
+          // Échec réseau : session SQLite locale tant qu'elle n'a pas expiré. Jeton refusé : déconnexion.
+          const cached = err instanceof ApiError && err.status === 401 ? null : await loadAuthSession();
           if (cached && cached.expiresAt > Date.now()) {
             setToken(cached.token);
             setUser(cached.user);
@@ -153,8 +180,9 @@ function MobileAppContent() {
           setToken(refreshed.token);
           setUser(refreshed.user);
           await saveSession(refreshed.token, refreshed.user);
-        } catch {
-          signOut();
+        } catch (err) {
+          // Hors connexion, on garde la session : seul un refus explicite du serveur déconnecte.
+          if (err instanceof ApiError && err.status === 401) signOut(token);
         }
       })();
     });
@@ -228,6 +256,7 @@ function MobileAppContent() {
                   void saveSession(authToken, authUser);
                 }}
               />
+              {dialog}
             </SafeAreaView>
           </NavigationProvider>
         </NetworkProvider>
@@ -264,6 +293,8 @@ function AppBody({ token, user, onLogout, onLoginSuccess }: BodyProps) {
         );
       case "referee-dashboard":
         return <RefereeDashboardScreen refereeToken={route.refereeToken} session={route.session} onClose={nav.pop} />;
+      case "sync":
+        return <SyncScreen />;
     }
 
     if (!token || !user) {
@@ -380,44 +411,54 @@ function MaintenanceGate({ allow, onStaffLogin, children }: { allow: boolean; on
   return <>{children}</>;
 }
 
-/** Bannière hors connexion avec compteur d'actions en attente */
+/** Bandeau de synchronisation : hors connexion, envois en attente, échecs. Touché : page Synchronisation. */
 function OfflineBanner() {
   const { theme } = useAppTheme();
-  const { isOnline, queueLength, isSyncing } = useNetwork();
+  const nav = useNavigation();
+  const { isOnline, queueLength, failedCount, isSyncing, staleSince, sessionExpiresAt } = useNetwork();
 
-  // En ligne, sync terminée, file vide → rien à afficher
-  if (isOnline && !isSyncing && queueLength === 0) return null;
-
-  let message: string;
-  let bgColor: string;
-  let fgColor: string;
+  const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+  const parts: string[] = [];
+  let tone: "warning" | "success" | "danger" = "warning";
 
   if (!isOnline) {
-    bgColor = theme.colors.warningSoft;
-    fgColor = theme.colors.warning;
-    message = queueLength > 0
-      ? `Hors connexion · ${queueLength} action${queueLength > 1 ? "s" : ""} en attente`
-      : "Hors connexion";
+    parts.push("Hors connexion");
+    if (queueLength > 0) parts.push(`${plural(queueLength, "action")} en attente`);
+    if (staleSince) parts.push(`données du ${formatStamp(staleSince)}`);
+    if (sessionExpiresAt !== null && sessionExpiresAt - Date.now() < 48 * 3600_000) parts.push(`session valable jusqu'au ${formatStamp(sessionExpiresAt)}`);
   } else if (isSyncing) {
-    bgColor = theme.colors.successSoft;
-    fgColor = theme.colors.success;
-    message = `Reconnecté — synchronisation en cours…`;
-  } else {
-    // En ligne, sync terminée, mais file non vide → les actions ont échoué
-    bgColor = theme.colors.warningSoft;
-    fgColor = theme.colors.warning;
-    message = `${queueLength} action${queueLength > 1 ? "s" : ""} en attente · nouvelle tentative dans 30s`;
+    tone = "success";
+    parts.push("Synchronisation en cours…");
+  } else if (queueLength > 0) {
+    parts.push(`${plural(queueLength, "action")} en attente · nouvel essai automatique`);
+  } else if (staleSince) {
+    parts.push(`Serveur injoignable · données du ${formatStamp(staleSince)}`);
+  }
+  if (failedCount > 0 && !isSyncing) {
+    if (isOnline && parts.length === 0) tone = "danger";
+    parts.push(`${plural(failedCount, "échec")} à traiter`);
   }
 
+  if (parts.length === 0) return null;
+
+  const fg = tone === "success" ? theme.colors.success : tone === "danger" ? theme.colors.danger : theme.colors.warning;
+  const bg = tone === "success" ? theme.colors.successSoft : tone === "danger" ? theme.colors.dangerSoft : theme.colors.warningSoft;
+  const onSyncPage = nav.current.name === "sync";
+
   return (
-    <View
-      accessibilityRole="alert"
-      style={{ backgroundColor: bgColor, paddingVertical: 6, paddingHorizontal: 12, alignItems: "center", borderBottomWidth: 1, borderBottomColor: theme.colors.border }}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${parts.join(", ")}. Ouvrir la synchronisation`}
+      disabled={onSyncPage}
+      onPress={() => nav.push({ name: "sync" })}
+      style={{ backgroundColor: bg, paddingVertical: 6, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderBottomWidth: 1, borderBottomColor: theme.colors.border }}
     >
-      <Text style={{ color: fgColor, fontSize: 12, fontFamily: theme.font.family.semibold }}>
-        {message}
+      <Icon name={isOnline ? (isSyncing ? "sync" : "cloud-upload-outline") : "cloud-offline-outline"} size={14} color={fg} />
+      <Text style={{ color: fg, fontSize: 12, fontFamily: theme.font.family.semibold, flexShrink: 1 }} numberOfLines={2}>
+        {parts.join(" · ")}
       </Text>
-    </View>
+      {onSyncPage ? null : <Icon name="chevron-forward" size={14} color={fg} />}
+    </Pressable>
   );
 }
 
