@@ -103,13 +103,19 @@ function MobileAppContent() {
       const counts = scope ? await countSyncEntries([scope]).catch(() => ({ pending: 0, failed: 0 })) : { pending: 0, failed: 0 };
       const waiting = counts.pending + counts.failed;
       if (waiting === 0) {
-        doLogout();
+        confirm("Se déconnecter ?", "Voulez-vous vraiment vous déconnecter de l'application ?", doLogout, {
+          confirmText: "Déconnexion",
+          destructive: true,
+        });
         return;
       }
       confirm(
         "Se déconnecter ?",
         `${waiting} action${waiting > 1 ? "s" : ""} en attente ${waiting > 1 ? "ne sont" : "n'est"} pas encore envoyée${waiting > 1 ? "s" : ""}. ` +
-          "Elles restent enregistrées sur ce téléphone et partiront à votre prochaine connexion avec ce compte, jamais sous un autre compte.",
+          (waiting > 1
+            ? "Elles restent enregistrées sur ce téléphone et partiront"
+            : "Elle reste enregistrée sur ce téléphone et partira") +
+          " à votre prochaine connexion avec ce compte, jamais sous un autre compte.",
         doLogout,
         { confirmText: "Se déconnecter", destructive: true }
       );

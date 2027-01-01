@@ -7,7 +7,6 @@ import { Avatar, Badge, Button, Card, ChipGroup, InlineAlert, ListRow, Pressable
 import type { Tone } from "../components/ui";
 import { useAppTheme } from "../context/ThemeContext";
 import { useSiteStatus } from "../context/SiteStatusContext";
-import { useConfirm } from "../hooks/useConfirm";
 import { useNavigation } from "../navigation/Navigator";
 import { ApiError, fetchProfile, fetchProfileStats, updateProfile } from "../services/api";
 import { STAFF_ROLES } from "../services/features";
@@ -63,7 +62,6 @@ export function ProfileScreen({ token, fallbackUser, onLogout }: Props) {
   const styles = useMemo(() => createStyles(theme), [theme]);
   const nav = useNavigation();
   const refereeEnabled = useSiteStatus().isFeatureEnabled("competitions");
-  const { confirm, dialog } = useConfirm();
 
   const [profile, setProfile] = useState<User>(fallbackUser);
   const [stats, setStats] = useState<ProfileStats | null>(null);
@@ -202,10 +200,9 @@ export function ProfileScreen({ token, fallbackUser, onLogout }: Props) {
         label="Se déconnecter"
         variant="dangerGhost"
         icon="log-out-outline"
-        onPress={() => confirm("Se déconnecter ?", "Voulez-vous vraiment vous déconnecter de l'application ?", onLogout, { confirmText: "Déconnexion", destructive: true })}
+        onPress={onLogout}
       />
       {version ? <Text style={styles.version}>Scores · version {version}</Text> : null}
-      {dialog}
     </Screen>
   );
 }

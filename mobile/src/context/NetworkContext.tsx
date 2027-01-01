@@ -67,6 +67,8 @@ export function NetworkProvider({ children, token }: { children: React.ReactNode
   const againRef = useRef(false);
   useEffect(() => {
     tokenRef.current = token;
+    // Changement de compte : la date des données en cache ne concerne plus l'écran affiché.
+    setStaleSince(null);
   }, [token]);
 
   /** Jetons utilisables, par portée : compte connecté + sessions d'arbitrage enregistrées. */
