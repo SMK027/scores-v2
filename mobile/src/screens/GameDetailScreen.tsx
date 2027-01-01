@@ -783,7 +783,11 @@ export function GameDetailScreen({ token, user, space, gameId: initialGameId, on
           </Card>
         ) : (
           <Text style={styles.restricted}>
-            {commentsEnabled ? "La publication de commentaires est désactivée sur votre compte." : "L'ajout de commentaires est temporairement désactivé."}
+            {details.game.id < 0
+              ? "Les commentaires seront disponibles une fois la partie envoyée au serveur."
+              : commentsEnabled
+                ? "La publication de commentaires est désactivée sur votre compte."
+                : "L'ajout de commentaires est temporairement désactivé."}
           </Text>
         )}
       </Section>

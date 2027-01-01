@@ -39,6 +39,16 @@ export type QueueEntry = {
 
 // ─── Initialisation ───────────────────────────────────────────────────────────
 
+// Une seule transaction à la fois sur la connexion : les mises en cache lancées en parallèle
+// (joueurs, types, parties…) se suivent au lieu de s'imbriquer (« transaction within a transaction »).
+let txChain: Promise<unknown> = Promise.resolve();
+
+function inTransaction(db: SQLite.SQLiteDatabase, task: () => Promise<void>): Promise<void> {
+  const run = txChain.then(() => db.withTransactionAsync(task));
+  txChain = run.catch(() => undefined);
+  return run;
+}
+
 let _db: SQLite.SQLiteDatabase | null = null;
 
 export async function getDb(): Promise<SQLite.SQLiteDatabase> {
@@ -150,7 +160,7 @@ async function initSchema(db: SQLite.SQLiteDatabase): Promise<void> {
 export async function cacheSpaces(spaces: Space[]): Promise<void> {
   const db = await getDb();
   const now = Date.now();
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     await db.runAsync("DELETE FROM cached_spaces");
     for (const space of spaces) {
       await db.runAsync(
@@ -176,7 +186,7 @@ export async function getCachedSpaces(): Promise<Space[]> {
 export async function cacheGameTypes(gameTypes: GameType[], spaceId: number | null): Promise<void> {
   const db = await getDb();
   const now = Date.now();
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     if (spaceId !== null) {
       await db.runAsync("DELETE FROM cached_game_types WHERE space_id = ?", spaceId);
     } else {
@@ -215,7 +225,7 @@ export async function getCachedGameTypes(spaceId: number | null): Promise<GameTy
 export async function cachePlayers(players: Player[], spaceId: number): Promise<void> {
   const db = await getDb();
   const now = Date.now();
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     await db.runAsync("DELETE FROM cached_players WHERE space_id = ?", spaceId);
     for (const player of players) {
       await db.runAsync(
@@ -243,7 +253,7 @@ export async function getCachedPlayers(spaceId: number): Promise<Player[]> {
 export async function cacheGames(games: Game[], spaceId: number): Promise<void> {
   const db = await getDb();
   const now = Date.now();
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     await db.runAsync("DELETE FROM cached_games WHERE space_id = ?", spaceId);
     for (const game of games) {
       await db.runAsync(
@@ -551,7 +561,7 @@ export async function putIdMappings(scope: string, refs: Record<string, number>)
   if (entries.length === 0) return;
   const db = await getDb();
   const now = Date.now();
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     for (const [ref, realId] of entries) {
       await db.runAsync(
         "INSERT OR REPLACE INTO id_map (ref, real_id, scope, created_at) VALUES (?, ?, ?, ?)",
