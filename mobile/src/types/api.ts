@@ -411,6 +411,10 @@ export type RefereeGame = {
   ended_at: string | null;
   player_count: number;
   round_count: number;
+  /** Tableau de bord : manche ouverte (en cours ou en pause). */
+  active_round?: { id: number; round_number: number; status: "in_progress" | "paused" } | null;
+  /** Tableau de bord : joueur classé premier. */
+  leader?: { name: string; total_score: number | null } | null;
 };
 
 export type RefereeRoundScore = {

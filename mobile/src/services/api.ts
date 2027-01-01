@@ -40,11 +40,14 @@ class ApiError extends Error {
   readonly status: number;
   /** « maintenance » ou « feature_disabled » quand le serveur le précise. */
   readonly code?: string;
+  /** Corps JSON de la réponse d'erreur (ex. { paused, pause_until } pour l'arbitrage). */
+  readonly data?: Record<string, unknown>;
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(message: string, status: number, code?: string, data?: Record<string, unknown>) {
     super(message);
     this.status = status;
     this.code = code;
+    this.data = data;
   }
 }
 
@@ -98,7 +101,7 @@ async function request<T>(
     if (response.status === 503 && errorPayload.code === "maintenance") {
       maintenanceListeners.forEach((listener) => listener());
     }
-    throw new ApiError(message, response.status, errorPayload.code);
+    throw new ApiError(message, response.status, errorPayload.code, (payload && typeof payload === "object" ? payload : undefined) as Record<string, unknown> | undefined);
   }
 
   return payload as T;
@@ -874,11 +877,12 @@ export async function refereeUpdateScores(
   refereeToken: string,
   gameId: number,
   roundId: number,
-  scores: Record<number, number | null>
-): Promise<{ success: boolean; scores: RefereeRoundScore[] }> {
+  scores: Record<number, number | null>,
+  nextRound = false
+): Promise<{ success: boolean; scores: RefereeRoundScore[]; next_round?: RefereeRound | null }> {
   return request(`/api/referee/games/${gameId}/rounds/${roundId}/scores`, {
     method: "POST",
-    body: JSON.stringify({ scores }),
+    body: JSON.stringify({ scores, next_round: nextRound }),
   }, refereeToken);
 }
 

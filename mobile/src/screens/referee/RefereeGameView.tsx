@@ -1,0 +1,511 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { Avatar, Badge, BottomSheet, Button, Card, Chip, EmptyState, Icon, IconButton, InlineAlert, Pressable, Screen, ScreenHeader, Section, Text } from "../../components/ui";
+import { useAppTheme } from "../../context/ThemeContext";
+import { useBackHandler } from "../../navigation/Navigator";
+import {
+  refereeCompleteGame,
+  refereeCreateRound,
+  refereeDeleteRound,
+  refereeGetGame,
+  refereeUpdateRoundStatus,
+  refereeUpdateScores,
+} from "../../services/api";
+import type { AppTheme } from "../../styles";
+import type { RefereeGameDetail, RefereeRound } from "../../types/api";
+import { ScoreEntry, initialDraft, missingPlayers, parseScore } from "./ScoreEntry";
+import type { ScoreDraft } from "./ScoreEntry";
+import { ROUND_STATUS, errorMessage, formatClock, formatScore, useNow, winConditionLabel } from "./utils";
+
+type Props = {
+  refereeToken: string;
+  gameId: number;
+  onBack: () => void;
+};
+
+const DELETE_REASONS = ["Erreur de saisie", "Manche annulée", "Manche en double"] as const;
+
+type Pending = { label: string; run: () => Promise<void> };
+
+/** Arbitrage d'une partie : classement en direct, manche en cours toujours ouverte à la saisie. */
+export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
+  const { theme } = useAppTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+
+  const [game, setGame] = useState<RefereeGameDetail | null>(null);
+  const [loadedAt, setLoadedAt] = useState(() => Date.now());
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const lastAction = useRef<Pending | null>(null);
+
+  // Brouillons par manche : conservés si l'enregistrement échoue (réseau), effacés après succès.
+  const [drafts, setDrafts] = useState<Record<number, ScoreDraft>>({});
+  const [correcting, setCorrecting] = useState<RefereeRound | null>(null);
+  const [confirmMissing, setConfirmMissing] = useState<{ names: string[]; next: boolean } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await refereeGetGame(refereeToken, gameId);
+      setGame(res.game);
+      setLoadedAt(Date.now());
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(errorMessage(err, "Impossible de charger la partie."));
+    }
+  }, [refereeToken, gameId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // Retour Android : ferme d'abord les feuilles ouvertes, puis revient au tableau de bord.
+  useBackHandler(() => {
+    if (correcting) setCorrecting(null);
+    else if (confirmMissing) setConfirmMissing(null);
+    else if (finishing) setFinishing(false);
+    else onBack();
+  }, true);
+
+  const run = async (key: string, label: string, action: () => Promise<void>): Promise<boolean> => {
+    const pending = { label, run: action };
+    lastAction.current = pending;
+    setBusy(key);
+    setError(null);
+    setNotice(null);
+    try {
+      await action();
+      await load();
+      lastAction.current = null;
+      return true;
+    } catch (err) {
+      setError(`${label} : ${errorMessage(err, "action impossible.")}`);
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const players = game?.players ?? [];
+  const rounds = game?.rounds ?? [];
+  const winCondition = game?.win_condition ?? "highest_score";
+  const completed = game?.status === "completed";
+  const openRound = [...rounds].reverse().find((r) => r.status !== "completed") ?? null;
+  const history = rounds.filter((r) => r.status === "completed").reverse();
+  const nextNumber = (rounds[rounds.length - 1]?.round_number ?? 0) + 1;
+
+  const now = useNow(1000, openRound?.status === "in_progress");
+  const roundSeconds = openRound ? (openRound.play_seconds ?? 0) + (openRound.status === "in_progress" ? Math.max(0, (now - loadedAt) / 1000) : 0) : 0;
+
+  const draftFor = (round: RefereeRound): ScoreDraft => drafts[round.id] ?? initialDraft(players, winCondition, round.scores);
+  const setDraft = (roundId: number, draft: ScoreDraft) => setDrafts((prev) => ({ ...prev, [roundId]: draft }));
+  const clearDraft = (roundId: number) =>
+    setDrafts((prev) => {
+      const next = { ...prev };
+      delete next[roundId];
+      return next;
+    });
+
+  const toPayload = (draft: ScoreDraft): Record<number, number | null> => {
+    const scores: Record<number, number | null> = {};
+    for (const p of players) scores[p.player_id] = parseScore(draft[p.player_id]);
+    return scores;
+  };
+
+  const saveOpenRound = async (next: boolean, force = false) => {
+    if (!openRound) return;
+    const draft = draftFor(openRound);
+    const missing = winCondition === "win_loss" ? [] : missingPlayers(players, draft);
+    if (missing.length === players.length) {
+      setError("Saisissez au moins un score avant d'enregistrer.");
+      return;
+    }
+    if (missing.length > 0 && !force) {
+      setConfirmMissing({ names: missing.map((p) => p.name), next });
+      return;
+    }
+    setConfirmMissing(null);
+    const ok = await run(next ? "save-next" : "save", `Manche ${openRound.round_number}`, async () => {
+      await refereeUpdateScores(refereeToken, gameId, openRound.id, toPayload(draft), next);
+    });
+    if (ok) {
+      clearDraft(openRound.id);
+      setNotice(next ? `Manche ${openRound.round_number} enregistrée, manche ${openRound.round_number + 1} ouverte.` : `Manche ${openRound.round_number} enregistrée.`);
+    }
+  };
+
+  const saveCorrection = async () => {
+    if (!correcting) return;
+    const ok = await run("correct", `Correction de la manche ${correcting.round_number}`, async () => {
+      await refereeUpdateScores(refereeToken, gameId, correcting.id, toPayload(draftFor(correcting)));
+    });
+    if (ok) {
+      clearDraft(correcting.id);
+      setNotice(`Manche ${correcting.round_number} corrigée.`);
+      setCorrecting(null);
+    }
+  };
+
+  const deleteRound = async (round: RefereeRound, reason: string) => {
+    const ok = await run("delete", `Suppression de la manche ${round.round_number}`, async () => {
+      await refereeDeleteRound(refereeToken, gameId, round.id, reason);
+    });
+    if (ok) {
+      clearDraft(round.id);
+      setDeleting(false);
+      setCorrecting(null);
+      setNotice(`Manche ${round.round_number} supprimée (${reason.toLowerCase()}).`);
+    }
+  };
+
+  const ranked = [...players].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+  const medal = [theme.colors.gold, theme.colors.silver, theme.colors.bronze];
+  const scoreOf = (round: RefereeRound, playerId: number) => {
+    const s = round.scores.find((x) => x.player_id === playerId);
+    if (!s) return "–";
+    if (winCondition === "win_loss") return s.won ? "V" : "D";
+    return formatScore(s.score);
+  };
+
+  if (!game) {
+    return (
+      <Screen header={<ScreenHeader eyebrow="Arbitrage" title="Partie" onBack={onBack} />} loading={!loadError}>
+        {loadError ? (
+          <Card>
+            <EmptyState icon="cloud-offline-outline" title="Partie indisponible" message={loadError} actionLabel="Réessayer" onAction={() => void load()} />
+          </Card>
+        ) : null}
+      </Screen>
+    );
+  }
+
+  const footer =
+    !completed && openRound ? (
+      <View style={styles.footerRow}>
+        <Button label="Enregistrer" variant="secondary" onPress={() => void saveOpenRound(false)} loading={busy === "save"} disabled={busy !== null} style={styles.flex} />
+        <Button
+          label="Enregistrer + suivante"
+          icon="play-forward"
+          onPress={() => void saveOpenRound(true)}
+          loading={busy === "save-next"}
+          disabled={busy !== null}
+          style={styles.flex2}
+        />
+      </View>
+    ) : !completed ? (
+      <View style={styles.footerRow}>
+        <Button
+          label={`Démarrer la manche ${nextNumber}`}
+          icon="play"
+          onPress={() => void run("create", "Nouvelle manche", async () => void (await refereeCreateRound(refereeToken, gameId)))}
+          loading={busy === "create"}
+          disabled={busy !== null}
+          style={styles.flex2}
+        />
+        {rounds.length > 0 ? <Button label="Finaliser" icon="flag" variant="secondary" onPress={() => setFinishing(true)} disabled={busy !== null} style={styles.flex} /> : null}
+      </View>
+    ) : undefined;
+
+  return (
+    <Screen
+      keyboard
+      header={
+        <ScreenHeader
+          eyebrow={`Partie n°${game.id} · ${winConditionLabel(winCondition)}`}
+          title={game.game_type_name ?? "Partie"}
+          onBack={onBack}
+          actions={<IconButton icon="refresh" label="Actualiser la partie" onPress={() => void load()} />}
+        />
+      }
+      refreshing={false}
+      onRefresh={() => void load()}
+      footer={footer}
+    >
+      {error ? (
+        <InlineAlert
+          message={error}
+          actionLabel={lastAction.current ? "Réessayer" : undefined}
+          onAction={lastAction.current ? () => void run("retry", lastAction.current!.label, lastAction.current!.run) : undefined}
+        />
+      ) : null}
+      {notice ? <InlineAlert tone="success" message={notice} /> : null}
+      {completed ? <InlineAlert tone="info" message="Partie finalisée : les résultats sont enregistrés." /> : null}
+
+      <Section title="Classement">
+        <Card flush>
+          {ranked.map((p, index) => (
+            <View key={p.player_id} style={[styles.rankRow, index < ranked.length - 1 && styles.separator]}>
+              <Text style={[styles.rank, p.rank !== null && p.rank <= 3 && { color: medal[p.rank - 1] }]}>{p.rank ?? "–"}</Text>
+              <Avatar label={p.name} size={32} />
+              <Text style={styles.playerName} numberOfLines={1}>
+                {p.name}
+              </Text>
+              {completed && p.rank === 1 ? <Icon name="trophy" size={18} color={theme.colors.gold} /> : null}
+              <Text style={styles.total}>{winCondition === "win_loss" ? `${p.wins ?? 0} V` : formatScore(p.total_score ?? 0)}</Text>
+            </View>
+          ))}
+        </Card>
+      </Section>
+
+      {!completed && openRound ? (
+        <Section title={`Manche ${openRound.round_number}`}>
+          <Card highlighted>
+            <View style={styles.roundHead}>
+              <Badge label={ROUND_STATUS[openRound.status].label} tone={ROUND_STATUS[openRound.status].tone} dot={openRound.status === "in_progress"} />
+              <View style={styles.clock}>
+                <Icon name="time-outline" size={16} color={theme.colors.mutedText} />
+                <Text style={styles.clockText}>{formatClock(roundSeconds)}</Text>
+              </View>
+              <Button
+                label={openRound.status === "paused" ? "Reprendre" : "Pause"}
+                icon={openRound.status === "paused" ? "play" : "pause"}
+                variant="ghost"
+                size="sm"
+                loading={busy === "round-status"}
+                disabled={busy !== null}
+                onPress={() =>
+                  void run("round-status", openRound.status === "paused" ? "Reprise" : "Pause", async () =>
+                    void (await refereeUpdateRoundStatus(refereeToken, gameId, openRound.id, openRound.status === "paused" ? "in_progress" : "paused"))
+                  )
+                }
+              />
+            </View>
+            <ScoreEntry
+              players={players}
+              winCondition={winCondition}
+              values={draftFor(openRound)}
+              onChange={(draft) => setDraft(openRound.id, draft)}
+              onSubmit={() => void saveOpenRound(true)}
+              showTotals
+              disabled={busy !== null}
+            />
+            <Pressable onPress={() => setDeleting(true)} style={styles.discard} accessibilityRole="button">
+              <Text style={styles.discardText}>Supprimer cette manche</Text>
+            </Pressable>
+          </Card>
+        </Section>
+      ) : null}
+
+      {history.length > 0 ? (
+        <Section title={`Manches jouées · ${history.length}`} hint={!completed ? "Touchez une manche pour la corriger." : undefined}>
+          <Card flush>
+            <View style={[styles.gridRow, styles.separator]}>
+              <Text style={[styles.gridRound, styles.gridHead]}>#</Text>
+              {players.map((p) => (
+                <Text key={p.player_id} style={[styles.gridCell, styles.gridHead]} numberOfLines={1}>
+                  {p.name}
+                </Text>
+              ))}
+            </View>
+            {history.map((round, index) => (
+              <Pressable
+                key={round.id}
+                onPress={completed ? undefined : () => setCorrecting(round)}
+                disabled={completed}
+                style={[styles.gridRow, index < history.length - 1 && styles.separator]}
+                accessibilityRole="button"
+                accessibilityLabel={`Manche ${round.round_number} : ${players.map((p) => `${p.name} ${scoreOf(round, p.player_id)}`).join(", ")}`}
+              >
+                <Text style={styles.gridRound}>{round.round_number}</Text>
+                {players.map((p) => (
+                  <Text key={p.player_id} style={styles.gridCell}>
+                    {scoreOf(round, p.player_id)}
+                  </Text>
+                ))}
+              </Pressable>
+            ))}
+          </Card>
+        </Section>
+      ) : !openRound && !completed ? (
+        <Card>
+          <EmptyState icon="layers-outline" title="Aucune manche" message="Démarrez la première manche pour saisir les scores." />
+        </Card>
+      ) : null}
+
+      {!completed && openRound && history.length > 0 ? (
+        <Button label="Finaliser la partie" icon="flag" variant="ghost" onPress={() => setFinishing(true)} disabled={busy !== null} />
+      ) : null}
+
+      {/* Scores manquants */}
+      <BottomSheet
+        visible={confirmMissing !== null}
+        title="Scores incomplets"
+        onClose={() => setConfirmMissing(null)}
+        footer={
+          <View style={styles.footerRow}>
+            <Button label="Compléter" variant="secondary" onPress={() => setConfirmMissing(null)} style={styles.flex} />
+            <Button label="Enregistrer quand même" onPress={() => confirmMissing && void saveOpenRound(confirmMissing.next, true)} style={styles.flex2} />
+          </View>
+        }
+      >
+        <Text style={styles.body}>
+          Sans score : {confirmMissing?.names.join(", ")}. {winCondition === "ranking" ? "Ces joueurs n'auront pas de place pour cette manche." : "Ces joueurs n'auront pas de points pour cette manche."}
+        </Text>
+      </BottomSheet>
+
+      {/* Correction d'une manche jouée */}
+      <BottomSheet
+        visible={correcting !== null && !deleting}
+        title={correcting ? `Corriger la manche ${correcting.round_number}` : ""}
+        onClose={() => setCorrecting(null)}
+        footer={
+          <View style={styles.footerRow}>
+            <Button label="Supprimer" icon="trash-outline" variant="dangerGhost" onPress={() => setDeleting(true)} style={styles.flex} />
+            <Button label="Enregistrer" onPress={() => void saveCorrection()} loading={busy === "correct"} style={styles.flex2} />
+          </View>
+        }
+      >
+        {correcting ? (
+          <ScoreEntry players={players} winCondition={winCondition} values={draftFor(correcting)} onChange={(draft) => setDraft(correcting.id, draft)} onSubmit={() => void saveCorrection()} />
+        ) : null}
+      </BottomSheet>
+
+      {/* Suppression : motif obligatoire */}
+      <BottomSheet visible={deleting} title="Motif de la suppression" onClose={() => setDeleting(false)}>
+        <Text style={styles.body}>
+          La manche {(correcting ?? openRound)?.round_number} et ses scores seront supprimés. Le motif est journalisé.
+        </Text>
+        <View style={styles.chips}>
+          {DELETE_REASONS.map((reason) => (
+            <Chip key={reason} label={reason} onPress={() => (correcting ?? openRound) && void deleteRound((correcting ?? openRound) as RefereeRound, reason)} />
+          ))}
+        </View>
+      </BottomSheet>
+
+      {/* Finalisation */}
+      <BottomSheet
+        visible={finishing}
+        title="Finaliser la partie ?"
+        onClose={() => setFinishing(false)}
+        footer={
+          <Button
+            label="Finaliser définitivement"
+            icon="flag"
+            block
+            loading={busy === "complete"}
+            onPress={async () => {
+              if (await run("complete", "Finalisation", async () => void (await refereeCompleteGame(refereeToken, gameId)))) {
+                setFinishing(false);
+                setNotice("Partie finalisée.");
+              }
+            }}
+          />
+        }
+      >
+        {openRound ? <InlineAlert tone="warning" message={`La manche ${openRound.round_number} est encore ouverte : ses scores non enregistrés seront perdus.`} /> : null}
+        <Text style={styles.body}>Classement enregistré :</Text>
+        {ranked.map((p) => (
+          <Text key={p.player_id} style={styles.body}>
+            {p.rank ?? "–"}. {p.name} · {winCondition === "win_loss" ? `${p.wins ?? 0} victoire(s)` : formatScore(p.total_score ?? 0)}
+          </Text>
+        ))}
+        <Text style={styles.muted}>Les résultats ne pourront plus être modifiés depuis l'arbitrage.</Text>
+      </BottomSheet>
+    </Screen>
+  );
+}
+
+const createStyles = (theme: AppTheme) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    flex2: { flex: 2 },
+    footerRow: {
+      flexDirection: "row",
+      gap: theme.spacing.sm,
+    },
+    body: {
+      color: theme.colors.text,
+      fontSize: theme.font.size.sm,
+      lineHeight: 20,
+    },
+    muted: {
+      color: theme.colors.mutedText,
+      fontSize: theme.font.size.xs,
+    },
+    separator: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.colors.border,
+    },
+    rankRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.md,
+      paddingHorizontal: theme.spacing.lg,
+      paddingVertical: theme.spacing.sm,
+      minHeight: 52,
+    },
+    rank: {
+      width: 22,
+      textAlign: "center",
+      color: theme.colors.mutedText,
+      fontFamily: theme.font.family.bold,
+      fontSize: theme.font.size.md,
+    },
+    playerName: {
+      flex: 1,
+      color: theme.colors.text,
+      fontFamily: theme.font.family.semibold,
+      fontSize: theme.font.size.md,
+    },
+    total: {
+      color: theme.colors.primary,
+      fontFamily: theme.font.family.bold,
+      fontSize: theme.font.size.lg,
+    },
+    roundHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.md,
+    },
+    clock: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      marginRight: "auto",
+    },
+    clockText: {
+      color: theme.colors.text,
+      fontFamily: theme.font.family.mono,
+      fontSize: theme.font.size.md,
+    },
+    discard: {
+      alignSelf: "center",
+      paddingVertical: theme.spacing.xs,
+    },
+    discardText: {
+      color: theme.colors.danger,
+      fontSize: theme.font.size.xs,
+    },
+    gridRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: theme.spacing.md,
+      minHeight: 44,
+    },
+    gridHead: {
+      color: theme.colors.mutedText,
+      fontFamily: theme.font.family.semibold,
+      fontSize: theme.font.size.xs,
+    },
+    gridRound: {
+      width: 28,
+      color: theme.colors.mutedText,
+      fontFamily: theme.font.family.bold,
+      fontSize: theme.font.size.sm,
+    },
+    gridCell: {
+      flex: 1,
+      textAlign: "center",
+      color: theme.colors.text,
+      fontFamily: theme.font.family.medium,
+      fontSize: theme.font.size.sm,
+    },
+    chips: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: theme.spacing.sm,
+    },
+  });

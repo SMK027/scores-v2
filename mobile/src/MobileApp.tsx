@@ -30,7 +30,7 @@ import { ModerationTicketScreen } from "./screens/ModerationTicketScreen";
 import { SecurityScreen } from "./screens/SecurityScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { RefereeLoginScreen } from "./screens/RefereeLoginScreen";
-import { RefereeDashboardScreen } from "./screens/RefereeDashboardScreen";
+import { RefereeDashboardScreen } from "./screens/referee/RefereeDashboardScreen";
 import { SplashScreen } from "./screens/SplashScreen";
 import { SpaceHomeScreen } from "./screens/space/SpaceHomeScreen";
 import { SpaceSectionScreen } from "./screens/space/SpaceSectionScreen";
