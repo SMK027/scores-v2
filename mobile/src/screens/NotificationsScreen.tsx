@@ -1,17 +1,15 @@
-import { useCallback, useMemo } from "react";
-import { ActivityIndicator, FlatList, Linking, StyleSheet, View } from "react-native";
-import { Pressable } from "../components/ui/Pressable";
-import { Icon } from "../components/ui";
+import { useCallback, useMemo, useState } from "react";
+import { FlatList, Linking, RefreshControl, StyleSheet, View } from "react-native";
+import { Button, EmptyState, Icon, Pressable, Screen, ScreenHeader, Text } from "../components/ui";
 import type { IconName } from "../components/ui";
-import { Text } from "../components/ui/Typography";
 import { useAppTheme } from "../context/ThemeContext";
 import { useNotifications } from "../context/NotificationContext";
+import { useNavigation } from "../navigation/Navigator";
+import { openTarget, toSitePath } from "../navigation/openTarget";
+import { API_BASE_URL } from "../config/constants";
+import { pushTarget } from "../services/pushNavigation";
 import type { AppTheme } from "../styles";
 import type { NotificationItem } from "../types/api";
-
-type Props = {
-  onBack: () => void;
-};
 
 function getTypeIcon(type: string): IconName {
   // Le serveur envoie « lobby.join », d'anciennes versions « lobby_join » : on accepte les deux.
@@ -34,10 +32,7 @@ function getTypeIcon(type: string): IconName {
 }
 
 function formatRelativeDate(dateStr: string): string {
-  const now = Date.now();
-  const then = new Date(dateStr).getTime();
-  const diff = Math.floor((now - then) / 1000);
-
+  const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
   if (diff < 60) return "À l'instant";
   if (diff < 3600) return `Il y a ${Math.floor(diff / 60)} min`;
   if (diff < 86400) return `Il y a ${Math.floor(diff / 3600)} h`;
@@ -45,219 +40,191 @@ function formatRelativeDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
 }
 
-export function NotificationsScreen({ onBack }: Props) {
+/** Regroupe par jour : « Aujourd'hui », « Hier », puis « Plus tôt ». */
+function dayBucket(dateStr: string): string {
+  const date = new Date(dateStr);
+  const today = new Date();
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  if (date.getTime() >= startOfToday) return "Aujourd'hui";
+  if (date.getTime() >= startOfToday - 86400000) return "Hier";
+  return "Plus tôt";
+}
+
+type Props = {
+  token: string;
+};
+
+/** Onglet Notifications : toucher une notification ouvre l'écran concerné dans l'appli. */
+export function NotificationsScreen({ token }: Props) {
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const nav = useNavigation();
   const { notifications, unreadCount, markRead, markAllRead, refresh } = useNotifications();
+  const [refreshing, setRefreshing] = useState(false);
 
-  const handlePressItem = useCallback(
+  const handlePress = useCallback(
     async (item: NotificationItem) => {
       if (!item.is_read) {
         await markRead(item.id);
       }
-      if (item.url) {
-        await Linking.openURL(item.url);
+      const path = toSitePath(item.url);
+      const opened = await openTarget(nav, token, pushTarget({ type: item.type, url: path })).catch(() => false);
+      if (!opened && item.url) {
+        await Linking.openURL(item.url.startsWith("/") ? `${API_BASE_URL}${item.url}` : item.url);
       }
     },
-    [markRead]
+    [markRead, nav, token]
   );
 
-  const renderItem = useCallback(
-    ({ item }: { item: NotificationItem }) => {
-      const unread = !item.is_read;
-      return (
-        <Pressable
-          style={[styles.item, unread ? styles.itemUnread : undefined]}
-          onPress={() => void handlePressItem(item)}
-        >
-          <View style={styles.itemIconContainer}>
-            <Icon name={getTypeIcon(item.type)} size={20} color={theme.colors.primary} />
-            {unread ? <View style={styles.unreadDot} /> : null}
-          </View>
-          <View style={styles.itemContent}>
-            <Text style={[styles.itemTitle, unread ? styles.itemTitleUnread : undefined]}>
-              {item.title}
-            </Text>
-            <Text style={styles.itemMessage} numberOfLines={2}>
-              {item.message}
-            </Text>
-            <Text style={styles.itemDate}>{formatRelativeDate(item.created_at)}</Text>
-          </View>
-        </Pressable>
-      );
-    },
-    [styles, handlePressItem]
-  );
+  const rows = useMemo(() => {
+    const list: Array<{ kind: "header"; label: string } | { kind: "item"; item: NotificationItem }> = [];
+    let current = "";
+    notifications.forEach((item) => {
+      const bucket = dayBucket(item.created_at);
+      if (bucket !== current) {
+        current = bucket;
+        list.push({ kind: "header", label: bucket });
+      }
+      list.push({ kind: "item", item });
+    });
+    return list;
+  }, [notifications]);
 
   return (
-    <View style={styles.container}>
-      {/* En-tête */}
-      <View style={styles.header}>
-        <Pressable style={styles.backButton} onPress={onBack}>
-          <Icon name="chevron-back" size={16} color={theme.colors.text} />
-          <Text style={styles.backText}>Retour</Text>
-        </Pressable>
-        <Text style={styles.headerTitle}>
-          Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}
-        </Text>
-        {unreadCount > 0 ? (
-          <Pressable style={styles.markAllBtn} onPress={() => void markAllRead()}>
-            <Text style={styles.markAllText}>Tout lire</Text>
-          </Pressable>
-        ) : (
-          <View style={styles.headerSpacer} />
-        )}
-      </View>
-
-      {notifications.length === 0 ? (
-        <View style={styles.empty}>
-          <Icon name="notifications-off-outline" size={40} color={theme.colors.mutedText} />
-          <Text style={styles.emptyText}>Aucune notification</Text>
-          <Text style={styles.emptySubtext}>
-            Vous serez notifié des invitations et activités importantes.
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={notifications}
-          keyExtractor={(item) => String(item.id)}
-          renderItem={renderItem}
-          onRefresh={() => void refresh()}
-          refreshing={false}
-          contentContainerStyle={styles.listContent}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
+    <Screen
+      scroll={false}
+      header={
+        <ScreenHeader
+          title="Notifications"
+          subtitle={unreadCount > 0 ? `${unreadCount} non lue${unreadCount > 1 ? "s" : ""}` : null}
+          actions={unreadCount > 0 ? <Button label="Tout lire" variant="ghost" size="sm" icon="checkmark-done" onPress={() => void markAllRead()} /> : undefined}
         />
-      )}
-    </View>
+      }
+    >
+      <FlatList
+        data={rows}
+        keyExtractor={(row) => (row.kind === "header" ? `h-${row.label}` : String(row.item.id))}
+        contentContainerStyle={styles.list}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={async () => {
+              setRefreshing(true);
+              await refresh();
+              setRefreshing(false);
+            }}
+            colors={[theme.colors.primary]}
+            tintColor={theme.colors.primary}
+          />
+        }
+        ListEmptyComponent={
+          <EmptyState icon="notifications-off-outline" title="Aucune notification" message="Vous serez prévenu des invitations, parties et compétitions qui vous concernent." />
+        }
+        renderItem={({ item: row }) => {
+          if (row.kind === "header") {
+            return <Text style={styles.bucket}>{row.label}</Text>;
+          }
+          const item = row.item;
+          const unread = !item.is_read;
+          return (
+            <Pressable
+              style={[styles.item, unread && styles.itemUnread]}
+              onPress={() => void handlePress(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`${unread ? "Non lue. " : ""}${item.title}. ${item.message}`}
+            >
+              <View style={[styles.icon, unread && styles.iconUnread]}>
+                <Icon name={getTypeIcon(item.type)} size={18} color={unread ? theme.colors.primary : theme.colors.mutedText} />
+              </View>
+              <View style={styles.content}>
+                <View style={styles.titleRow}>
+                  <Text style={[styles.title, unread && styles.titleUnread]} numberOfLines={1}>{item.title}</Text>
+                  {unread ? <View style={styles.dot} /> : null}
+                </View>
+                <Text style={styles.message} numberOfLines={3}>{item.message}</Text>
+                <Text style={styles.date}>{formatRelativeDate(item.created_at)}</Text>
+              </View>
+            </Pressable>
+          );
+        }}
+      />
+    </Screen>
   );
 }
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
+    list: {
+      paddingHorizontal: theme.spacing.lg,
+      paddingBottom: theme.spacing.xxl,
+      gap: theme.spacing.sm,
+      flexGrow: 1,
     },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.border,
-      backgroundColor: theme.colors.card,
-      ...theme.shadow.sm,
-    },
-    backButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      paddingVertical: 4,
-      paddingRight: 12,
-    },
-    backText: {
-      color: theme.colors.primary,
+    bucket: {
+      color: theme.colors.mutedText,
       fontFamily: theme.font.family.semibold,
-      fontSize: theme.font.size.sm,
-    },
-    headerTitle: {
-      flex: 1,
-      color: theme.colors.text,
-      fontFamily: theme.font.family.extrabold,
-      fontSize: theme.font.size.lg,
-      textAlign: "center",
-    },
-    markAllBtn: {
-      paddingVertical: 4,
-      paddingLeft: 12,
-    },
-    markAllText: {
-      color: theme.colors.primary,
-      fontFamily: theme.font.family.semibold,
-      fontSize: theme.font.size.sm,
-    },
-    headerSpacer: {
-      width: 60,
-    },
-    listContent: {
-      paddingBottom: 32,
+      fontSize: theme.font.size.xs,
+      textTransform: "uppercase",
+      letterSpacing: 0.8,
+      marginTop: theme.spacing.md,
+      paddingHorizontal: 2,
     },
     item: {
       flexDirection: "row",
-      paddingVertical: 14,
-      paddingHorizontal: 16,
+      gap: theme.spacing.md,
+      padding: theme.spacing.md,
+      borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.card,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
     },
     itemUnread: {
+      borderColor: theme.colors.primary + "55",
       backgroundColor: theme.colors.primarySoft,
     },
-    itemIconContainer: {
-      width: 44,
+    icon: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
       alignItems: "center",
-      paddingTop: 2,
-      position: "relative",
+      justifyContent: "center",
+      backgroundColor: theme.colors.backgroundSoft,
     },
-    itemIcon: {
-      fontSize: 22,
+    iconUnread: {
+      backgroundColor: theme.colors.card,
     },
-    unreadDot: {
-      position: "absolute",
-      top: 0,
-      right: 6,
+    content: {
+      flex: 1,
+      gap: 2,
+    },
+    titleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.sm,
+    },
+    title: {
+      flex: 1,
+      color: theme.colors.text,
+      fontFamily: theme.font.family.medium,
+      fontSize: theme.font.size.md,
+    },
+    titleUnread: {
+      fontFamily: theme.font.family.bold,
+    },
+    dot: {
       width: 8,
       height: 8,
       borderRadius: 4,
       backgroundColor: theme.colors.primary,
-      borderWidth: 1.5,
-      borderColor: theme.colors.card,
     },
-    itemContent: {
-      flex: 1,
-      paddingLeft: 4,
-    },
-    itemTitle: {
-      fontSize: theme.font.size.md,
-      fontFamily: theme.font.family.semibold,
-      color: theme.colors.text,
-      marginBottom: 3,
-    },
-    itemTitleUnread: {
-      fontFamily: theme.font.family.bold,
-      color: theme.colors.primaryStrong,
-    },
-    itemMessage: {
+    message: {
+      color: theme.colors.mutedText,
       fontSize: theme.font.size.sm,
+      lineHeight: 19,
+    },
+    date: {
       color: theme.colors.mutedText,
-      lineHeight: theme.font.lineHeight.tight,
-      marginBottom: 5,
-    },
-    itemDate: {
-      fontSize: theme.font.size.xs,
-      color: theme.colors.mutedText,
-    },
-    separator: {
-      height: 1,
-      backgroundColor: theme.colors.border,
-    },
-    empty: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: 40,
-      gap: 10,
-    },
-    emptyIcon: {
-      fontSize: 52,
-    },
-    emptyText: {
-      fontSize: theme.font.size.xl,
-      fontFamily: theme.font.family.bold,
-      color: theme.colors.text,
-    },
-    emptySubtext: {
-      fontSize: theme.font.size.md,
-      color: theme.colors.mutedText,
-      textAlign: "center",
-      lineHeight: theme.font.lineHeight.relaxed,
+      fontSize: 11,
+      marginTop: 2,
     },
   });
