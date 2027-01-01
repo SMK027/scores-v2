@@ -1,11 +1,14 @@
 <?php
 
 use App\Http\Controllers\Api\AuthApiController;
+use App\Http\Controllers\Api\BracketApiController;
 use App\Http\Controllers\Api\CompetitionApiController;
+use App\Http\Controllers\Api\ExportApiController;
 use App\Http\Controllers\Api\GameApiController;
 use App\Http\Controllers\Api\GameTypeApiController;
 use App\Http\Controllers\Api\LeaderboardApiController;
 use App\Http\Controllers\Api\MemberCardApiController;
+use App\Http\Controllers\Api\ModerationApiController;
 use App\Http\Controllers\Api\NotificationApiController;
 use App\Http\Controllers\Api\NotificationPreferencesApiController;
 use App\Http\Controllers\Api\PlayerApiController;
@@ -16,6 +19,7 @@ use App\Http\Controllers\Api\SiteApiController;
 use App\Http\Controllers\Api\SpaceApiController;
 use App\Http\Controllers\Api\StatApiController;
 use App\Http\Controllers\Api\TicketApiController;
+use App\Http\Controllers\Api\TwoFactorApiController;
 use Illuminate\Support\Facades\Route;
 
 // API REST mobile : préfixe /api, authentification JWT (Bearer) dans les contrôleurs.
@@ -41,6 +45,12 @@ Route::get('/profile/notification-preferences', [NotificationPreferencesApiContr
 Route::put('/profile/notification-preferences', [NotificationPreferencesApiController::class, 'update']);
 Route::put('/profile', [ProfileApiController::class, 'update']);
 Route::put('/profile/password', [ProfileApiController::class, 'updatePassword']);
+Route::get('/profile/security', [TwoFactorApiController::class, 'show']);
+Route::post('/profile/security/totp/setup', [TwoFactorApiController::class, 'setupTotp']);
+Route::post('/profile/security/totp', [TwoFactorApiController::class, 'confirmTotp'])->middleware('throttle:auth-code');
+Route::post('/profile/security/totp/disable', [TwoFactorApiController::class, 'disableTotp'])->middleware('throttle:auth-code');
+Route::post('/profile/security/recovery', [TwoFactorApiController::class, 'regenerateRecovery'])->middleware('throttle:auth-code');
+Route::post('/profile/security/keys/{kid}/delete', [TwoFactorApiController::class, 'deleteKey'])->middleware('throttle:auth-code');
 Route::get('/spaces', [SpaceApiController::class, 'index']);
 Route::post('/spaces', [SpaceApiController::class, 'create'])->middleware('feature:space_creation');
 Route::get('/spaces/{id}', [SpaceApiController::class, 'show']);
@@ -92,10 +102,27 @@ Route::delete('/spaces/{id}/games/{gid}/rounds/{rid}', [GameApiController::class
 Route::get('/spaces/{id}/stats', [StatApiController::class, 'index']);
 Route::get('/spaces/{id}/records', [StatApiController::class, 'records']);
 Route::get('/spaces/{id}/seasons', [StatApiController::class, 'seasons']);
+Route::post('/spaces/{id}/seasons', [StatApiController::class, 'createSeason']);
+Route::put('/spaces/{id}/seasons/{sid}', [StatApiController::class, 'updateSeason']);
+Route::delete('/spaces/{id}/seasons/{sid}', [StatApiController::class, 'deleteSeason']);
 Route::get('/spaces/{id}/search', [SearchApiController::class, 'index']);
 Route::get('/leaderboard', [LeaderboardApiController::class, 'index']);
+Route::get('/search', [SearchApiController::class, 'global']);
+Route::post('/exports/link', [ExportApiController::class, 'link'])->middleware('throttle:30,1');
+Route::get('/moderation/tickets', [ModerationApiController::class, 'index']);
+Route::get('/moderation/tickets/{tid}', [ModerationApiController::class, 'show']);
+Route::post('/moderation/tickets/{tid}/reply', [ModerationApiController::class, 'reply']);
+Route::put('/moderation/tickets/{tid}/status', [ModerationApiController::class, 'status']);
+Route::put('/moderation/tickets/{tid}/triage', [ModerationApiController::class, 'triage']);
 Route::get('/spaces/{id}/competitions', [CompetitionApiController::class, 'index'])->middleware('feature:competitions');
 Route::get('/spaces/{id}/competitions/{cid}', [CompetitionApiController::class, 'show'])->middleware('feature:competitions');
+Route::post('/spaces/{id}/competitions/{cid}/screen', [CompetitionApiController::class, 'generateScreen'])->middleware('feature:competitions');
+Route::delete('/spaces/{id}/competitions/{cid}/screen', [CompetitionApiController::class, 'revokeScreen'])->middleware('feature:competitions');
+Route::get('/spaces/{id}/competitions/{cid}/bracket', [BracketApiController::class, 'show'])->middleware('feature:competitions');
+Route::post('/spaces/{id}/competitions/{cid}/bracket', [BracketApiController::class, 'generate'])->middleware('feature:competitions');
+Route::delete('/spaces/{id}/competitions/{cid}/bracket', [BracketApiController::class, 'delete'])->middleware('feature:competitions');
+Route::post('/spaces/{id}/competitions/{cid}/bracket/matches/{mid}/start', [BracketApiController::class, 'start'])->middleware('feature:competitions');
+Route::post('/spaces/{id}/competitions/{cid}/bracket/matches/{mid}/winner', [BracketApiController::class, 'winner'])->middleware('feature:competitions');
 Route::get('/notifications/poll', [NotificationApiController::class, 'poll']);
 Route::post('/notifications/read-all', [NotificationApiController::class, 'markAllRead']);
 Route::post('/notifications/{id}/read', [NotificationApiController::class, 'markRead']);

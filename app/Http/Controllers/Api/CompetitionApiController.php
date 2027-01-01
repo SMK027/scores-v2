@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\ActivityLog;
 use App\Models\Competition;
+use App\Services\CompetitionScreen;
 use App\Services\CompetitionStatistics;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * API REST mobile pour les competitions d'un espace.
@@ -60,6 +63,7 @@ class CompetitionApiController extends ApiController
             $this->error('Compétition introuvable.', 404);
         }
 
+        $canOrganize = Gate::allows('competition.organize');
         $registeredPlayers = $competitionModel->getRegisteredPlayers((int) $cid);
         $statistics = new CompetitionStatistics();
         ['played' => $playedByPlayer, 'won' => $wonByPlayer] = $statistics->roundTallies((int) $cid);
@@ -129,6 +133,54 @@ class CompetitionApiController extends ApiController
             ],
             'participants' => $participants,
             'stats' => $stats,
+            'can_organize' => $canOrganize,
+            'has_bracket' => \App\Services\Bracket::settings((int) $cid) !== null,
+            'screen_url' => $canOrganize ? self::screenUrl($competition['screen_token'] ?? null) : null,
         ]);
+    }
+
+    private static function screenUrl(?string $token): ?string
+    {
+        return $token ? rtrim((string) config('app.url'), '/') . '/screen/' . $token : null;
+    }
+
+    /** @return array<string, mixed> compétition, pour un organisateur */
+    private function competitionForStaff(string $id, string $cid): array
+    {
+        $this->requireAuth();
+        $this->checkSpaceAccess((int) $id);
+        if (Gate::denies('competition.organize')) {
+            $this->error('Vous n\'avez pas les permissions nécessaires.', 403);
+        }
+        $competition = (new Competition())->findRow((int) $cid);
+        if (!$competition || (int) $competition['space_id'] !== (int) $id) {
+            $this->error('Compétition introuvable.', 404);
+        }
+
+        return $competition;
+    }
+
+    /**
+     * POST /api/spaces/{id}/competitions/{cid}/screen — crée ou régénère le lien d'écran géant.
+     */
+    public function generateScreen(string $id, string $cid)
+    {
+        $competition = $this->competitionForStaff($id, $cid);
+        $regenerate = !empty($competition['screen_token']);
+        $token = CompetitionScreen::newToken();
+        (new Competition())->updateRow((int) $cid, ['screen_token' => $token]);
+        ActivityLog::logCompetition((int) $cid, $regenerate ? 'competition.screen_regenerated' : 'competition.screen_enabled', $this->userId, 'competition', (int) $cid);
+        $this->json(['success' => true, 'screen_url' => self::screenUrl($token)]);
+    }
+
+    /**
+     * DELETE /api/spaces/{id}/competitions/{cid}/screen — désactive le lien.
+     */
+    public function revokeScreen(string $id, string $cid)
+    {
+        $this->competitionForStaff($id, $cid);
+        (new Competition())->updateRow((int) $cid, ['screen_token' => null]);
+        ActivityLog::logCompetition((int) $cid, 'competition.screen_disabled', $this->userId, 'competition', (int) $cid);
+        $this->json(['success' => true, 'screen_url' => null]);
     }
 }

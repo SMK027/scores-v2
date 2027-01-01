@@ -45,6 +45,8 @@ Route::get('/legal', [HomeController::class, 'legal']);
 // Écran géant d'une compétition (projecteur) : lien secret révocable, sans compte.
 Route::get('/screen/{token}', [CompetitionScreenController::class, 'show'])->middleware('feature:competitions');
 Route::get('/screen/{token}/data', [CompetitionScreenController::class, 'data'])->middleware(['feature:competitions', 'throttle:120,1']);
+// Export demandé par l'appli mobile (lien signé de quelques minutes, voir ExportApiController).
+Route::get('/exports/signed', [\App\Http\Controllers\ExportLinkController::class, 'download'])->name('exports.signed')->middleware(['signed', 'throttle:30,1']);
 Route::get('/cards', [MemberCardController::class, 'verifySearch'])->middleware('feature:member_cards');
 Route::get('/cards/{ref}', [MemberCardController::class, 'verifyPublic'])->middleware('feature:member_cards');
 Route::get('/login', [AuthController::class, 'loginForm']);

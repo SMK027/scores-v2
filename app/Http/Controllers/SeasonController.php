@@ -135,17 +135,7 @@ class SeasonController extends Controller
         $name = trim((string) ($post['name'] ?? ''));
         $startsOn = (string) ($post['starts_on'] ?? '');
         $endsOn = (string) ($post['ends_on'] ?? '');
-        $valid = static fn (string $d): bool => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) === 1 && checkdate((int) substr($d, 5, 2), (int) substr($d, 8, 2), (int) substr($d, 0, 4));
-
-        $error = match (true) {
-            $name === '' || mb_strlen($name) > 100 => 'Le nom est obligatoire (100 caractères au plus).',
-            !$valid($startsOn) || !$valid($endsOn) => 'Les dates de début et de fin sont obligatoires.',
-            $endsOn < $startsOn                     => 'La fin doit être le même jour que le début ou après.',
-            default                                 => null,
-        };
-        if ($error === null && ($overlap = $model->overlaps($spaceId, $startsOn, $endsOn, $seasonId)) !== null) {
-            $error = 'Ces dates recouvrent la saison « ' . $overlap['name'] . ' ».';
-        }
+        $error = $model->validationError($spaceId, $name, $startsOn, $endsOn, $seasonId);
         if ($error !== null) {
             $this->request()->session()->flashInput(['name' => $name, 'starts_on' => $startsOn, 'ends_on' => $endsOn]);
             $this->setFlash('danger', $error);

@@ -6,10 +6,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\ActivityLog;
 use App\Models\ContactTicket;
-use App\Models\Notification;
 use App\Models\TicketCategory;
 use App\Models\TicketTag;
-use App\Models\User;
+use App\Services\TicketTriage;
 
 /**
  * Administration — Tickets de contact des espaces : réponses, statut et tri (catégorie, priorité,
@@ -102,74 +101,19 @@ class ContactController extends AdminController
         $data = $this->getPostData(['category', 'priority', 'assigned_to']);
         $back = '/admin/contact/' . (int) $ticketId;
 
-        if (!array_key_exists($data['category'], TicketCategory::labels())) {
-            $this->setFlash('danger', 'Catégorie invalide.');
-            $this->redirect($back);
-        }
-        if (!array_key_exists($data['priority'], ContactTicket::PRIORITIES)) {
-            $this->setFlash('danger', 'Priorité invalide.');
-            $this->redirect($back);
-        }
-
         $currentUserId = (int) $this->getCurrentUserId();
         $assignee = match (true) {
             isset($post['assign_me'])   => $currentUserId,
             $data['assigned_to'] === '' => null,
             default                     => (int) $data['assigned_to'],
         };
-        if ($assignee !== null && !array_key_exists($assignee, $this->staffMembers())) {
-            $this->setFlash('danger', 'Le responsable doit être un membre du staff.');
+
+        try {
+            $changes = TicketTriage::apply($ticket, $data['category'], $data['priority'], $assignee,
+                is_array($post['tags'] ?? null) ? array_map('intval', $post['tags']) : [], $currentUserId, (string) current_username());
+        } catch (\DomainException $e) {
+            $this->setFlash('danger', $e->getMessage());
             $this->redirect($back);
-        }
-
-        $validTagIds = array_map('intval', array_column((new TicketTag())->findAllOrdered(), 'id'));
-        $tagIds = array_values(array_intersect(
-            array_map('intval', is_array($post['tags'] ?? null) ? $post['tags'] : []),
-            $validTagIds,
-        ));
-
-        $update = ['category' => $data['category'], 'priority' => $data['priority']];
-        $previousAssignee = $ticket['assigned_to'] !== null ? (int) $ticket['assigned_to'] : null;
-        if ($assignee !== $previousAssignee) {
-            $update['assigned_to'] = $assignee;
-            $update['assigned_at'] = $assignee !== null ? date('Y-m-d H:i:s') : null;
-        }
-        // Le tri ne compte pas comme une activité : updated_at reste celui du dernier message.
-        $update['updated_at'] = $ticket['updated_at'];
-        $ticketModel->updateRow((int) $ticketId, $update);
-
-        $previousTagIds = array_column(TicketTag::forTickets([(int) $ticketId])[(int) $ticketId] ?? [], 'id');
-        TicketTag::syncTicket((int) $ticketId, $tagIds);
-
-        $changes = [];
-        foreach (['category', 'priority'] as $field) {
-            if ($ticket[$field] !== $update[$field]) {
-                $changes[$field] = [$ticket[$field], $update[$field]];
-            }
-        }
-        if (array_key_exists('assigned_to', $update)) {
-            $changes['assigned_to'] = [$previousAssignee, $assignee];
-        }
-        sort($previousTagIds);
-        $sortedTags = $tagIds;
-        sort($sortedTags);
-        if ($previousTagIds !== $sortedTags) {
-            $changes['tags'] = $sortedTags;
-        }
-
-        if ($changes) {
-            ActivityLog::logAdmin('contact_ticket_triage', $currentUserId, 'contact_ticket', (int) $ticketId, $changes);
-        }
-
-        // Prévenir le nouveau responsable, sauf s'il s'est assigné lui-même.
-        if (array_key_exists('assigned_to', $update) && $assignee !== null && $assignee !== $currentUserId) {
-            (new Notification())->createForUser(
-                $assignee,
-                Notification::TYPE_TICKET_ASSIGNED,
-                'Ticket assigné',
-                current_username() . ' vous a assigné le ticket #' . (int) $ticketId . ' : ' . $ticket['subject'],
-                $back,
-            );
         }
 
         $this->setFlash('success', $changes ? 'Ticket mis à jour.' : 'Aucune modification.');
@@ -183,12 +127,7 @@ class ContactController extends AdminController
      */
     private function staffMembers(): array
     {
-        return array_map('strval', User::query()
-            ->whereIn('global_role', ['superadmin', 'admin', 'moderator'])
-            ->where('is_anonymized', 0)
-            ->orderBy('username')
-            ->pluck('username', 'id')
-            ->all());
+        return TicketTriage::staffMembers();
     }
 
     /**

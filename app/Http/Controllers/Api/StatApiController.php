@@ -39,6 +39,73 @@ class StatApiController extends ApiController
     }
 
     /**
+     * POST /api/spaces/{id}/seasons — body { name, starts_on, ends_on } (gestionnaires).
+     */
+    public function createSeason(string $id)
+    {
+        $this->saveSeason((int) $id, null);
+    }
+
+    /**
+     * PUT /api/spaces/{id}/seasons/{sid} — body { name, starts_on, ends_on } (gestionnaires).
+     */
+    public function updateSeason(string $id, string $sid)
+    {
+        $this->saveSeason((int) $id, (int) $sid);
+    }
+
+    private function saveSeason(int $spaceId, ?int $seasonId): never
+    {
+        $this->requireAuth();
+        $this->checkSpaceAccess($spaceId, ['admin', 'manager']);
+        $model = new \App\Models\Season();
+        if ($seasonId !== null && $model->findInSpace($spaceId, $seasonId) === null) {
+            $this->error('Saison introuvable.', 404);
+        }
+
+        $body = $this->getJsonBody();
+        $data = [
+            'name'      => trim((string) ($body['name'] ?? '')),
+            'starts_on' => (string) ($body['starts_on'] ?? ''),
+            'ends_on'   => (string) ($body['ends_on'] ?? ''),
+        ];
+        $error = $model->validationError($spaceId, $data['name'], $data['starts_on'], $data['ends_on'], $seasonId);
+        if ($error !== null) {
+            $this->error($error, 422);
+        }
+
+        $created = $seasonId === null;
+        if ($seasonId === null) {
+            $seasonId = $model->insertRow($data + ['space_id' => $spaceId, 'created_by' => $this->userId]);
+            \App\Models\ActivityLog::logSpace($spaceId, 'season.create', $this->userId, 'season', $seasonId, $data);
+        } else {
+            $model->updateRow($seasonId, $data);
+            \App\Models\ActivityLog::logSpace($spaceId, 'season.update', $this->userId, 'season', $seasonId, $data);
+        }
+
+        $season = $model->findBySpace($spaceId);
+        $season = array_values(array_filter($season, static fn (array $s): bool => (int) $s['id'] === $seasonId))[0] ?? null;
+        $this->json(['success' => true, 'season' => $season], $created ? 201 : 200);
+    }
+
+    /**
+     * DELETE /api/spaces/{id}/seasons/{sid} — les parties ne sont pas touchées (gestionnaires).
+     */
+    public function deleteSeason(string $id, string $sid)
+    {
+        $this->requireAuth();
+        $this->checkSpaceAccess((int) $id, ['admin', 'manager']);
+        $model = new \App\Models\Season();
+        $season = $model->findInSpace((int) $id, (int) $sid);
+        if ($season === null) {
+            $this->error('Saison introuvable.', 404);
+        }
+        $model->deleteRow((int) $sid);
+        \App\Models\ActivityLog::logSpace((int) $id, 'season.delete', $this->userId, 'season', (int) $sid, ['name' => $season['name']]);
+        $this->json(['success' => true]);
+    }
+
+    /**
      * GET /api/spaces/{id}/records — records de l'espace (par type de jeu et globaux).
      */
     public function records(string $id)

@@ -55,6 +55,26 @@ class Season extends Model
     }
 
     /**
+     * Contrôle d'une saison saisie (web et API) : message d'erreur, ou null si elle est valide.
+     */
+    public function validationError(int $spaceId, string $name, string $startsOn, string $endsOn, ?int $exceptId = null): ?string
+    {
+        $valid = static fn (string $d): bool => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) === 1 && checkdate((int) substr($d, 5, 2), (int) substr($d, 8, 2), (int) substr($d, 0, 4));
+
+        $error = match (true) {
+            $name === '' || mb_strlen($name) > 100 => 'Le nom est obligatoire (100 caractères au plus).',
+            !$valid($startsOn) || !$valid($endsOn) => 'Les dates de début et de fin sont obligatoires.',
+            $endsOn < $startsOn                     => 'La fin doit être le même jour que le début ou après.',
+            default                                 => null,
+        };
+        if ($error === null && ($overlap = $this->overlaps($spaceId, $startsOn, $endsOn, $exceptId)) !== null) {
+            $error = 'Ces dates recouvrent la saison « ' . $overlap['name'] . ' ».';
+        }
+
+        return $error;
+    }
+
+    /**
      * Saison demandée (?season=) ou aucune (tout l'historique) ; bornes en jours et en instants.
      *
      * @return array{season: ?array<string, mixed>, from_day: ?string, to_day: ?string, from: ?string, to: ?string}

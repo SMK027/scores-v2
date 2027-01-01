@@ -15,6 +15,18 @@ use App\Models\Comment;
 class SearchApiController extends ApiController
 {
     /**
+     * GET /api/search?q= — recherche dans tous les espaces du compte (sans les comptes
+     * utilisateurs, réservés à l'administration du site).
+     */
+    public function global()
+    {
+        $this->requireAuth();
+        $q = (string) ($this->request()->query('q') ?? '');
+
+        $this->json(['success' => true] + (new \App\Services\GlobalSearch())->search((int) $this->userId, $q, false));
+    }
+
+    /**
      * GET /api/spaces/{id}/search?q=...
      */
     public function index(string $id)
