@@ -64,7 +64,8 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
 
   // Retour Android : ferme d'abord les feuilles ouvertes, puis revient au tableau de bord.
   useBackHandler(() => {
-    if (correcting) setCorrecting(null);
+    if (deleting) setDeleting(false);
+    else if (correcting) setCorrecting(null);
     else if (confirmMissing) setConfirmMissing(null);
     else if (finishing) setFinishing(false);
     else onBack();
@@ -89,7 +90,8 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
     }
   };
 
-  const players = game?.players ?? [];
+  // Ordre stable (celui de l'inscription à la partie) : les lignes de saisie ne bougent pas quand le classement change.
+  const players = useMemo(() => [...(game?.players ?? [])].sort((a, b) => a.player_id - b.player_id), [game?.players]);
   const rounds = game?.rounds ?? [];
   const winCondition = game?.win_condition ?? "highest_score";
   const completed = game?.status === "completed";
@@ -232,6 +234,7 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
         />
       ) : null}
       {notice ? <InlineAlert tone="success" message={notice} /> : null}
+      {loadError ? <InlineAlert tone="warning" message={`Données non actualisées : ${loadError}`} actionLabel="Actualiser" onAction={() => void load()} /> : null}
       {completed ? <InlineAlert tone="info" message="Partie finalisée : les résultats sont enregistrés." /> : null}
 
       <Section title="Classement">
@@ -387,7 +390,12 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
             block
             loading={busy === "complete"}
             onPress={async () => {
-              if (await run("complete", "Finalisation", async () => void (await refereeCompleteGame(refereeToken, gameId)))) {
+              const done = await run("complete", "Finalisation", async () => {
+                await refereeCompleteGame(refereeToken, gameId);
+                // Confirmé par le serveur : affiché finalisé même si le rechargement qui suit échoue.
+                setGame((g) => (g ? { ...g, status: "completed" } : g));
+              });
+              if (done) {
                 setFinishing(false);
                 setNotice("Partie finalisée.");
               }

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Fragment, isValidElement, useMemo } from "react";
 import type { ReactNode } from "react";
 import { Modal, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -34,7 +34,12 @@ export function BottomSheet({ visible, title, onClose, children, footer }: Props
           <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
-          {footer ? <View style={styles.footer}>{footer}</View> : null}
+          {footer ? (
+            <View style={styles.footer}>
+              {/* Un seul élément (bouton « block », rangée de boutons) occupe toute la largeur ; un fragment garde ses enfants en ligne. */}
+              {isValidElement(footer) && footer.type !== Fragment ? <View style={styles.footerItem}>{footer}</View> : footer}
+            </View>
+          ) : null}
         </View>
       </View>
     </Modal>
@@ -82,5 +87,8 @@ const createStyles = (theme: AppTheme) =>
       flexDirection: "row",
       gap: theme.spacing.sm,
       paddingTop: theme.spacing.md,
+    },
+    footerItem: {
+      flex: 1,
     },
   });

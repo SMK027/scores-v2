@@ -96,7 +96,7 @@ export function RefereeNewGameView({ refereeToken, gameTypes, players, onBack, o
       header={<ScreenHeader eyebrow="Arbitrage" title="Nouvelle partie" onBack={onBack} />}
       footer={
         <>
-          {error ? <InlineAlert message={error} /> : null}
+          {error ? <InlineAlert message={error} /> : problem ? <Text style={styles.problem}>{problem}</Text> : null}
           <Button
             label={count > 0 ? `Créer la partie · ${count} joueur${count > 1 ? "s" : ""}` : "Créer la partie"}
             icon="add-circle"
@@ -250,6 +250,11 @@ const createStyles = (theme: AppTheme) =>
     playerMeta: {
       color: theme.colors.mutedText,
       fontSize: theme.font.size.xs,
+    },
+    problem: {
+      color: theme.colors.mutedText,
+      fontSize: theme.font.size.sm,
+      textAlign: "center",
     },
     order: {
       color: theme.colors.primary,
