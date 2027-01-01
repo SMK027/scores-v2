@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "179133a24b343dca476032af0db06a4b",
+    "content-hash": "fa0875947a55d62fa6de0114b16f8a7a",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -2636,11 +2636,11 @@
         },
         {
             "name": "leofranz/supervision-client",
-            "version": "v1.3.0",
+            "version": "v1.4.0",
             "source": {
                 "type": "git",
                 "url": "ssh://git@git.leofranz.fr:2222/lfranz26/supervision-package.git",
-                "reference": "7f72cf499a32d008aa61a66eff2205f256143ef0"
+                "reference": "30c997d061c825a12c975859987f4bb8746a2806"
             },
             "require": {
                 "ext-openssl": "*",
@@ -2685,7 +2685,7 @@
                 "proprietary"
             ],
             "description": "Client Laravel pour la plateforme de supervision centralisée, avec fallback local.",
-            "time": "2026-12-24T10:56:39+00:00"
+            "time": "2027-01-01T10:55:08+00:00"
         },
         {
             "name": "masterminds/html5",

@@ -50,3 +50,5 @@ mobile/dist-android/
 .env.backup
 .env.production
 .phpunit.cache
+
+CHANGELOG.md
