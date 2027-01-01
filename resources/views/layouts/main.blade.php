@@ -142,6 +142,7 @@
         </aside>
         <main class="main-content with-sidebar" id="main-content" tabindex="-1">
             @include('partials.flash')
+            @include('partials.supervision_banner')
             @if (!empty($layoutUserRestrictionLabels))
             <div class="alert alert-warning alert-persistent" style="border-left:4px solid var(--warning,#f59e0b);margin-bottom:1rem;">
                 <strong>⚠️ Des restrictions sont actives sur votre compte :</strong>
@@ -210,6 +211,7 @@
     <main class="main-content" id="main-content" tabindex="-1">
         <div class="container">
             @include('partials.flash')
+            @include('partials.supervision_banner')
             @if (!empty($layoutUserRestrictionLabels))
             <div class="alert alert-warning alert-persistent" style="border-left:4px solid var(--warning,#f59e0b);margin-bottom:1rem;">
                 <strong>⚠️ Des restrictions sont actives sur votre compte :</strong>

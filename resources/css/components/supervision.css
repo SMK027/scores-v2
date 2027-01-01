@@ -36,3 +36,56 @@
     gap: 0.5rem;
     flex-wrap: wrap;
 }
+
+/* Annonces de la plateforme (<x-supervision::announcements />) : couleurs des alertes selon la gravité. */
+.supervision-announcement {
+    display: block;
+    background: var(--info-tint);
+    color: var(--text-info);
+    border: 1px solid color-mix(in srgb, var(--info) 30%, transparent);
+    border-left-color: var(--info);
+}
+
+.supervision-announcement-warning {
+    background: var(--warning-tint);
+    color: var(--text-warning);
+    border-color: color-mix(in srgb, var(--warning) 30%, transparent);
+    border-left-color: var(--warning);
+}
+
+.supervision-announcement-critical {
+    background: var(--danger-tint);
+    color: var(--text-danger);
+    border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+    border-left-color: var(--danger);
+}
+
+/* Bandeau du mode superviseur permanent (<x-supervision::permanent-banner />). */
+.supervision-banner {
+    flex-wrap: wrap;
+}
+
+/* Réponses non lues (<x-supervision::messages-link />). */
+.supervision-unread {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    margin-left: 0.25rem;
+    border-radius: 9px;
+    background: var(--danger, #e63946);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* Appel d'un superviseur dans le tableau de bord d'administration. */
+.supervision-tools form[data-supervision-call] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}

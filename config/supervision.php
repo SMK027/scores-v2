@@ -71,6 +71,34 @@ return [
         ],
     ],
 
+    /*
+     * Mode superviseur permanent (habilitation « supervision.permanent », déclarée par `supervision:sync`) :
+     * un superviseur s'identifie une fois, les opérations supervisées suivantes sont validées en son nom
+     * jusqu'à la fermeture, 15 min d'inactivité ou 8 h. L'activité est suivie sur les pages d'administration
+     * (middleware « supervision.activity » du groupe admin de routes/web.php).
+     */
+    'permanent' => [
+        'enabled' => (bool) env('SUPERVISION_PERMANENT', true),
+        'permission' => 'supervision.permanent',
+        'label' => 'Ouvrir le mode superviseur permanent',
+        'touch_every' => 60,
+    ],
+
+    // Messagerie : annonces de la plateforme et fils de discussion du staff (tableau de bord d'administration).
+    'messaging' => [
+        'cache' => 60,
+    ],
+
+    /*
+     * Comptes raccordés : l'utilisateur connecté est transmis à la plateforme (« user:42 »). Un superviseur
+     * raccordé à un compte ne valide pas les opérations faites avec ce compte (sauf administrateur de la plateforme).
+     */
+    'accounts' => [
+        'enabled' => (bool) env('SUPERVISION_ACCOUNTS', true),
+        'prefix' => 'user:',
+        'cache' => 300,
+    ],
+
     // Champs lus par le middleware « supervised » et le composant <x-supervision::fields />.
     'fields' => [
         'identifier' => 'supervisor_identifier',
@@ -80,7 +108,9 @@ return [
     // Page « Validation superviseur requise », intégrée au gabarit principal et aux classes de resources/css.
     'ui' => [
         'route_prefix' => 'supervision',
-        'route_middleware' => ['web'],
+        // Mêmes exigences que les pages connectées (compte actif, double authentification du staff) :
+        // messagerie, compte raccordé et appels sont liés à l'utilisateur connecté.
+        'route_middleware' => ['web', 'auth.user', \App\Http\Middleware\EnsureTwoFactor::class],
         'layout' => 'layouts.main',
         'section' => 'content',
         'stylesheet' => false,
@@ -102,6 +132,8 @@ return [
             'actions' => 'd-flex gap-1 flex-wrap',
             'submit' => 'btn btn-primary',
             'cancel' => 'btn btn-outline',
+            'banner' => 'alert alert-info alert-persistent supervision-banner',
+            'announcement' => 'alert alert-persistent supervision-announcement',
         ],
     ],
 

@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Support\Maintenance;
+use App\Support\ScoresSupervisionClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use LeoFranz\SupervisionClient\Facades\Supervision;
 use LeoFranz\SupervisionClient\Http\PendingSupervision;
+use LeoFranz\SupervisionClient\LocalStore;
+use LeoFranz\SupervisionClient\SupervisionClient;
 use Tests\TestCase;
 
 /**
@@ -126,6 +129,101 @@ class SupervisionTest extends TestCase
         $this->actingAs($user)->withSession(['impersonator_id' => $admin->id, 'impersonator_username' => 'chef'])
             ->get('/spaces');
         $this->assertSame('chef (en tant que cible)', $user->name);
+    }
+
+    public function test_package_pages_require_login(): void
+    {
+        $this->get('/supervision/messages')->assertRedirect('/login');
+        $this->get('/supervision/mon-compte-superviseur')->assertRedirect('/login');
+        $this->post('/supervision/appels', ['location' => 'Ailleurs'])->assertRedirect('/login');
+    }
+
+    public function test_dashboard_offers_supervision_tools_and_announcements(): void
+    {
+        Supervision::fake()->withAnnouncements([['title' => 'Maintenance plateforme', 'body' => 'Ce soir 22 h', 'level' => 'warning']]);
+        $admin = $this->createUser(['global_role' => 'admin']);
+
+        $this->actingAs($admin)->get('/admin')
+            ->assertOk()
+            ->assertSee('Maintenance plateforme')
+            ->assertSee('supervision-announcement-warning', false)
+            ->assertSee('Activer le mode superviseur')
+            ->assertSee(route('supervision.messages'), false)
+            ->assertSee(route('supervision.account'), false)
+            ->assertSee(route('supervision.calls.store'), false);
+    }
+
+    public function test_call_from_dashboard_notifies_supervisors(): void
+    {
+        $fake = Supervision::fake(['0042' => ['site.maintenance']]);
+        $admin = $this->createUser(['global_role' => 'admin']);
+
+        $this->actingAs($admin)->post('/supervision/appels', ['location' => 'Administration Scores', 'message' => 'Besoin d\'aide'])
+            ->assertRedirectContains('/supervision/appels/');
+        $fake->assertSupervisorCalled('Administration Scores');
+    }
+
+    public function test_permanent_mode_validates_operations_without_fields(): void
+    {
+        Supervision::fake(['0042' => ['supervision.permanent', 'site.maintenance']]);
+        $admin = $this->createUser(['global_role' => 'admin']);
+
+        $this->actingAs($admin)->post('/supervision/mode-permanent', ['supervisor_identifier' => '0042', 'supervisor_pin' => '1234'])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        // Bandeau rappelé sur les pages d'administration, pas ailleurs.
+        $this->actingAs($admin)->get('/admin/maintenance')->assertOk()->assertSee('data-supervision-permanent', false);
+        $this->actingAs($admin)->get('/spaces')->assertOk()->assertDontSee('data-supervision-permanent', false);
+
+        $this->actingAs($admin)->post('/admin/maintenance', $this->enableMaintenancePayload())
+            ->assertRedirect('/admin/maintenance');
+        $this->assertTrue(Maintenance::active());
+    }
+
+    public function test_permanent_mode_requires_permission(): void
+    {
+        $admin = $this->createUser(['global_role' => 'admin']);
+
+        $this->actingAs($admin)->from('/supervision/mode-permanent')
+            ->post('/supervision/mode-permanent', ['supervisor_identifier' => '0042', 'supervisor_pin' => '1234'])
+            ->assertSessionHasErrors('supervisor_identifier');
+        $this->actingAs($admin)->post('/admin/maintenance', $this->enableMaintenancePayload())
+            ->assertRedirectContains('/supervision/validation/');
+    }
+
+    public function test_linked_supervisor_cannot_validate_own_operations(): void
+    {
+        $fake = Supervision::fake(['0042' => ['site.maintenance']]);
+        $admin = $this->createUser(['global_role' => 'admin']);
+        $this->actingAs($admin);
+        $fake->withLinkedAccount('0042'); // compte « user:<id> » de l'administrateur raccordé à 0042
+
+        $this->from('/admin/maintenance')
+            ->post('/admin/maintenance', $this->enableMaintenancePayload() + ['supervisor_identifier' => '0042', 'supervisor_pin' => '1234'])
+            ->assertSessionHasErrors('supervisor_identifier');
+        $this->assertFalse(Maintenance::active());
+    }
+
+    public function test_impersonation_reports_staff_account_to_platform(): void
+    {
+        $this->app->forgetInstance(SupervisionClient::class);
+        Supervision::clearResolvedInstances();
+        $this->assertInstanceOf(ScoresSupervisionClient::class, app(SupervisionClient::class));
+
+        $client = new ScoresSupervisionClient(config('supervision'), new LocalStore(storage_path('framework/testing/supervision'), 'cle'));
+        $admin = $this->createUser(['global_role' => 'superadmin', 'username' => 'chef']);
+        $user = $this->createUser(['username' => 'cible']);
+
+        $this->actingAs($user);
+        $this->assertSame('user:' . $user->id, $client->currentAccount());
+
+        session()->put('impersonator_id', $admin->id);
+        $this->assertSame('user:' . $admin->id, $client->currentAccount());
+
+        config(['supervision.accounts.enabled' => false]);
+        $client = new ScoresSupervisionClient(config('supervision'), new LocalStore(storage_path('framework/testing/supervision'), 'cle'));
+        $this->assertNull($client->currentAccount());
     }
 
     public function test_supervision_can_be_disabled(): void

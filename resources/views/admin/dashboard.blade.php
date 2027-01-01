@@ -5,6 +5,9 @@
     <h1>⚙️ Administration</h1>
 </div>
 
+{{-- Annonces publiées par la plateforme de supervision (rien si elle est injoignable). --}}
+<x-supervision::announcements />
+
 <!-- Stats globales -->
 <div class="stats-grid mb-3">
     <div class="stat-card">
@@ -28,6 +31,24 @@
 @php $canAdminOnly = $canAdminOnly ?? false; @endphp
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-bottom:1.5rem;">
+
+    <!-- Supervision (leofranz/supervision-client) -->
+    <div class="card supervision-tools">
+        <div class="card-body">
+            <h3 style="margin:0 0 .75rem;font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted,#6c757d);">Supervision</h3>
+            <div class="d-flex gap-1 flex-wrap">
+                {{-- Mode actif : bandeau affiché en tête de page par le gabarit (partials.supervision_banner). --}}
+                @unless (\LeoFranz\SupervisionClient\Facades\Supervision::permanent()->active())
+                <x-supervision::permanent-banner />
+                @endunless
+                <x-supervision::messages-link class="btn btn-outline" label="💬 Messagerie" />
+                <a href="{{ route('supervision.account') }}" class="btn btn-outline">🪪 Mon compte superviseur</a>
+                <a href="{{ route('supervision.access.assignment') }}" class="btn btn-outline">📌 Demander une affectation</a>
+                <a href="{{ route('supervision.access.candidature') }}" class="btn btn-outline">🙋 Devenir superviseur</a>
+            </div>
+            <x-supervision::call-button location="Administration Scores" />
+        </div>
+    </div>
 
     <!-- Gestion du contenu -->
     <div class="card">

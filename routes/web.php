@@ -234,8 +234,9 @@ Route::middleware(['auth.user', EnsureTwoFactor::class])->group(function (): voi
         Route::post('/spaces/{id}/competitions/{cid}/bracket/matches/{mid}/winner', [BracketController::class, 'winner'])->middleware('feature:competitions');
     });
 
-    // Administration : personnel global (le contrôleur affine admin / superadmin)
-    Route::middleware('role:superadmin,admin,moderator')->group(function (): void {
+    // Administration : personnel global (le contrôleur affine admin / superadmin).
+    // « supervision.activity » : chaque page consultée prolonge le mode superviseur permanent.
+    Route::middleware(['role:superadmin,admin,moderator', 'supervision.activity'])->group(function (): void {
         Route::get('/admin', [Admin\DashboardController::class, 'dashboard']);
         Route::get('/admin/users', [Admin\UserController::class, 'users']);
         Route::get('/admin/users/search', [Admin\UserController::class, 'searchUsers']);
