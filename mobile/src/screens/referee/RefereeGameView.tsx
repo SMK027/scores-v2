@@ -133,12 +133,16 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
       return;
     }
     setConfirmMissing(null);
+    let opened: RefereeRound | null = null;
     const ok = await run(next ? "save-next" : "save", `Manche ${openRound.round_number}`, async () => {
-      await refereeUpdateScores(refereeToken, gameId, openRound.id, toPayload(draft), next);
+      const res = await refereeUpdateScores(refereeToken, gameId, openRound.id, toPayload(draft), next);
+      opened = res.next_round ?? null;
     });
     if (ok) {
       clearDraft(openRound.id);
-      setNotice(next ? `Manche ${openRound.round_number} enregistrée, manche ${openRound.round_number + 1} ouverte.` : `Manche ${openRound.round_number} enregistrée.`);
+      // Message d'après la réponse : un serveur sans « next_round » n'ouvre pas de manche.
+      const nextRound = opened as RefereeRound | null;
+      setNotice(nextRound ? `Manche ${openRound.round_number} enregistrée, manche ${nextRound.round_number} ouverte.` : `Manche ${openRound.round_number} enregistrée.`);
     }
   };
 
