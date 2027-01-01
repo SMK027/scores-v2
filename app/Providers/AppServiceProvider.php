@@ -17,6 +17,15 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(\App\Support\SiteSettings::class);
+
+        // Supervision : compte du staff réel transmis pendant une prise de contrôle (voir ScoresSupervisionClient).
+        // extend() plutôt que singleton() : le fournisseur du package est enregistré après celui-ci.
+        $this->app->extend(\LeoFranz\SupervisionClient\SupervisionClient::class, fn ($client, $app) => $client::class === \LeoFranz\SupervisionClient\SupervisionClient::class
+            ? new \App\Support\ScoresSupervisionClient(
+                $app['config']['supervision'],
+                new \LeoFranz\SupervisionClient\LocalStore($app['config']['supervision.storage_path'], $app['config']['supervision.key']),
+            )
+            : $client);
     }
 
     /**
