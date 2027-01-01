@@ -275,7 +275,7 @@ function AppBody({ token, user, onLogout, onLoginSuccess }: BodyProps) {
       case "profile":
         return <ProfileScreen token={token} fallbackUser={user} onLogout={onLogout} />;
       case "create-space":
-        return <CreateSpaceScreen token={token} onBack={nav.pop} onCreated={nav.pop} />;
+        return <CreateSpaceScreen token={token} onBack={nav.pop} onCreated={(space) => nav.replace({ name: "space", space })} />;
       case "space":
         return <SpaceHomeScreen token={token} user={user} space={route.space} />;
       case "space-section":

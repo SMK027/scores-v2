@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Pressable } from "../components/ui/Pressable";
-import { Icon } from "../components/ui";
-import { Text, TextInput } from "../components/ui/Typography";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet, View } from "react-native";
+import { Avatar, Badge, Button, Card, EmptyState, Icon, IconButton, InlineAlert, Pressable, Screen, ScreenHeader, Section, Text, TextField, TextInput } from "../components/ui";
 import {
   ApiError,
   addComment,
@@ -22,6 +19,7 @@ import { useSiteStatus } from "../context/SiteStatusContext";
 import { getAvatarUri } from "../utils/avatar";
 import type { AppTheme } from "../styles";
 import type { Comment, GameDetailsResponse, Round, Space, User } from "../types/api";
+import { gameStatusMeta } from "./space/meta";
 
 type Props = {
   token: string;
@@ -30,23 +28,6 @@ type Props = {
   gameId: number;
   onBack: () => void;
 };
-
-function getStatusMeta(
-  status: "pending" | "in_progress" | "paused" | "completed",
-  theme: AppTheme
-) {
-  switch (status) {
-    case "in_progress":
-      return { label: "En cours", backgroundColor: theme.colors.backgroundSoft, textColor: theme.colors.success };
-    case "completed":
-      return { label: "Terminée", backgroundColor: theme.colors.primarySoft, textColor: theme.colors.primary };
-    case "paused":
-      return { label: "En pause", backgroundColor: theme.colors.backgroundSoft, textColor: theme.colors.warning };
-    case "pending":
-    default:
-      return { label: "En attente", backgroundColor: theme.colors.backgroundSoft, textColor: theme.colors.mutedText };
-  }
-}
 
 function extractScoreValue(entry: unknown): number | null {
   if (typeof entry === "number") {
@@ -98,17 +79,11 @@ function formatDuration(seconds: number): string {
   return `${s}s`;
 }
 
-function getCommentInitials(username?: string): string {
-  const source = (username || "?").trim();
-  return source.slice(0, 2).toUpperCase();
-}
-
 export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) {
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { isOnline, refreshQueueLength } = useNetwork();
 
-  const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -260,7 +235,7 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
       ? "Classement"
       : "Victoire/Défaite";
 
-  const gameStatusMeta = getStatusMeta(details?.game.status ?? "pending", theme);
+  const gameStatus = gameStatusMeta(details?.game.status ?? "pending");
 
   const beginRoundScoring = (roundId: number) => {
     const currentRoundScores = (details?.round_scores?.[String(roundId)] || {}) as Record<string, unknown>;
@@ -554,11 +529,7 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
   };
 
   if (loading || !details) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator />
-      </View>
-    );
+    return <Screen header={<ScreenHeader eyebrow={space.name} title="Partie" onBack={onBack} />} loading />;
   }
 
   const userSpaceRole = space.user_role ?? "";
@@ -570,184 +541,158 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
     ? (details.rounds.find((r) => r.id === editingRoundId) ?? null)
     : null;
   const isCorrection = editingRound?.status === "completed";
+  const gameCompleted = details.game.status === "completed";
+  const canPauseGame = details.game.status === "in_progress" || details.game.status === "paused";
+  const cancelEditing = () => {
+    setEditingRoundId(null);
+    setScores({});
+    setWinners({});
+  };
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top, 12) + 8 }]}
-    >
-      <View style={styles.header}>
-        <Pressable style={styles.navButton} onPress={onBack}>
-          <Icon name="chevron-back" size={16} color={theme.colors.text} />
-          <Text style={styles.navButtonText}>Retour</Text>
-        </Pressable>
-        <Pressable style={styles.navButton} onPress={loadDetails}>
-          <Text style={styles.navButtonText}>↻ Rafraîchir</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.title}>{details.game.game_type_name || "Partie"}</Text>
-      <View style={styles.gameStatusRow}>
-        <Text style={styles.meta}>Statut</Text>
-        <View style={[styles.statusBadge, { backgroundColor: gameStatusMeta.backgroundColor }]}> 
-          <Text style={[styles.statusText, { color: gameStatusMeta.textColor }]}>{gameStatusMeta.label}</Text>
-        </View>
-      </View>
-      <Text style={styles.meta}>Condition de victoire : {winConditionLabel}</Text>
-      <Text style={styles.meta}>Durée effective de jeu : {formatDuration(gameDurations.play)}</Text>
-      <Text style={styles.meta}>Durée de pause : {formatDuration(gameDurations.pause)}</Text>
-      <Text style={styles.meta}>Durée totale (jeu + pauses) : {formatDuration(gameDurations.total)}</Text>
-
-      <View style={styles.overviewCard}>
-        <View style={styles.overviewItem}>
-          <Text style={styles.overviewValue}>{details.players.length}</Text>
-          <Text style={styles.overviewLabel}>Joueurs</Text>
-        </View>
-        <View style={styles.overviewDivider} />
-        <View style={styles.overviewItem}>
-          <Text style={styles.overviewValue}>{details.rounds.length}</Text>
-          <Text style={styles.overviewLabel}>Manches</Text>
-        </View>
-        <View style={styles.overviewDivider} />
-        <View style={styles.overviewItem}>
-          <Text style={styles.overviewValue}>{details.comments.length}</Text>
-          <Text style={styles.overviewLabel}>Commentaires</Text>
-        </View>
-      </View>
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>Joueurs</Text>
-        {details.players.map((player) => (
-          <View style={styles.row} key={player.id}>
-            <Text style={styles.rowLabel}>{player.player_name}</Text>
-            <Text style={styles.rowValue}>Total: {player.total_score}</Text>
+    <Screen
+      keyboard
+      header={
+        <ScreenHeader
+          eyebrow={space.name}
+          title={details.game.game_type_name || "Partie"}
+          onBack={onBack}
+          actions={<IconButton icon="refresh" label="Rafraîchir la partie" onPress={() => void loadDetails()} />}
+        />
+      }
+      footer={
+        !gameCompleted ? (
+          <View style={styles.footerRow}>
+            {canPauseGame ? (
+              <Button
+                label={details.game.status === "paused" ? "Reprendre" : "Pause"}
+                icon={details.game.status === "paused" ? "play" : "pause"}
+                variant="secondary"
+                loading={updatingGameStatus}
+                onPress={() => void toggleGamePause()}
+                style={styles.footerSecondary}
+              />
+            ) : null}
+            <Button label="Nouvelle manche" icon="add" loading={saving && !editingRoundId} disabled={saving} onPress={() => void startRoundAndScores()} style={styles.flex} />
           </View>
-        ))}
-      </View>
+        ) : undefined
+      }
+    >
+      <Card>
+        <View style={styles.heroRow}>
+          <Badge label={gameStatus.label} tone={gameStatus.tone} dot={details.game.status === "in_progress"} />
+          <Text style={styles.meta}>{winConditionLabel}</Text>
+        </View>
+        <View style={styles.durations}>
+          <View style={styles.duration}>
+            <Icon name="time-outline" size={14} color={theme.colors.mutedText} />
+            <Text style={styles.meta}>Jeu {formatDuration(gameDurations.play)}</Text>
+          </View>
+          <View style={styles.duration}>
+            <Icon name="pause-circle-outline" size={14} color={theme.colors.mutedText} />
+            <Text style={styles.meta}>Pause {formatDuration(gameDurations.pause)}</Text>
+          </View>
+          <View style={styles.duration}>
+            <Icon name="hourglass-outline" size={14} color={theme.colors.mutedText} />
+            <Text style={styles.meta}>Total {formatDuration(gameDurations.total)}</Text>
+          </View>
+        </View>
+      </Card>
 
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>Manches</Text>
-        {details.rounds.length === 0 ? <Text style={styles.meta}>Aucune manche.</Text> : null}
+      {error ? <InlineAlert message={error} /> : null}
+
+      <Section title={`Scores · ${details.players.length} joueurs`}>
+        <Card flush>
+          {details.players.map((player, index) => {
+            const winner = Number(player.is_winner ?? 0) === 1;
+            return (
+              <View key={player.id} style={[styles.playerRow, index < details.players.length - 1 && styles.separator]}>
+                <Avatar label={player.player_name} size={36} />
+                <Text style={styles.playerName} numberOfLines={1}>{player.player_name}</Text>
+                {winner ? <Icon name="trophy" size={16} color={theme.colors.gold} /> : null}
+                <Text style={[styles.total, winner && { color: theme.colors.primary }]}>{player.total_score}</Text>
+              </View>
+            );
+          })}
+        </Card>
+      </Section>
+
+      <Section title={`Manches · ${details.rounds.length}`}>
+        {details.rounds.length === 0 ? (
+          <Card>
+            <EmptyState icon="layers-outline" title="Aucune manche" message={gameCompleted ? undefined : "Ajoutez une manche pour saisir les premiers scores."} />
+          </Card>
+        ) : null}
         {details.rounds.map((round) => {
-          const statusMeta = getStatusMeta(round.status, theme);
+          const roundStatus = gameStatusMeta(round.status);
           const roundScores = (details.round_scores?.[String(round.id)] || {}) as Record<string, unknown>;
           const isExpanded = expandedRoundIds.includes(round.id);
+          const isEditing = editingRoundId === round.id;
           const roundDuration = details.round_durations?.[String(round.id)] ?? { raw: 0, pause: 0, play: 0 };
 
           return (
-            <View key={round.id} style={styles.roundCard}>
-              <Pressable style={styles.roundHeader} onPress={() => toggleRoundExpanded(round.id)}>
-                <View style={styles.roundHeaderMain}>
-                  <Text style={styles.roundTitle}>Manche #{round.round_number}</Text>
-                  <Icon name={isExpanded ? "chevron-up" : "chevron-down"} size={18} color={theme.colors.mutedText} />
+            <Card key={round.id} flush highlighted={isEditing}>
+              <Pressable
+                style={styles.roundHeader}
+                onPress={() => toggleRoundExpanded(round.id)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: isExpanded }}
+                accessibilityLabel={`Manche ${round.round_number}, ${roundStatus.label}`}
+              >
+                <View style={styles.roundNumber}>
+                  <Text style={styles.roundNumberText}>{round.round_number}</Text>
                 </View>
-                <View style={[styles.statusBadge, { backgroundColor: statusMeta.backgroundColor }]}>
-                  <Text style={[styles.statusText, { color: statusMeta.textColor }]}>{statusMeta.label}</Text>
-                </View>
-              </Pressable>
-              <View style={styles.roundDurationBlock}>
-                <Text style={styles.roundDurationText}>Jeu effectif : {formatDuration(roundDuration.play)}</Text>
-                <Text style={styles.roundDurationText}>Pause : {formatDuration(roundDuration.pause)}</Text>
-                <Text style={styles.roundDurationText}>Total : {formatDuration(roundDuration.raw)}</Text>
-              </View>
-
-              {isExpanded && round.status !== "completed" ? (
-                <View style={styles.roundActions}>
-                  <Pressable
-                    style={[
-                      styles.secondaryButton,
-                      styles.roundActionButton,
-                      updatingRoundId === round.id ? styles.disabled : undefined,
-                    ]}
-                    disabled={updatingRoundId === round.id}
-                    onPress={() => toggleRoundPause(round.id, round.status)}
-                  >
-                    <Text style={styles.secondaryText}>
-                      {round.status === "paused" ? "Reprendre la manche" : "Mettre la manche en pause"}
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={[
-                      styles.secondaryButton,
-                      styles.roundActionButton,
-                      editingRoundId === round.id ? styles.roundActionButtonActive : undefined,
-                    ]}
-                    onPress={() => beginRoundScoring(round.id)}
-                  >
-                    <Text
-                      style={[
-                        styles.secondaryText,
-                        editingRoundId === round.id ? styles.roundActionButtonTextActive : undefined,
-                      ]}
-                    >
-                      {editingRoundId === round.id ? "Saisie en cours" : "Saisir les scores"}
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : null}
-
-              {isExpanded && round.status === "completed" && canCorrectScores ? (
-                <View style={styles.roundActions}>
-                  <Pressable
-                    style={[
-                      styles.secondaryButton,
-                      styles.roundActionButton,
-                      editingRoundId === round.id ? styles.roundActionButtonActive : undefined,
-                    ]}
-                    onPress={() => beginRoundScoring(round.id)}
-                  >
-                    <Text
-                      style={[
-                        styles.secondaryText,
-                        editingRoundId === round.id ? styles.roundActionButtonTextActive : undefined,
-                      ]}
-                    >
-                      {editingRoundId === round.id ? "Correction en cours" : "Corriger les scores"}
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : null}
-
-              {isExpanded && editingRoundId === round.id ? (
-                <View style={styles.scoreEditorInline}>
-                  <Text style={styles.scoresLabel}>
-                    {isCorrection ? `Correction · Manche #${editingRound?.round_number ?? "?"}` : winCondition === "ranking" ? "Classement" : winCondition === "win_loss" ? "Résultats" : "Scores"}
+                <View style={styles.flex}>
+                  <Text style={styles.roundTitle}>Manche {round.round_number}</Text>
+                  <Text style={styles.metaSmall}>
+                    {formatDuration(roundDuration.play)} de jeu{roundDuration.pause > 0 ? ` · ${formatDuration(roundDuration.pause)} de pause` : ""}
                   </Text>
+                </View>
+                <Badge label={roundStatus.label} tone={roundStatus.tone} />
+                <Icon name={isExpanded ? "chevron-up" : "chevron-down"} size={18} color={theme.colors.mutedText} />
+              </Pressable>
 
-                  {winCondition === "win_loss"
-                    ? details.players.map((player) => {
-                        const isWinner = !!winners[player.player_id];
-                        const hasChoice = player.player_id in winners;
-                        return (
-                          <View key={player.id} style={styles.scoreInputRow}>
-                            <Text style={styles.scoreInputPlayerName}>{player.player_name}</Text>
-                            <View style={{ flexDirection: "row", gap: 6 }}>
-                              <Pressable
-                                onPress={() => setWinners((c) => ({ ...c, [player.player_id]: true }))}
-                                style={[styles.winLossBtn, isWinner ? styles.winLossBtnWin : undefined]}
-                              >
-                                <Text style={[styles.winLossBtnText, isWinner ? styles.winLossBtnTextWin : undefined]}>Victoire</Text>
-                              </Pressable>
-                              <Pressable
-                                onPress={() => setWinners((c) => ({ ...c, [player.player_id]: false }))}
-                                style={[styles.winLossBtn, hasChoice && !isWinner ? styles.winLossBtnLoss : undefined]}
-                              >
-                                <Text style={[styles.winLossBtnText, hasChoice && !isWinner ? styles.winLossBtnTextLoss : undefined]}>Défaite</Text>
-                              </Pressable>
+              {isExpanded ? (
+                <View style={styles.roundBody}>
+                  {isEditing ? (
+                    <View style={styles.editor}>
+                      <Text style={styles.editorTitle}>
+                        {isCorrection ? "Correction des scores" : winCondition === "ranking" ? "Classement de la manche" : winCondition === "win_loss" ? "Résultats de la manche" : "Scores de la manche"}
+                      </Text>
+                      {details.players.map((player) => {
+                        if (winCondition === "win_loss") {
+                          const isWinner = !!winners[player.player_id];
+                          const hasChoice = player.player_id in winners;
+                          return (
+                            <View key={player.id} style={styles.inputRow}>
+                              <Text style={styles.inputName} numberOfLines={1}>{player.player_name}</Text>
+                              <View style={styles.segment}>
+                                <Pressable
+                                  onPress={() => setWinners((c) => ({ ...c, [player.player_id]: true }))}
+                                  style={[styles.segmentItem, isWinner && styles.segmentWin]}
+                                  accessibilityRole="radio"
+                                  accessibilityState={{ selected: isWinner }}
+                                >
+                                  <Text style={[styles.segmentText, isWinner && styles.segmentTextWin]}>Victoire</Text>
+                                </Pressable>
+                                <Pressable
+                                  onPress={() => setWinners((c) => ({ ...c, [player.player_id]: false }))}
+                                  style={[styles.segmentItem, hasChoice && !isWinner && styles.segmentLoss]}
+                                  accessibilityRole="radio"
+                                  accessibilityState={{ selected: hasChoice && !isWinner }}
+                                >
+                                  <Text style={[styles.segmentText, hasChoice && !isWinner && styles.segmentTextLoss]}>Défaite</Text>
+                                </Pressable>
+                              </View>
                             </View>
-                          </View>
-                        );
-                      })
-                    : details.players.map((player) => (
-                        <View key={player.id} style={styles.scoreInputRow}>
-                          <Text style={styles.scoreInputPlayerName}>{player.player_name}</Text>
-                          <View style={styles.scoreInputGroup}>
+                          );
+                        }
+                        return (
+                          <View key={player.id} style={styles.inputRow}>
+                            <Text style={styles.inputName} numberOfLines={1}>{player.player_name}</Text>
                             {winCondition !== "ranking" ? (
-                              <Pressable style={styles.scoreSignButton} onPress={() => toggleNegativeScore(player.player_id)}>
-                                <Text style={styles.scoreSignButtonText}>±</Text>
+                              <Pressable style={styles.signButton} onPress={() => toggleNegativeScore(player.player_id)} accessibilityRole="button" accessibilityLabel={`Changer le signe du score de ${player.player_name}`}>
+                                <Text style={styles.signText}>±</Text>
                               </Pressable>
                             ) : null}
                             <TextInput
@@ -757,531 +702,311 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
                               style={styles.scoreInput}
                               placeholder={winCondition === "ranking" ? "Place" : "0"}
                               placeholderTextColor={theme.colors.mutedText}
+                              selectionColor={theme.colors.primary}
+                              accessibilityLabel={`${winCondition === "ranking" ? "Place" : "Score"} de ${player.player_name}`}
                             />
                           </View>
+                        );
+                      })}
+                      <View style={styles.footerRow}>
+                        <Button label="Annuler" variant="secondary" disabled={saving} onPress={cancelEditing} style={styles.flex} />
+                        <Button label={isCorrection ? "Corriger" : "Enregistrer"} loading={saving} onPress={() => void saveScores()} style={styles.flex} />
+                      </View>
+                    </View>
+                  ) : (
+                    <>
+                      {details.players.map((player) => (
+                        <View key={`${round.id}-${player.id}`} style={styles.scoreRow}>
+                          <Text style={styles.scoreName} numberOfLines={1}>{player.player_name}</Text>
+                          <Text style={styles.scoreValue}>{formatRoundValue(extractScoreValue(roundScores[String(player.player_id)]), winCondition)}</Text>
                         </View>
                       ))}
-
-                  <View style={styles.scoreSaveRow}>
-                    <Pressable style={[styles.primaryButton, saving ? styles.disabled : undefined]} disabled={saving} onPress={saveScores}>
-                      <Text style={styles.primaryText}>{isCorrection ? "Enregistrer la correction" : "Enregistrer"}</Text>
-                    </Pressable>
-                    <Pressable style={[styles.secondaryButton, saving ? styles.disabled : undefined]} disabled={saving} onPress={() => { setEditingRoundId(null); setScores({}); setWinners({}); }}>
-                      <Text style={styles.secondaryText}>Annuler</Text>
-                    </Pressable>
-                  </View>
+                      <View style={styles.roundActions}>
+                        {round.status !== "completed" ? (
+                          <>
+                            <Button
+                              label={round.status === "paused" ? "Reprendre" : "Pause"}
+                              icon={round.status === "paused" ? "play" : "pause"}
+                              variant="secondary"
+                              size="sm"
+                              loading={updatingRoundId === round.id}
+                              onPress={() => void toggleRoundPause(round.id, round.status)}
+                            />
+                            <Button label="Saisir les scores" icon="create-outline" size="sm" onPress={() => beginRoundScoring(round.id)} />
+                          </>
+                        ) : canCorrectScores ? (
+                          <Button label="Corriger les scores" icon="create-outline" variant="secondary" size="sm" onPress={() => beginRoundScoring(round.id)} />
+                        ) : null}
+                      </View>
+                    </>
+                  )}
                 </View>
               ) : null}
-
-              {isExpanded && editingRoundId !== round.id ? details.players.map((player) => {
-                const scoreValue = extractScoreValue(roundScores[String(player.player_id)]);
-                return (
-                  <View style={styles.row} key={`${round.id}-${player.id}`}>
-                    <Text style={styles.rowLabel}>{player.player_name}</Text>
-                    <Text style={styles.rowValue}>{formatRoundValue(scoreValue, winCondition)}</Text>
-                  </View>
-                );
-              }) : null}
-            </View>
+            </Card>
           );
         })}
-      </View>
+      </Section>
 
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>Actions de partie</Text>
-        <Pressable
-          style={[styles.primaryButton, saving ? styles.disabled : undefined]}
-          disabled={saving}
-          onPress={startRoundAndScores}
-        >
-          <Text style={styles.primaryText}>Ajouter une manche</Text>
-        </Pressable>
+      {!gameCompleted ? (
+        <Button label="Terminer la partie" icon="flag-outline" variant="dangerGhost" loading={finishing} onPress={() => void finishGame()} />
+      ) : null}
 
-        <View style={styles.actionDivider} />
-
-        <View style={styles.gameActionsRow}>
-          {details.game.status !== "completed" && (details.game.status === "in_progress" || details.game.status === "paused") ? (
-            <Pressable
-              style={[styles.secondaryButton, updatingGameStatus ? styles.disabled : undefined]}
-              disabled={updatingGameStatus}
-              onPress={toggleGamePause}
-            >
-              <Text style={styles.secondaryText}>
-                {details.game.status === "paused" ? "Reprendre la partie" : "Mettre la partie en pause"}
-              </Text>
-            </Pressable>
-          ) : null}
-
-          <Pressable
-            style={[styles.finishButton, finishing ? styles.disabled : undefined]}
-            disabled={finishing || details.game.status === "completed"}
-            onPress={finishGame}
-          >
-            <Text style={styles.primaryText}>
-              {details.game.status === "completed" ? "Partie terminée" : "Terminer la partie"}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>Commentaires ({details.comments.length})</Text>
-
-        {details.comments.length === 0 ? (
-          <Text style={styles.meta}>Aucun commentaire pour l&apos;instant.</Text>
-        ) : null}
-
+      <Section title={`Commentaires · ${details.comments.length}`}>
         {details.comments.map((comment) => {
           const isAuthor = user && comment.user_id === user.id;
           const canDelete = isAuthor || (user && (user.global_role === "admin" || user.global_role === "superadmin" || user.global_role === "moderator"));
-          const avatarUri = getAvatarUri(comment.avatar);
           return (
-            <View key={comment.id} style={styles.commentCard}>
+            <Card key={comment.id}>
               <View style={styles.commentHeader}>
-                <View style={styles.commentAuthorWrap}>
-                  <View style={styles.commentAvatar}>
-                    {avatarUri ? (
-                      <Image source={{ uri: avatarUri }} style={styles.commentAvatarImage} />
-                    ) : (
-                      <Text style={styles.commentAvatarText}>{getCommentInitials(comment.username)}</Text>
-                    )}
-                  </View>
+                <Avatar uri={getAvatarUri(comment.avatar)} label={comment.username || "?"} size={32} />
+                <View style={styles.flex}>
                   <Text style={styles.commentAuthor}>{comment.username}</Text>
+                  <Text style={styles.metaSmall}>
+                    {new Date(comment.created_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                  </Text>
                 </View>
-                <Text style={styles.commentDate}>
-                  {new Date(comment.created_at).toLocaleDateString("fr-FR", {
-                    day: "2-digit",
-                    month: "2-digit",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </Text>
+                {canDelete ? (
+                  <IconButton
+                    icon="trash-outline"
+                    label="Supprimer le commentaire"
+                    variant="ghost"
+                    size={32}
+                    onPress={() => deletingCommentId !== comment.id && void handleDeleteComment(comment)}
+                  />
+                ) : null}
               </View>
               <Text style={styles.commentContent}>{comment.content}</Text>
-              {canDelete ? (
-                <Pressable
-                  style={[styles.commentDeleteBtn, deletingCommentId === comment.id ? styles.disabled : undefined]}
-                  disabled={deletingCommentId === comment.id}
-                  onPress={() => handleDeleteComment(comment)}
-                >
-                  <Text style={styles.commentDeleteText}>
-                    {deletingCommentId === comment.id ? "Suppression..." : "Supprimer"}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
+            </Card>
           );
         })}
 
-        {commentError ? <Text style={styles.error}>{commentError}</Text> : null}
+        {commentError ? <InlineAlert message={commentError} /> : null}
 
         {canComment ? (
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-            <TextInput
-              ref={commentInputRef}
-              style={styles.commentInput}
-              placeholder="Écrire un commentaire..."
-              placeholderTextColor={theme.colors.mutedText}
-              value={commentText}
-              onChangeText={setCommentText}
-              multiline
-              maxLength={1000}
-            />
-            <Pressable
-              style={[styles.primaryButton, (submittingComment || !commentText.trim()) ? styles.disabled : undefined]}
-              disabled={submittingComment || !commentText.trim()}
-              onPress={handleSubmitComment}
-            >
-              <Text style={styles.primaryText}>
-                {submittingComment ? "Publication..." : "Publier"}
-              </Text>
-            </Pressable>
-          </KeyboardAvoidingView>
+          <Card>
+            <TextField ref={commentInputRef} placeholder="Écrire un commentaire…" value={commentText} onChangeText={setCommentText} multiline maxLength={1000} />
+            <Button label="Publier" icon="send-outline" size="sm" block={false} loading={submittingComment} disabled={!commentText.trim()} onPress={() => void handleSubmitComment()} style={styles.publish} />
+          </Card>
         ) : (
-          <Text style={styles.commentRestricted}>
-            {commentsEnabled
-              ? "La publication de commentaires est désactivée sur votre compte."
-              : "L'ajout de commentaires est temporairement désactivé."}
+          <Text style={styles.restricted}>
+            {commentsEnabled ? "La publication de commentaires est désactivée sur votre compte." : "L'ajout de commentaires est temporairement désactivé."}
           </Text>
         )}
-      </View>
-    </ScrollView>
+      </Section>
+    </Screen>
   );
 }
 
 const createStyles = (theme: AppTheme) => StyleSheet.create({
-  centered: {
+  flex: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: theme.colors.background,
   },
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  content: {
-    padding: 14,
-  },
-  header: {
+  footerRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 8,
+    gap: theme.spacing.sm,
   },
-  navButton: {
+  footerSecondary: {
+    flexBasis: 120,
+  },
+  heroRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.sm,
+  },
+  durations: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing.lg,
+  },
+  duration: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.card,
-    borderRadius: theme.radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    ...theme.shadow.sm,
-  },
-  navButtonText: {
-    color: theme.colors.primary,
-    fontFamily: theme.font.family.bold,
-    fontSize: theme.font.size.xs,
-  },
-  title: {
-    fontSize: theme.font.size.xxl,
-    fontFamily: theme.font.family.bold,
-    color: theme.colors.text,
   },
   meta: {
     color: theme.colors.mutedText,
-    marginTop: 6,
+    fontSize: theme.font.size.sm,
   },
-  gameStatusRow: {
-    marginTop: 6,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  overviewCard: {
-    marginTop: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.xl,
-    backgroundColor: theme.colors.card,
-    paddingVertical: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    ...theme.shadow.sm,
-  },
-  overviewItem: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  overviewValue: {
-    color: theme.colors.text,
-    fontFamily: theme.font.family.extrabold,
-    fontSize: theme.font.size.xl,
-  },
-  overviewLabel: {
-    marginTop: 2,
+  metaSmall: {
     color: theme.colors.mutedText,
     fontSize: theme.font.size.xs,
-    fontFamily: theme.font.family.semibold,
   },
-  overviewDivider: {
-    width: 1,
-    height: 32,
-    backgroundColor: theme.colors.border,
+  playerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
   },
-  error: {
-    color: theme.colors.danger,
-    marginTop: 10,
+  separator: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: theme.colors.border,
   },
-  block: {
-    marginTop: 14,
-    backgroundColor: theme.colors.card,
-    borderRadius: theme.radius.xl,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: 14,
-    ...theme.shadow.sm,
-  },
-  blockTitle: {
-    fontSize: theme.font.size.lg,
-    fontFamily: theme.font.family.bold,
+  playerName: {
+    flex: 1,
     color: theme.colors.text,
-    marginBottom: 8,
+    fontFamily: theme.font.family.semibold,
+    fontSize: theme.font.size.md,
   },
-  roundCard: {
-    marginTop: 10,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.lg,
-    padding: 10,
-    backgroundColor: theme.colors.backgroundSoft,
+  total: {
+    color: theme.colors.text,
+    fontFamily: theme.font.family.bold,
+    fontSize: theme.font.size.xl,
+    minWidth: 40,
+    textAlign: "right",
   },
   roundHeader: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 8,
+    gap: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+    minHeight: 60,
   },
-  roundHeaderMain: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  roundToggleIcon: {
-    color: theme.colors.mutedText,
-    fontSize: theme.font.size.xs,
-    fontFamily: theme.font.family.bold,
-  },
-  roundActions: {
-    marginBottom: 8,
-    gap: 8,
-  },
-  roundDurationText: {
-    color: theme.colors.mutedText,
-    fontSize: theme.font.size.xs,
-  },
-  roundDurationBlock: {
-    marginBottom: 8,
-    gap: 2,
-  },
-  roundActionButton: {
-    marginTop: 0,
-  },
-  roundActionButtonActive: {
-    borderColor: theme.colors.primary,
+  roundNumber: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: theme.colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  roundActionButtonTextActive: {
+  roundNumberText: {
     color: theme.colors.primary,
+    fontFamily: theme.font.family.bold,
+    fontSize: theme.font.size.sm,
   },
   roundTitle: {
     color: theme.colors.text,
-    fontFamily: theme.font.family.bold,
+    fontFamily: theme.font.family.semibold,
+    fontSize: theme.font.size.md,
   },
-  statusBadge: {
-    borderRadius: theme.radius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+  roundBody: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: theme.colors.border,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+    gap: theme.spacing.sm,
   },
-  statusText: {
-    fontFamily: theme.font.family.bold,
-    fontSize: theme.font.size.xs,
-  },
-  row: {
+  scoreRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 6,
+    gap: theme.spacing.md,
   },
-  rowLabel: {
-    color: theme.colors.text,
-    fontFamily: theme.font.family.semibold,
-  },
-  rowValue: {
-    color: theme.colors.mutedText,
-  },
-  primaryButton: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.md,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  finishButton: {
-    marginTop: 8,
-    backgroundColor: theme.colors.success,
-    borderRadius: theme.radius.md,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  gameActionsRow: {
-    marginTop: 10,
-    gap: 8,
-  },
-  actionDivider: {
-    marginTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-  },
-  primaryText: {
-    color: theme.colors.onPrimary,
-    fontFamily: theme.font.family.bold,
-  },
-  secondaryButton: {
-    marginTop: 8,
-    borderRadius: theme.radius.md,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.backgroundSoft,
-  },
-  secondaryText: {
-    color: theme.colors.text,
-    fontFamily: theme.font.family.bold,
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-  scoreEditorInline: {
-    marginTop: theme.spacing.sm,
-    paddingTop: theme.spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-  },
-  scoresLabel: {
-    fontSize: theme.font.size.xs,
-    fontFamily: theme.font.family.semibold,
-    color: theme.colors.mutedText,
-    marginBottom: 6,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
-  scoreInputRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 6,
-    gap: 8,
-  },
-  scoreInputPlayerName: {
+  scoreName: {
     flex: 1,
-    fontSize: theme.font.size.sm,
     color: theme.colors.text,
+    fontSize: theme.font.size.md,
   },
-  scoreInputGroup: {
+  scoreValue: {
+    color: theme.colors.text,
+    fontFamily: theme.font.family.semibold,
+    fontSize: theme.font.size.md,
+  },
+  roundActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.xs,
+  },
+  editor: {
+    gap: theme.spacing.md,
+  },
+  editorTitle: {
+    color: theme.colors.primary,
+    fontFamily: theme.font.family.semibold,
+    fontSize: theme.font.size.sm,
+  },
+  inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: theme.spacing.sm,
   },
-  scoreSaveRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: theme.spacing.sm,
+  inputName: {
+    flex: 1,
+    color: theme.colors.text,
+    fontFamily: theme.font.family.medium,
+    fontSize: theme.font.size.md,
   },
-  winLossBtn: {
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 6,
+  signButton: {
+    width: 44,
+    height: 44,
     borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.backgroundSoft,
-  },
-  winLossBtnWin: { backgroundColor: theme.colors.successSoft, borderColor: theme.colors.success },
-  winLossBtnLoss: { backgroundColor: theme.colors.dangerSoft, borderColor: theme.colors.danger },
-  winLossBtnText: { fontSize: theme.font.size.xs, color: theme.colors.mutedText, fontFamily: theme.font.family.medium },
-  winLossBtnTextWin: { color: theme.colors.success },
-  winLossBtnTextLoss: { color: theme.colors.danger },
-  scoreSignButton: {
-    width: 32,
-    height: 32,
-    borderRadius: theme.radius.sm,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.backgroundSoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  scoreSignButtonText: {
+  signText: {
     color: theme.colors.text,
-    fontSize: theme.font.size.xl,
-    lineHeight: 22,
     fontFamily: theme.font.family.bold,
+    fontSize: theme.font.size.lg,
   },
   scoreInput: {
-    width: 80,
-    backgroundColor: theme.colors.backgroundSoft,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
+    width: 96,
+    height: 44,
     borderRadius: theme.radius.md,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: theme.colors.borderStrong,
+    backgroundColor: theme.colors.card,
     color: theme.colors.text,
-    fontSize: theme.font.size.md,
-    textAlign: "right",
+    fontFamily: theme.font.family.semibold,
+    fontSize: theme.font.size.lg,
+    textAlign: "center",
   },
-  commentCard: {
-    marginTop: 10,
+  segment: {
+    flexDirection: "row",
+    borderRadius: theme.radius.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.lg,
-    padding: 10,
-    backgroundColor: theme.colors.backgroundSoft,
+    overflow: "hidden",
+  },
+  segmentItem: {
+    paddingHorizontal: theme.spacing.md,
+    minHeight: 40,
+    justifyContent: "center",
+    backgroundColor: theme.colors.card,
+  },
+  segmentWin: {
+    backgroundColor: theme.colors.successSoft,
+  },
+  segmentLoss: {
+    backgroundColor: theme.colors.dangerSoft,
+  },
+  segmentText: {
+    color: theme.colors.mutedText,
+    fontFamily: theme.font.family.semibold,
+    fontSize: theme.font.size.sm,
+  },
+  segmentTextWin: {
+    color: theme.colors.success,
+  },
+  segmentTextLoss: {
+    color: theme.colors.danger,
   },
   commentHeader: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 4,
-  },
-  commentAuthorWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flex: 1,
-    marginRight: 8,
-  },
-  commentAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: theme.colors.brandSoft,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  commentAvatarImage: {
-    width: "100%",
-    height: "100%",
-  },
-  commentAvatarText: {
-    color: theme.colors.brand,
-    fontSize: theme.font.size.xs,
-    fontFamily: theme.font.family.bold,
+    gap: theme.spacing.sm,
   },
   commentAuthor: {
     color: theme.colors.text,
-    fontFamily: theme.font.family.bold,
+    fontFamily: theme.font.family.semibold,
     fontSize: theme.font.size.sm,
-    flexShrink: 1,
-  },
-  commentDate: {
-    color: theme.colors.mutedText,
-    fontSize: theme.font.size.xs,
   },
   commentContent: {
     color: theme.colors.text,
     fontSize: theme.font.size.md,
-    lineHeight: theme.font.lineHeight.tight,
+    lineHeight: 22,
   },
-  commentDeleteBtn: {
-    marginTop: 6,
+  publish: {
     alignSelf: "flex-end",
   },
-  commentDeleteText: {
-    color: theme.colors.danger,
-    fontSize: theme.font.size.xs,
-    fontFamily: theme.font.family.semibold,
-  },
-  commentInput: {
-    marginTop: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.lg,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    color: theme.colors.text,
-    backgroundColor: theme.colors.card,
-    minHeight: 72,
-    textAlignVertical: "top",
-    fontSize: theme.font.size.md,
-  },
-  commentRestricted: {
-    marginTop: 12,
+  restricted: {
     color: theme.colors.mutedText,
-    fontStyle: "italic",
     fontSize: theme.font.size.sm,
+    fontStyle: "italic",
   },
 });
