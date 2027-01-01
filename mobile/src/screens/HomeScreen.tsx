@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Avatar, Badge, Button, Card, EmptyState, ListRow, Pressable, Screen, ScreenHeader, Section, StatGrid } from "../components/ui";
+import { Avatar, Badge, Button, Card, EmptyState, IconButton, ListRow, Pressable, Screen, ScreenHeader, Section, StatGrid } from "../components/ui";
 import { useNotifications } from "../context/NotificationContext";
 import { useSiteStatus } from "../context/SiteStatusContext";
 import { useNavigation, useRefocusEffect } from "../navigation/Navigator";
@@ -101,9 +101,12 @@ export function HomeScreen({ token, user }: Props) {
           eyebrow={greeting()}
           title={user.username}
           actions={
-            <Pressable onPress={() => nav.switchTab("profile")} accessibilityRole="button" accessibilityLabel="Mon profil" hitSlop={6}>
-              <Avatar uri={getAvatarUri(user.avatar)} label={user.username || user.email} size={44} />
-            </Pressable>
+            <>
+              <IconButton icon="search-outline" label="Rechercher dans tous mes espaces" onPress={() => nav.push({ name: "global-search" })} />
+              <Pressable onPress={() => nav.switchTab("profile")} accessibilityRole="button" accessibilityLabel="Mon profil" hitSlop={6}>
+                <Avatar uri={getAvatarUri(user.avatar)} label={user.username || user.email} size={44} />
+              </Pressable>
+            </>
           }
         />
       }

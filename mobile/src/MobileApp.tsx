@@ -23,6 +23,11 @@ import { CreatePlayerScreen } from "./screens/CreatePlayerScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { LoginScreen } from "./screens/LoginScreen";
 import { NotificationsScreen } from "./screens/NotificationsScreen";
+import { BracketScreen } from "./screens/BracketScreen";
+import { GlobalSearchScreen } from "./screens/GlobalSearchScreen";
+import { ModerationScreen } from "./screens/ModerationScreen";
+import { ModerationTicketScreen } from "./screens/ModerationTicketScreen";
+import { SecurityScreen } from "./screens/SecurityScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { RefereeLoginScreen } from "./screens/RefereeLoginScreen";
 import { RefereeDashboardScreen } from "./screens/RefereeDashboardScreen";
@@ -296,6 +301,16 @@ function AppBody({ token, user, onLogout, onLoginSuccess }: BodyProps) {
             onOpenReferee={(competitionId) => nav.push({ name: "referee-login", competitionId })}
           />
         );
+      case "bracket":
+        return <BracketScreen token={token} space={route.space} competitionId={route.competitionId} competitionName={route.competitionName} />;
+      case "global-search":
+        return <GlobalSearchScreen token={token} />;
+      case "security":
+        return <SecurityScreen token={token} />;
+      case "moderation":
+        return <ModerationScreen token={token} />;
+      case "moderation-ticket":
+        return <ModerationTicketScreen token={token} ticketId={route.ticketId} userId={user.id} />;
       default:
         return null;
     }

@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Linking, Share, StyleSheet, View } from "react-native";
+import { CalendarButton } from "../components/ExportButton";
 import { Avatar, Badge, Button, Card, EmptyState, Icon, IconButton, InlineAlert, ListRow, Screen, ScreenHeader, Section, StatGrid, Text } from "../components/ui";
 import { useAppTheme } from "../context/ThemeContext";
+import { useConfirm } from "../hooks/useConfirm";
+import { useNavigation } from "../navigation/Navigator";
+import { setCompetitionScreen } from "../services/features";
 import { ApiError, fetchCompetitionDetails } from "../services/api";
 import type { AppTheme } from "../styles";
 import type { Competition, CompetitionParticipant, CompetitionStats, Space } from "../types/api";
@@ -42,6 +46,12 @@ export function CompetitionDetailScreen({ token, space, competitionId, onBack, o
   const [competition, setCompetition] = useState<Competition | null>(null);
   const [participants, setParticipants] = useState<CompetitionParticipant[]>([]);
   const [stats, setStats] = useState<CompetitionStats | null>(null);
+  const [canOrganize, setCanOrganize] = useState(false);
+  const [hasBracket, setHasBracket] = useState(false);
+  const [screenUrl, setScreenUrl] = useState<string | null>(null);
+  const [screenBusy, setScreenBusy] = useState(false);
+  const nav = useNavigation();
+  const { confirm, dialog } = useConfirm();
 
   const load = useCallback(async () => {
     try {
@@ -50,6 +60,9 @@ export function CompetitionDetailScreen({ token, space, competitionId, onBack, o
       setCompetition(data.competition);
       setParticipants(data.participants);
       setStats(data.stats);
+      setCanOrganize(data.can_organize ?? false);
+      setHasBracket(data.has_bracket ?? false);
+      setScreenUrl(data.screen_url ?? null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Impossible de charger les détails de la compétition.");
     } finally {
@@ -75,6 +88,18 @@ export function CompetitionDetailScreen({ token, space, competitionId, onBack, o
       </Screen>
     );
   }
+
+  const toggleScreen = async (enabled: boolean) => {
+    setScreenBusy(true);
+    setError(null);
+    try {
+      setScreenUrl(await setCompetitionScreen(token, space.id, competition.id, enabled));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Action impossible sur l'écran géant.");
+    } finally {
+      setScreenBusy(false);
+    }
+  };
 
   const status = competitionStatusMeta(competition.status);
   const refereeOpen = (competition.status === "active" || competition.status === "paused") && !!onOpenReferee;
@@ -109,6 +134,53 @@ export function CompetitionDetailScreen({ token, space, competitionId, onBack, o
           </Text>
         </View>
       </Card>
+
+      <View style={styles.actionsRow}>
+        <CalendarButton token={token} request={{ kind: "competition_ics", space_id: space.id, competition_id: competition.id }} />
+      </View>
+
+      {hasBracket || canOrganize ? (
+        <Card flush>
+          <ListRow
+            icon="git-network-outline"
+            title="Tableau à élimination"
+            subtitle={hasBracket ? "Matchs, qualifiés et podium" : "Pas encore créé : le créer"}
+            onPress={() => nav.push({ name: "bracket", space, competitionId: competition.id, competitionName: competition.name })}
+            last
+          />
+        </Card>
+      ) : null}
+
+      {canOrganize ? (
+        <Section title="Écran géant" hint="Classement en direct pour un projecteur ou une télévision, sans compte.">
+          <Card>
+            {screenUrl ? (
+              <>
+                <Text style={styles.link} selectable numberOfLines={2}>
+                  {screenUrl}
+                </Text>
+                <View style={styles.actionsRow}>
+                  <Button label="Partager" icon="share-outline" size="sm" variant="secondary" onPress={() => void Share.share({ message: screenUrl })} />
+                  <Button label="Ouvrir" icon="open-outline" size="sm" variant="secondary" onPress={() => void Linking.openURL(screenUrl)} />
+                </View>
+                <View style={styles.actionsRow}>
+                  <Button
+                    label="Nouveau lien"
+                    icon="refresh-outline"
+                    size="sm"
+                    variant="ghost"
+                    loading={screenBusy}
+                    onPress={() => confirm("Régénérer le lien ?", "L'ancien lien cessera de fonctionner.", () => void toggleScreen(true), { confirmText: "Régénérer" })}
+                  />
+                  <Button label="Désactiver" icon="eye-off-outline" size="sm" variant="dangerGhost" onPress={() => void toggleScreen(false)} />
+                </View>
+              </>
+            ) : (
+              <Button label="Créer le lien" icon="tv-outline" size="sm" loading={screenBusy} onPress={() => void toggleScreen(true)} />
+            )}
+          </Card>
+        </Section>
+      ) : null}
 
       <StatGrid
         items={[
@@ -148,12 +220,22 @@ export function CompetitionDetailScreen({ token, space, competitionId, onBack, o
           </Card>
         )}
       </Section>
+      {dialog}
     </Screen>
   );
 }
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
+    actionsRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: theme.spacing.sm,
+    },
+    link: {
+      color: theme.colors.primary,
+      fontSize: theme.font.size.sm,
+    },
     flex: {
       flex: 1,
     },

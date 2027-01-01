@@ -1,3 +1,4 @@
+import { CalendarButton } from "../../components/ExportButton";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Badge, Card, EmptyState, Icon, InlineAlert, Screen, Text } from "../../components/ui";
@@ -28,6 +29,12 @@ export function CompetitionsSection({ token, space }: SectionProps) {
         <Card>
           <EmptyState icon="flag-outline" title="Aucune compétition" message="Les compétitions de l'espace apparaîtront ici." />
         </Card>
+      ) : null}
+
+      {competitions.length > 0 ? (
+        <View style={styles.calendarRow}>
+          <CalendarButton token={token} request={{ kind: "competitions_ics", space_id: space.id }} label="Toutes dans mon agenda" />
+        </View>
       ) : null}
 
       {competitions.map((competition) => {
@@ -62,6 +69,9 @@ export function CompetitionsSection({ token, space }: SectionProps) {
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
+    calendarRow: {
+      flexDirection: "row",
+    },
     titleRow: {
       flexDirection: "row",
       alignItems: "flex-start",

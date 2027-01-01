@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Constants from "expo-constants";
+import { BadgesCard } from "../components/BadgesCard";
 import { NotificationPreferencesCard } from "../components/NotificationPreferencesCard";
 import { Avatar, Badge, Button, Card, ChipGroup, InlineAlert, ListRow, Pressable, Screen, ScreenHeader, Section, StatGrid, Text, TextField } from "../components/ui";
 import type { Tone } from "../components/ui";
@@ -9,6 +10,7 @@ import { useSiteStatus } from "../context/SiteStatusContext";
 import { useConfirm } from "../hooks/useConfirm";
 import { useNavigation } from "../navigation/Navigator";
 import { ApiError, fetchProfile, fetchProfileStats, updateProfile } from "../services/api";
+import { STAFF_ROLES } from "../services/features";
 import type { AppTheme, ThemePreference } from "../styles";
 import type { ProfileStats, User } from "../types/api";
 import { getAvatarUri } from "../utils/avatar";
@@ -141,6 +143,8 @@ export function ProfileScreen({ token, fallbackUser, onLogout }: Props) {
         />
       ) : null}
 
+      <BadgesCard token={token} />
+
       <Section title="Bio" actionLabel={!editingBio ? "Modifier" : undefined} onAction={() => setEditingBio(true)}>
         {editingBio ? (
           <Card>
@@ -165,6 +169,21 @@ export function ProfileScreen({ token, fallbackUser, onLogout }: Props) {
             </Card>
           </Pressable>
         )}
+      </Section>
+
+      <Section title="Compte">
+        <Card flush>
+          <ListRow
+            icon="shield-checkmark-outline"
+            title="Sécurité du compte"
+            subtitle="Double authentification, codes de secours"
+            onPress={() => nav.push({ name: "security" })}
+            last={!STAFF_ROLES.includes(profile.global_role)}
+          />
+          {STAFF_ROLES.includes(profile.global_role) ? (
+            <ListRow icon="file-tray-full-outline" iconTone="warning" title="Modération" subtitle="Tickets de contact de tous les espaces" onPress={() => nav.push({ name: "moderation" })} last />
+          ) : null}
+        </Card>
       </Section>
 
       <Section title="Apparence">

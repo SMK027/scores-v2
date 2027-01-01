@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { ExportButton } from "../components/ExportButton";
 import { Avatar, Badge, Button, Card, EmptyState, Icon, IconButton, InlineAlert, Pressable, Screen, ScreenHeader, Section, Text, TextField, TextInput } from "../components/ui";
 import {
   ApiError,
@@ -557,7 +558,14 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
           eyebrow={space.name}
           title={details.game.game_type_name || "Partie"}
           onBack={onBack}
-          actions={<IconButton icon="refresh" label="Rafraîchir la partie" onPress={() => void loadDetails()} />}
+          actions={
+            <>
+              {details.game.id > 0 ? (
+                <ExportButton token={token} title="Exporter la partie" request={{ kind: "game", space_id: space.id, game_id: details.game.id }} />
+              ) : null}
+              <IconButton icon="refresh" label="Rafraîchir la partie" onPress={() => void loadDetails()} />
+            </>
+          }
         />
       }
       footer={

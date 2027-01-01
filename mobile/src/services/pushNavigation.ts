@@ -7,6 +7,7 @@ export type PushTarget =
   | { screen: "competition"; spaceId: number; competitionId: number }
   | { screen: "space"; spaceId: number }
   | { screen: "dashboard" }
+  | { screen: "moderation-ticket"; ticketId: number }
   | { screen: "notifications" };
 
 function toId(value: unknown): number | null {
@@ -25,6 +26,11 @@ export function pushTarget(data: Record<string, unknown> | null | undefined): Pu
   }
 
   const url = typeof data.url === "string" ? data.url : "";
+  // Ticket assigné (staff du site) : écran de modération.
+  const ticket = url.match(/^\/admin\/contact\/(\d+)/);
+  if (ticket) {
+    return { screen: "moderation-ticket", ticketId: Number(ticket[1]) };
+  }
   const game = url.match(/^\/spaces\/(\d+)\/games\/(\d+)/);
   if (game) {
     return { screen: "game", spaceId: Number(game[1]), gameId: Number(game[2]) };

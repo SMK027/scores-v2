@@ -33,6 +33,11 @@ export type Route =
   | { name: "create-game-type"; space: Space }
   | { name: "game"; space: Space; gameId: number }
   | { name: "competition"; space: Space; competitionId: number }
+  | { name: "bracket"; space: Space; competitionId: number; competitionName: string }
+  | { name: "global-search" }
+  | { name: "security" }
+  | { name: "moderation" }
+  | { name: "moderation-ticket"; ticketId: number }
   | { name: "referee-login"; competitionId?: number }
   | { name: "referee-dashboard"; refereeToken: string; session: RefereeSession };
 
