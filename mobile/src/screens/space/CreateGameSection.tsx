@@ -5,10 +5,10 @@ import { Button, Card, Chip, InlineAlert, Screen, Section, Text, TextField } fro
 import { useAppTheme } from "../../context/ThemeContext";
 import { useNetwork } from "../../context/NetworkContext";
 import { useNavigation } from "../../navigation/Navigator";
-import { ApiError, createGame } from "../../services/api";
-import { cacheGameDetails, cacheGames, enqueue } from "../../services/db";
+import { ApiError } from "../../services/api";
+import { cacheGames } from "../../services/db";
+import { createGame as createOfflineAware } from "../../services/spaceOffline";
 import type { AppTheme } from "../../styles";
-import type { Game, GameDetailsResponse, GamePlayer } from "../../types/api";
 import { SectionHeader } from "./common";
 import type { SectionProps } from "./common";
 import { winConditionLabel } from "./meta";
@@ -17,7 +17,7 @@ export function CreateGameSection({ token, space, data }: SectionProps) {
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const nav = useNavigation();
-  const { isOnline, refreshQueueLength } = useNetwork();
+  const { isOnline } = useNetwork();
 
   const [gameTypeQuery, setGameTypeQuery] = useState("");
   const [gameTypeId, setGameTypeId] = useState<number | null>(null);
@@ -64,53 +64,22 @@ export function CreateGameSection({ token, space, data }: SectionProps) {
       setSaving(true);
       setError(null);
 
-      if (!isOnline) {
-        // Hors connexion : mise en file d'attente et partie locale à identifiant négatif.
-        const tempId = `offline_game_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-        const localId = -(Date.now() % 2000000000);
-        await enqueue({ type: "create_game", spaceId: space.id, gameTypeId, playerIds, notes, tempId });
-        await refreshQueueLength();
-
-        const now = new Date().toISOString();
-        const fakeGame: Game = {
-          id: localId,
-          space_id: space.id,
-          game_type_id: gameTypeId,
-          game_type_name: gameType?.name ?? "Type inconnu",
-          status: "in_progress",
-          created_at: now,
-          notes: notes || null,
-          _offlineTempId: tempId,
-        };
-        const fakePlayers: GamePlayer[] = selectedPlayers.map((player, index) => ({
-          id: -(index + 1),
-          game_id: localId,
-          player_id: player.id,
-          player_name: player.name,
-          total_score: 0,
-          is_winner: 0,
-          rank: null,
-        }));
-        const fakeDetails: GameDetailsResponse = {
-          success: true,
-          game: { ...fakeGame, win_condition: gameType?.win_condition ?? "highest_score" },
-          players: fakePlayers,
-          rounds: [],
-          round_scores: {},
-          comments: [],
-          can_comment: false,
-        };
-        await cacheGameDetails(fakeDetails, space.id);
-        const updated = [fakeGame, ...data.recentGames];
+      const res = await createOfflineAware(token, space.id, {
+        gameTypeId,
+        gameTypeName: gameType?.name ?? "Partie",
+        winCondition: gameType?.win_condition ?? "highest_score",
+        players: selectedPlayers,
+        notes,
+      });
+      if (res.queued && res.localGame) {
+        // Hors connexion : partie locale à identifiant négatif, envoyée au retour du réseau.
+        const updated = [res.localGame, ...data.recentGames];
         data.patch({ recentGames: updated, gamesTotal: data.gamesTotal + 1 });
         void cacheGames(updated, space.id);
-        nav.replace({ name: "game", space, gameId: localId });
-        return;
+      } else {
+        void data.reload();
       }
-
-      const created = await createGame(token, space.id, { gameTypeId, playerIds, notes });
-      void data.reload();
-      nav.replace({ name: "game", space, gameId: created.id });
+      nav.replace({ name: "game", space, gameId: res.gameId });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Impossible de créer la partie.");
     } finally {

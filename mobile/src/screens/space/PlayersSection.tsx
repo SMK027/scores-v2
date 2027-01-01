@@ -5,7 +5,9 @@ import { Avatar, Badge, BottomSheet, Button, Card, EmptyState, IconButton, Inlin
 import { useAppTheme } from "../../context/ThemeContext";
 import { useConfirm } from "../../hooks/useConfirm";
 import { useNavigation, useRefocusEffect } from "../../navigation/Navigator";
-import { ApiError, deletePlayer, linkSelfToPlayer, updatePlayer } from "../../services/api";
+import { ApiError, deletePlayer, linkSelfToPlayer } from "../../services/api";
+import { cachePlayers } from "../../services/db";
+import { updatePlayer } from "../../services/spaceOffline";
 import type { AppTheme } from "../../styles";
 import type { Player } from "../../types/api";
 import { SectionHeader, canManageSpace } from "./common";
@@ -26,6 +28,7 @@ export function PlayersSection({ token, user, space, data, highlightId }: Sectio
   const [memberQuery, setMemberQuery] = useState("");
   const [userId, setUserId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // Retour de l'écran de création : la liste a changé.
   useRefocusEffect(() => void data.reload());
@@ -57,9 +60,19 @@ export function PlayersSection({ token, user, space, data, highlightId }: Sectio
     try {
       setSaving(true);
       setError(null);
-      await updatePlayer(token, space.id, editing.id, { name: trimmed, userId });
+      setNotice(null);
+      const result = await updatePlayer(token, space.id, editing, { name: trimmed, userId });
+      const edited = editing;
       setEditing(null);
-      await data.reload();
+      if (result.queued) {
+        // Hors connexion : modification appliquée sur le téléphone, envoyée au retour du réseau.
+        const players = data.players.map((p) => (p.id === edited.id ? { ...p, name: trimmed, user_id: userId } : p));
+        data.patch({ players });
+        void cachePlayers(players, space.id);
+        setNotice(`${trimmed} : modification enregistrée sur le téléphone, envoi au retour du réseau.`);
+      } else {
+        await data.reload();
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Impossible de mettre à jour le joueur.");
     } finally {
@@ -171,6 +184,7 @@ export function PlayersSection({ token, user, space, data, highlightId }: Sectio
         }
       >
         {error ? <InlineAlert message={error} /> : null}
+        {notice ? <InlineAlert tone="info" message={notice} /> : null}
         <TextField label="Nom" value={name} onChangeText={setName} placeholder="Nom du joueur" maxLength={100} />
         <AutocompleteSelect
           label="Compte rattaché (optionnel)"

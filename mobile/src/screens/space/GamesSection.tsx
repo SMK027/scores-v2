@@ -6,6 +6,7 @@ import { useNetwork } from "../../context/NetworkContext";
 import { useNavigation, useRefocusEffect } from "../../navigation/Navigator";
 import { ApiError, fetchSpaceGames } from "../../services/api";
 import { cacheGames, getCachedGames } from "../../services/db";
+import { pendingLocalGames } from "./useSpaceData";
 import type { AppTheme } from "../../styles";
 import type { Game } from "../../types/api";
 import { SectionHeader } from "./common";
@@ -71,11 +72,15 @@ export function GamesSection({ token, space, data, highlightId }: SectionProps) 
         if (next.gameTypeId) params.game_type_id = next.gameTypeId;
         if (next.period !== "all") params.period = next.period;
         const response = await fetchSpaceGames(token, space.id, params);
+        const unfiltered = next.status === "all" && !next.gameTypeId && next.period === "all";
+        // Parties créées hors ligne pas encore envoyées : en tête de la première page sans filtre.
+        const locals = nextPage === 1 && unfiltered ? await pendingLocalGames(space.id) : [];
+        const pageGames = [...locals, ...response.data];
         setPage(nextPage);
         setLastPage(response.lastPage);
-        setGames((previous) => (append ? [...previous, ...response.data] : response.data));
-        if (nextPage === 1 && next.status === "all" && !next.gameTypeId && next.period === "all") {
-          void cacheGames(response.data, space.id);
+        setGames((previous) => (append ? [...previous, ...pageGames] : pageGames));
+        if (nextPage === 1 && unfiltered) {
+          void cacheGames(pageGames, space.id);
         }
       } catch (err) {
         const cached = await getCachedGames(space.id);
@@ -178,7 +183,7 @@ export function GamesSection({ token, space, data, highlightId }: SectionProps) 
                 iconTone={status.tone === "success" ? "success" : "primary"}
                 title={item.game_type_name || "Partie"}
                 subtitle={`${item.player_count ?? "–"} joueurs · ${formatShortDate(item.created_at)}`}
-                trailing={<Badge label={status.label} tone={status.tone} />}
+                trailing={item.id < 0 ? <Badge label="En attente" tone="warning" /> : <Badge label={status.label} tone={status.tone} />}
                 onPress={() => nav.push({ name: "game", space, gameId: item.id })}
                 last
               />

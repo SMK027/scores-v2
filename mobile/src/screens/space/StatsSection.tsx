@@ -94,7 +94,7 @@ export function StatsSection({ token, space, data }: SectionProps) {
     try {
       setLoading(true);
       setError(null);
-      const details = await Promise.all(data.recentGames.map((game) => fetchGameDetails(token, space.id, game.id)));
+      const details = await Promise.all(data.recentGames.filter((game) => game.id > 0).map((game) => fetchGameDetails(token, space.id, game.id)));
       setStats(computeStats(data.players, details));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Impossible de charger les statistiques de l'espace.");

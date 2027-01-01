@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { ApiError, fetchGameTypes, fetchPlayers, fetchSpaceGames, fetchSpaceMembers } from "../../services/api";
-import { cacheGameTypes, cacheGames, cachePlayers, getCachedGameTypes, getCachedGames, getCachedPlayers } from "../../services/db";
+import { cacheGameTypes, cacheGames, cachePlayers, deleteCachedGame, getCachedGameTypes, getCachedGames, getCachedPlayers } from "../../services/db";
+import { onOfflineEvent, resolvedId } from "../../services/offline";
 import { useNetwork } from "../../context/NetworkContext";
 import type { Game, GameType, Player, SpaceMember } from "../../types/api";
 
@@ -54,6 +55,23 @@ function setState(spaceId: number, patch: Partial<SpaceData>) {
   store.listeners.forEach((listener) => listener());
 }
 
+/**
+ * Parties créées hors ligne encore en attente (identifiant négatif). Celles déjà envoyées
+ * existent désormais sur le serveur : leur copie locale est supprimée (sinon elles apparaîtraient deux fois).
+ */
+export async function pendingLocalGames(spaceId: number): Promise<Game[]> {
+  const locals = (await getCachedGames(spaceId).catch(() => [] as Game[])).filter((g) => g.id < 0);
+  const kept: Game[] = [];
+  for (const game of locals) {
+    if ((await resolvedId(game.id)) !== null) {
+      await deleteCachedGame(spaceId, game.id).catch(() => undefined);
+    } else {
+      kept.push(game);
+    }
+  }
+  return kept;
+}
+
 async function loadSpace(token: string, spaceId: number, online: boolean): Promise<void> {
   setState(spaceId, { loading: true });
 
@@ -84,15 +102,17 @@ async function loadSpace(token: string, spaceId: number, online: boolean): Promi
       fetchSpaceGames(token, spaceId, { page: 1 }),
       fetchSpaceMembers(token, spaceId).catch(() => [] as SpaceMember[]),
     ]);
+    const locals = await pendingLocalGames(spaceId);
+    const recentGames = [...locals, ...games.data];
     void cachePlayers(players, spaceId);
     void cacheGameTypes(gameTypes, spaceId);
-    void cacheGames(games.data, spaceId);
+    void cacheGames(recentGames, spaceId);
     setState(spaceId, {
       players,
       gameTypes,
       members,
-      recentGames: games.data,
-      gamesTotal: games.total,
+      recentGames,
+      gamesTotal: games.total + locals.length,
       loaded: true,
       loading: false,
       error: null,
@@ -164,6 +184,15 @@ export function useSpaceData(token: string, spaceId: number): SpaceDataHandle {
       void reload();
     }
   }, [reload, spaceId]);
+
+  // Actions hors ligne envoyées : parties locales remplacées par les vraies.
+  useEffect(
+    () =>
+      onOfflineEvent((event) => {
+        if (event.type === "sync-applied" && event.entries.some((e) => e.context.spaceId === spaceId)) void reload();
+      }),
+    [reload, spaceId]
+  );
 
   return { ...state, reload, patch };
 }

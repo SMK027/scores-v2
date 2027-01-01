@@ -2,24 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ExportButton } from "../components/ExportButton";
 import { Avatar, Badge, Button, Card, EmptyState, Icon, IconButton, InlineAlert, Pressable, Screen, ScreenHeader, Section, Text, TextField, TextInput } from "../components/ui";
-import {
-  ApiError,
-  addComment,
-  completeGame,
-  createRound,
-  deleteComment,
-  fetchGameDetails,
-  updateGameStatus,
-  updateRoundStatus,
-  updateRoundScores,
-} from "../services/api";
-import { cacheGameDetails, enqueue, getCachedGameDetails } from "../services/db";
+import { ApiError, addComment, deleteComment } from "../services/api";
+import { onOfflineEvent, refName, tokenScope } from "../services/offline";
+import * as offline from "../services/spaceOffline";
+import type { LocalGameDetails } from "../services/spaceOffline";
+import { useConfirm } from "../hooks/useConfirm";
 import { useNetwork } from "../context/NetworkContext";
 import { useAppTheme } from "../context/ThemeContext";
 import { useSiteStatus } from "../context/SiteStatusContext";
 import { getAvatarUri } from "../utils/avatar";
 import type { AppTheme } from "../styles";
-import type { Comment, GameDetailsResponse, Round, Space, User } from "../types/api";
+import type { Comment, Round, Space, User } from "../types/api";
 import { gameStatusMeta } from "./space/meta";
 
 type Props = {
@@ -80,10 +73,16 @@ function formatDuration(seconds: number): string {
   return `${s}s`;
 }
 
-export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) {
+const QUEUED = "Enregistré sur le téléphone : envoi automatique au retour du réseau.";
+
+export function GameDetailScreen({ token, user, space, gameId: initialGameId, onBack }: Props) {
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const { isOnline, refreshQueueLength } = useNetwork();
+  const { isOnline } = useNetwork();
+  const { confirm, dialog } = useConfirm();
+  const [gameId, setGameId] = useState(initialGameId);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [fromCache, setFromCache] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -91,7 +90,7 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
   const [updatingGameStatus, setUpdatingGameStatus] = useState(false);
   const [updatingRoundId, setUpdatingRoundId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [details, setDetails] = useState<GameDetailsResponse | null>(null);
+  const [details, setDetails] = useState<LocalGameDetails | null>(null);
 
   const [editingRoundId, setEditingRoundId] = useState<number | null>(null);
   const [scores, setScores] = useState<Record<number, string>>({});
@@ -107,33 +106,41 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
   const loadDetails = useCallback(async () => {
     try {
       setError(null);
-      // Partie offline (ID négatif) : charger uniquement depuis le cache, pas d'appel API
-      if (gameId < 0) {
-        const cached = await getCachedGameDetails(space.id, gameId);
-        if (cached) {
-          setDetails(cached);
-        } else {
-          setError("Partie en attente de synchronisation introuvable dans le cache.");
-        }
-        return;
-      }
-      const data = await fetchGameDetails(token, space.id, gameId);
-      setDetails(data);
-      // Mettre en cache pour le mode hors connexion
-      void cacheGameDetails(data, space.id);
+      const res = await offline.loadGameDetails(token, space.id, gameId);
+      if (res.gameId !== gameId) setGameId(res.gameId);
+      setDetails(res.details);
+      setFromCache(res.fromCache);
     } catch (err) {
-      // Fallback : charger depuis le cache local
-      const cached = await getCachedGameDetails(space.id, gameId);
-      if (cached) {
-        setDetails(cached);
-        setError("Données chargées depuis le cache (mode hors connexion).");
-      } else if (err instanceof ApiError) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+      } else if (err instanceof Error && !(err instanceof TypeError)) {
         setError(err.message);
       } else {
-        setError("Impossible de charger la partie.");
+        setError("Impossible de charger la partie : réseau indisponible et aucune copie sur le téléphone.");
       }
     }
   }, [gameId, space.id, token]);
+
+  // Synchronisation terminée : identifiants locaux remplacés, données du serveur rechargées.
+  useEffect(() => {
+    const scope = tokenScope(token);
+    return onOfflineEvent((event) => {
+      if (event.type !== "sync-applied" || event.scope !== scope) return;
+      setEditingRoundId((current) => (current !== null && current < 0 ? (event.refs[refName(current)] ?? current) : current));
+      void loadDetails();
+    });
+  }, [token, loadDetails]);
+
+  /** Action appliquée : état local si mise en file, sinon rechargement depuis le serveur. */
+  const applyResult = async (local: LocalGameDetails | null, sentNotice?: string) => {
+    if (local) {
+      setDetails(local);
+      setNotice(QUEUED);
+    } else {
+      setNotice(sentNotice ?? null);
+      await loadDetails();
+    }
+  };
 
   useEffect(() => {
     const run = async () => {
@@ -276,41 +283,14 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
   };
 
   const startRoundAndScores = async () => {
+    if (!details) return;
     try {
       setSaving(true);
       setError(null);
-
-      if (!isOnline) {
-        const tempRoundId = `offline_round_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-        // Référence de la partie dans la file : tempId string si offline, sinon vrai ID numérique
-        const queueGameId: number | string = details?.game._offlineTempId ?? gameId;
-        await enqueue({ type: "create_round", spaceId: space.id, gameId: queueGameId, tempId: tempRoundId });
-        await refreshQueueLength();
-
-        // ID local négatif pour la manche (distingue des vraies manches)
-        const localRoundId = -(Date.now() % 2000000000);
-        const newRound: Round = {
-          id: localRoundId,
-          game_id: gameId,
-          round_number: (details?.rounds.length ?? 0) + 1,
-          status: "in_progress",
-          _offlineTempId: tempRoundId,
-          _offlineStartedAt: Date.now(),
-        };
-        const updatedDetails = details
-          ? { ...details, rounds: [...details.rounds, newRound] }
-          : null;
-        if (updatedDetails) {
-          setDetails(updatedDetails);
-          void cacheGameDetails(updatedDetails, space.id);
-        }
-        beginRoundScoring(localRoundId);
-        return;
-      }
-
-      const roundId = await createRound(token, space.id, gameId);
-      await loadDetails();
+      const { details: local, roundId } = await offline.createRound(token, space.id, details);
+      await applyResult(local);
       beginRoundScoring(roundId);
+      setExpandedRoundIds((current) => [...current, roundId]);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -378,57 +358,13 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
       setSaving(true);
       setError(null);
 
-      if (!isOnline) {
-        // Résoudre les IDs de file : utiliser les tempIds string si la partie/manche est offline
-        const currentRound = details?.rounds.find((r) => r.id === editingRoundId) ?? null;
-        const queueRoundId: number | string = currentRound?._offlineTempId ?? editingRoundId;
-        const queueGameId: number | string = details?.game._offlineTempId ?? gameId;
-
-        // Durée réelle de la manche mesurée côté client
-        const durationSeconds = currentRound?._offlineStartedAt
-          ? Math.max(1, Math.floor((Date.now() - currentRound._offlineStartedAt) / 1000))
-          : undefined;
-
-        await enqueue({
-          type: "update_scores",
-          spaceId: space.id,
-          gameId: queueGameId,
-          roundId: queueRoundId,
-          scores: Object.fromEntries(
-            Object.entries(normalizedScores).map(([k, v]) => [Number(k), v])
-          ),
-          durationSeconds,
-        });
-        await refreshQueueLength();
-
-        // Mise à jour optimiste des scores dans le cache local
-        const updatedDetails = details
-          ? {
-              ...details,
-              round_scores: {
-                ...details.round_scores,
-                [String(editingRoundId)]: Object.fromEntries(
-                  Object.entries(normalizedScores).map(([k, v]) => [String(k), v])
-                ),
-              },
-            }
-          : null;
-        if (updatedDetails) {
-          setDetails(updatedDetails);
-          void cacheGameDetails(updatedDetails, space.id);
-        }
-
-        setEditingRoundId(null);
-        setScores({});
-        setWinners({});
-        return;
-      }
-
-      await updateRoundScores(token, space.id, gameId, editingRoundId, normalizedScores);
+      const round = details?.rounds.find((r) => r.id === editingRoundId);
+      if (!details || !round) return;
+      const { details: local } = await offline.saveScores(token, space.id, details, round, normalizedScores);
       setEditingRoundId(null);
       setScores({});
       setWinners({});
-      await loadDetails();
+      await applyResult(local);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -457,15 +393,12 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
   };
 
   const finishGame = async () => {
-    if (gameId < 0) {
-      setError("Impossible de terminer une partie en attente de synchronisation.");
-      return;
-    }
+    if (!details) return;
     try {
       setFinishing(true);
       setError(null);
-      await completeGame(token, space.id, gameId);
-      await loadDetails();
+      const { details: local } = await offline.setGameStatus(token, space.id, details, "completed");
+      await applyResult(local, "Partie terminée.");
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -478,7 +411,7 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
   };
 
   const toggleGamePause = async () => {
-    if (!details || gameId < 0) {
+    if (!details) {
       return;
     }
 
@@ -492,8 +425,8 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
     try {
       setUpdatingGameStatus(true);
       setError(null);
-      await updateGameStatus(token, space.id, gameId, nextStatus);
-      await loadDetails();
+      const { details: local } = await offline.setGameStatus(token, space.id, details, nextStatus);
+      await applyResult(local);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -505,19 +438,18 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
     }
   };
 
-  const toggleRoundPause = async (roundId: number, roundStatus: "in_progress" | "paused" | "completed") => {
-    // Manches offline (ID négatif) ou partie offline : pas d'appel API
-    if (roundId < 0 || gameId < 0 || roundStatus === "completed") {
+  const toggleRoundPause = async (round: Round) => {
+    if (!details || round.status === "completed") {
       return;
     }
 
-    const nextStatus = roundStatus === "paused" ? "in_progress" : "paused";
+    const nextStatus = round.status === "paused" ? "in_progress" : "paused";
 
     try {
-      setUpdatingRoundId(roundId);
+      setUpdatingRoundId(round.id);
       setError(null);
-      await updateRoundStatus(token, space.id, gameId, roundId, nextStatus);
-      await loadDetails();
+      const { details: local } = await offline.setRoundStatus(token, space.id, details, round, nextStatus);
+      await applyResult(local);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -529,6 +461,35 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
     }
   };
 
+  const askDeleteRound = (round: Round) => {
+    if (!details) return;
+    const current = details;
+    confirm(
+      `Supprimer la manche ${round.round_number} ?`,
+      "La manche et ses scores seront supprimés de la partie.",
+      () => {
+        void (async () => {
+          try {
+            setUpdatingRoundId(round.id);
+            setError(null);
+            if (editingRoundId === round.id) {
+              setEditingRoundId(null);
+              setScores({});
+              setWinners({});
+            }
+            const { details: local } = await offline.deleteRound(token, space.id, current, round);
+            await applyResult(local, `Manche ${round.round_number} supprimée.`);
+          } catch (err) {
+            setError(err instanceof ApiError ? err.message : "Impossible de supprimer la manche.");
+          } finally {
+            setUpdatingRoundId(null);
+          }
+        })();
+      },
+      { confirmText: "Supprimer", destructive: true }
+    );
+  };
+
   if (loading || !details) {
     return <Screen header={<ScreenHeader eyebrow={space.name} title="Partie" onBack={onBack} />} loading />;
   }
@@ -537,6 +498,12 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
   const canCorrectScores =
     (userSpaceRole === "admin" || userSpaceRole === "manager") &&
     !details.game.competition_id;
+
+  // Suppression de manche : administrateurs et gestionnaires, hors parties de compétition (règle du serveur).
+  const canDeleteRounds = canCorrectScores && details.game.status !== "completed";
+  const pendingRounds = new Set(details._pendingRounds ?? []);
+  const isPendingRound = (round: Round) => round.id < 0 || pendingRounds.has(round.id);
+  const provisional = details._provisional === true || details.game.id < 0;
 
   const editingRound = editingRoundId
     ? (details.rounds.find((r) => r.id === editingRoundId) ?? null)
@@ -608,8 +575,14 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
       </Card>
 
       {error ? <InlineAlert message={error} /> : null}
+      {notice ? <InlineAlert tone={notice === QUEUED ? "info" : "success"} message={notice} /> : null}
+      {provisional ? (
+        <InlineAlert tone="info" message="Partie modifiée hors connexion : scores et classement provisoires, confirmés après l'envoi des actions en attente." />
+      ) : fromCache && !isOnline ? (
+        <InlineAlert tone="warning" message="Hors connexion : dernière copie enregistrée sur le téléphone." />
+      ) : null}
 
-      <Section title={`Scores · ${details.players.length} joueurs`}>
+      <Section title={`Scores · ${details.players.length} joueurs${provisional ? " · provisoires" : ""}`}>
         <Card flush>
           {details.players.map((player, index) => {
             // Le serveur marque gagnants les ex æquo même en cours de partie : trophée à la fin seulement.
@@ -657,6 +630,7 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
                     {formatDuration(roundDuration.play)} de jeu{roundDuration.pause > 0 ? ` · ${formatDuration(roundDuration.pause)} de pause` : ""}
                   </Text>
                 </View>
+                {isPendingRound(round) ? <Badge label="En attente" tone="warning" /> : null}
                 <Badge label={roundStatus.label} tone={roundStatus.tone} />
                 <Icon name={isExpanded ? "chevron-up" : "chevron-down"} size={18} color={theme.colors.mutedText} />
               </Pressable>
@@ -739,12 +713,15 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
                               variant="secondary"
                               size="sm"
                               loading={updatingRoundId === round.id}
-                              onPress={() => void toggleRoundPause(round.id, round.status)}
+                              onPress={() => void toggleRoundPause(round)}
                             />
                             <Button label="Saisir les scores" icon="create-outline" size="sm" onPress={() => beginRoundScoring(round.id)} />
                           </>
                         ) : canCorrectScores ? (
                           <Button label="Corriger les scores" icon="create-outline" variant="secondary" size="sm" onPress={() => beginRoundScoring(round.id)} />
+                        ) : null}
+                        {canDeleteRounds ? (
+                          <Button label="Supprimer" icon="trash-outline" variant="dangerGhost" size="sm" disabled={updatingRoundId === round.id} onPress={() => askDeleteRound(round)} />
                         ) : null}
                       </View>
                     </>
@@ -802,6 +779,7 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
           </Text>
         )}
       </Section>
+      {dialog}
     </Screen>
   );
 }
