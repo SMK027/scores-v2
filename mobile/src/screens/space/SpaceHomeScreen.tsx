@@ -79,7 +79,7 @@ export function SpaceHomeScreen({ token, user, space }: Props) {
           actions={<IconButton icon="search-outline" label="Rechercher dans l'espace" onPress={() => open("search")} />}
         />
       }
-      loading={!data.loaded && data.loading}
+      loading={!data.loaded}
       refreshing={data.loading && data.loaded}
       onRefresh={() => void data.reload()}
     >
