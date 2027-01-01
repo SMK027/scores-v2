@@ -93,6 +93,36 @@ class CompetitionFlowTest extends TestCase
         $page->assertOk()->assertSeeInOrder(['Alice', 'Bob']);
     }
 
+    public function test_referee_offline_queue_syncs_once_and_waits_during_pause(): void
+    {
+        [$competitionId, $password] = $this->competition();
+        $token = $this->postJson('/api/referee/login', ['competition_id' => $competitionId, 'session_number' => 1, 'password' => $password])
+            ->assertOk()->json('token');
+        $headers = ['Authorization' => 'Bearer ' . $token];
+
+        $actions = [
+            ['key' => 'arb-game-000001', 'method' => 'POST', 'path' => '/api/referee/games', 'body' => ['game_type_id' => $this->typeId, 'player_ids' => [$this->alice, $this->bob]], 'produces' => ['ref' => 'L1', 'field' => 'game.id']],
+            ['key' => 'arb-round-00001', 'method' => 'POST', 'path' => '/api/referee/games/{{L1}}/rounds', 'produces' => ['ref' => 'L2', 'field' => 'round.id']],
+            ['key' => 'arb-scores-0001', 'method' => 'POST', 'path' => '/api/referee/games/{{L1}}/rounds/{{L2}}/scores', 'body' => ['scores' => [$this->alice => 9, $this->bob => 4], 'next_round' => true], 'produces' => ['ref' => 'L3', 'field' => 'next_round.id']],
+        ];
+        $response = $this->postJson('/api/sync', ['actions' => $actions], $headers)->assertOk()->assertJsonPath('stopped', false);
+        $gameId = (int) $response->json('refs.L1');
+        $this->assertGreaterThan(0, (int) $response->json('refs.L3'));
+
+        // Renvoi de la même file (réponse perdue) : aucune partie ni manche en double.
+        $this->postJson('/api/sync', ['actions' => $actions], $headers)->assertOk();
+        $this->assertSame(1, DB::table('games')->where('competition_id', $competitionId)->count());
+        $this->assertSame(2, DB::table('rounds')->where('game_id', $gameId)->count());
+
+        // Session en pause : erreur passagère, la synchronisation s'arrête et l'action reste à rejouer.
+        $this->postJson('/api/referee/session/pause', ['minutes' => 5], $headers)->assertOk();
+        $paused = $this->postJson('/api/sync', ['actions' => [
+            ['key' => 'arb-complete-01', 'method' => 'POST', 'path' => "/api/referee/games/{$gameId}/complete"],
+        ]], $headers);
+        $paused->assertOk()->assertJsonPath('stopped', true)->assertJsonPath('results.0.status', 403);
+        $this->assertSame('in_progress', DB::table('games')->where('id', $gameId)->value('status'));
+    }
+
     public function test_api_save_and_next_round_in_one_call(): void
     {
         [$competitionId, $password] = $this->competition();

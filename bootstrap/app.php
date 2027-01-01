@@ -41,7 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'supervise'  => \App\Http\Middleware\Supervised::class,
         ]);
         $middleware->web(append: [RestoreRememberedLogin::class, EnforceMaintenance::class, EnforceBans::class, SuperviseImpersonation::class]);
-        $middleware->api(append: [EnforceMaintenance::class]);
+        $middleware->api(append: [EnforceMaintenance::class, \App\Http\Middleware\Idempotency::class]);
         $middleware->replaceInGroup('web', PreventRequestForgery::class, VerifyCsrfToken::class);
 
         $middleware->encryptCookies(except: [RestoreRememberedLogin::COOKIE]);

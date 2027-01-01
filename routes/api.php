@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\SearchApiController;
 use App\Http\Controllers\Api\SiteApiController;
 use App\Http\Controllers\Api\SpaceApiController;
 use App\Http\Controllers\Api\StatApiController;
+use App\Http\Controllers\Api\SyncApiController;
 use App\Http\Controllers\Api\TicketApiController;
 use App\Http\Controllers\Api\TwoFactorApiController;
 use Illuminate\Support\Facades\Route;
@@ -126,6 +127,9 @@ Route::post('/spaces/{id}/competitions/{cid}/bracket/matches/{mid}/winner', [Bra
 Route::get('/notifications/poll', [NotificationApiController::class, 'poll']);
 Route::post('/notifications/read-all', [NotificationApiController::class, 'markAllRead']);
 Route::post('/notifications/{id}/read', [NotificationApiController::class, 'markRead']);
+// File hors connexion du mobile : actions rejouées dans l'ordre, sans double application.
+Route::post('/sync', [SyncApiController::class, 'sync'])->middleware('throttle:60,1');
+
 Route::post('/referee/login', [RefereeApiController::class, 'login'])->middleware(['throttle:auth-code', 'feature:competitions']);
 Route::post('/referee/open/{sid}', [RefereeApiController::class, 'openAssigned'])->middleware('feature:competitions');
 Route::get('/referee/assigned', [RefereeApiController::class, 'assigned'])->middleware('feature:competitions');
