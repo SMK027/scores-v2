@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { Pressable } from "../components/ui/Pressable";
-import { Icon } from "../components/ui";
+import { Button, Icon } from "../components/ui";
 import { Text } from "../components/ui/Typography";
 import { REGISTER_URL, TERMS_URL } from "../config/constants";
 import { useAppTheme } from "../context/ThemeContext";
@@ -59,15 +59,9 @@ export function WelcomeScreen({ onLoginPress, onRefereePress }: Props) {
 
       {/* Actions */}
       <View style={styles.actions}>
-        <Pressable style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]} onPress={onLoginPress}>
-          <Text style={styles.primaryButtonText}>Se connecter</Text>
-        </Pressable>
+        <Button label="Se connecter" onPress={onLoginPress} />
 
-        {registrationEnabled ? (
-          <Pressable style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]} onPress={openRegister}>
-            <Text style={styles.secondaryButtonText}>Créer un compte</Text>
-          </Pressable>
-        ) : null}
+        {registrationEnabled ? <Button label="Créer un compte" variant="secondary" icon="open-outline" onPress={() => void openRegister()} /> : null}
 
         {refereeEnabled ? (
           <>
@@ -77,12 +71,7 @@ export function WelcomeScreen({ onLoginPress, onRefereePress }: Props) {
               <View style={styles.dividerLine} />
             </View>
 
-            <Pressable style={({ pressed }) => [styles.refereeButton, pressed && styles.pressed]} onPress={onRefereePress}>
-              <View style={styles.refereeButtonInner}>
-                <View style={styles.refereeDot} />
-                <Text style={styles.refereeButtonText}>Accéder à l'arbitrage</Text>
-              </View>
-            </Pressable>
+            <Button label="Accéder à l'arbitrage" variant="secondary" icon="flag-outline" onPress={onRefereePress} />
           </>
         ) : null}
 
@@ -187,31 +176,6 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     gap: 10,
     paddingBottom: 4,
   },
-  primaryButton: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.md,
-    paddingVertical: 16,
-    alignItems: "center",
-    ...theme.shadow.card,
-  },
-  primaryButtonText: {
-    color: theme.colors.onPrimary,
-    fontFamily: theme.font.family.bold,
-    fontSize: theme.font.size.lg,
-  },
-  secondaryButton: {
-    backgroundColor: theme.colors.card,
-    borderRadius: theme.radius.md,
-    paddingVertical: 15,
-    alignItems: "center",
-    borderWidth: 1.5,
-    borderColor: theme.colors.border,
-  },
-  secondaryButtonText: {
-    color: theme.colors.text,
-    fontFamily: theme.font.family.bold,
-    fontSize: theme.font.size.lg,
-  },
   dividerRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -230,30 +194,6 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.8,
   },
-  refereeButton: {
-    backgroundColor: theme.colors.successSoft,
-    borderRadius: theme.radius.md,
-    paddingVertical: 14,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.success + "40",
-  },
-  refereeButtonInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  refereeDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: theme.colors.success,
-  },
-  refereeButtonText: {
-    color: theme.colors.success,
-    fontFamily: theme.font.family.bold,
-    fontSize: theme.font.size.md,
-  },
   termsButton: {
     alignItems: "center",
     paddingVertical: 6,
@@ -263,8 +203,5 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
     fontSize: theme.font.size.sm,
     fontFamily: theme.font.family.medium,
     textDecorationLine: "underline",
-  },
-  pressed: {
-    opacity: 0.82,
   },
 });

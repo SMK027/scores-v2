@@ -4,6 +4,8 @@ import { Pressable } from "../components/ui/Pressable";
 import { Icon } from "../components/ui";
 import { Text, TextInput } from "../components/ui/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, ScreenHeader } from "../components/ui";
+import { useBackHandler } from "../navigation/Navigator";
 import {
   ApiError,
   refereeDashboard,
@@ -113,6 +115,9 @@ export function RefereeDashboardScreen({ refereeToken, session, onClose }: Props
     void loadDashboard();
   }, [loadDashboard]);
 
+  // Retour Android : referme la sous-vue (partie, création, carte) avant de quitter la session.
+  useBackHandler(() => setSubView({ name: "main" }), subView.name !== "main");
+
   const handleRefresh = () => {
     setRefreshing(true);
     void loadDashboard();
@@ -160,28 +165,19 @@ export function RefereeDashboardScreen({ refereeToken, session, onClose }: Props
   }
 
   return (
+    <View style={styles.container}>
+    <ScreenHeader
+      eyebrow={`Session n°${session.session_number} · ${session.referee_name}`}
+      title={session.competition_name}
+      actions={<Button label="Quitter" icon="exit-outline" variant="secondary" size="sm" onPress={onClose} />}
+    />
     <ScrollView
       style={styles.container}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={theme.colors.primary} />
+        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={theme.colors.primary} colors={[theme.colors.primary]} />
       }
     >
-      {/* Header session */}
-      <View style={styles.sessionHeader}>
-        <View style={styles.sessionHeaderTop}>
-          <View style={styles.sessionHeaderInfo}>
-            <Text style={styles.sessionHeaderTitle}>{session.competition_name}</Text>
-            <Text style={styles.sessionHeaderMeta}>
-              Session n°{session.session_number} · {session.referee_name}
-            </Text>
-          </View>
-          <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
-            <Text style={styles.closeBtnText}>✕ Quitter</Text>
-          </Pressable>
-        </View>
-      </View>
-
       {pauseBanner ? (
         <View style={styles.pauseBanner}>
           <Text style={styles.pauseBannerTitle}>Session en pause</Text>
@@ -202,17 +198,8 @@ export function RefereeDashboardScreen({ refereeToken, session, onClose }: Props
       ) : (
         <>
           <View style={styles.actionsRow}>
-            <Pressable style={styles.actionBtn} onPress={() => setSubView({ name: "new-game" })}>
-              <Text style={styles.actionBtnText}>+ Nouvelle partie</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.actionBtn, styles.actionBtnSecondary]}
-              onPress={() => setSubView({ name: "verify-card" })}
-            >
-              <Text style={[styles.actionBtnText, styles.actionBtnSecondaryText]}>
-                Vérifier une carte
-              </Text>
-            </Pressable>
+            <Button label="Nouvelle partie" icon="add" onPress={() => setSubView({ name: "new-game" })} style={{ flex: 1 }} />
+            <Button label="Vérifier une carte" icon="id-card-outline" variant="secondary" onPress={() => setSubView({ name: "verify-card" })} style={{ flex: 1 }} />
           </View>
 
           <Text style={styles.sectionTitle}>Parties</Text>
@@ -242,6 +229,7 @@ export function RefereeDashboardScreen({ refereeToken, session, onClose }: Props
         </>
       )}
     </ScrollView>
+    </View>
   );
 }
 

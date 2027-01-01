@@ -1,4 +1,5 @@
 import { forwardRef, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import type { TextInputProps } from "react-native";
 import { useAppTheme } from "../../context/ThemeContext";
@@ -14,11 +15,13 @@ type Props = TextInputProps & {
   icon?: IconName;
   /** Compteur « n / max » sous le champ (maxLength requis). */
   showCount?: boolean;
+  /** Accessoire à droite dans le champ (bouton afficher le mot de passe…). */
+  trailing?: ReactNode;
 };
 
 // Champ de saisie avec libellé, aide, erreur et bordure d'accent au focus.
 export const TextField = forwardRef<TextInput, Props>(function TextField(
-  { label, hint, error, icon, showCount = false, style, multiline, onFocus, onBlur, value, maxLength, ...props },
+  { label, hint, error, icon, showCount = false, trailing, style, multiline, onFocus, onBlur, value, maxLength, ...props },
   ref
 ) {
   const { theme } = useAppTheme();
@@ -52,6 +55,7 @@ export const TextField = forwardRef<TextInput, Props>(function TextField(
           style={[styles.input, multiline && styles.inputMultiline, style]}
           {...props}
         />
+        {trailing}
       </View>
       {error ? (
         <Text style={styles.error} accessibilityRole="alert">
