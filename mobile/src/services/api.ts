@@ -35,6 +35,8 @@ import type {
   SiteStatus,
   TicketCategory,
 } from "../types/api";
+import { getCachedResponse, putCachedResponse } from "./db";
+import { emitOfflineEvent, isOnlineNow, registerSender, tokenScope } from "./offline";
 
 class ApiError extends Error {
   readonly status: number;
@@ -62,10 +64,43 @@ export function onMaintenanceResponse(listener: MaintenanceListener): () => void
   };
 }
 
+// Lectures jamais mises en cache : données volatiles, sensibles ou volumineuses.
+const NO_CACHE = [/^\/api\/notifications\/poll/, /\/search/, /\/export/, /^\/api\/site-status/, /^\/api\/health/, /^\/api\/profile\/security/, /^\/api\/moderation/, /^\/api\/admin/];
+
+function cacheKeyFor(path: string, token?: string): string | null {
+  const scope = tokenScope(token);
+  if (!scope || NO_CACHE.some((re) => re.test(path))) return null;
+  return `${scope}|${path}`;
+}
+
+/** Clé de cache d'une lecture (les écrans d'arbitrage hors ligne y écrivent leur état local). */
+export function responseCacheKey(path: string, token: string): string | null {
+  return cacheKeyFor(path, token);
+}
+
+const GET_TIMEOUT_MS = 15_000;
+const WRITE_TIMEOUT_MS = 20_000;
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    // Délai dépassé ou pas de réseau : même erreur pour tout le monde (voir isNetworkError).
+    throw err instanceof TypeError ? err : new TypeError(err instanceof Error ? err.message : "Network request failed");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+type RequestExtras = { idempotencyKey?: string };
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
-  token?: string
+  token?: string,
+  extras: RequestExtras = {}
 ): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -75,11 +110,35 @@ async function request<T>(
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
+  if (extras.idempotencyKey) {
+    headers["Idempotency-Key"] = extras.idempotencyKey;
+  }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  const method = (options.method ?? "GET").toUpperCase();
+  const cacheKey = method === "GET" ? cacheKeyFor(path, token) : null;
+
+  const fromCache = async (): Promise<T | null> => {
+    if (!cacheKey) return null;
+    const cached = await getCachedResponse<T>(cacheKey).catch(() => null);
+    if (!cached) return null;
+    emitOfflineEvent({ type: "cache-served", cachedAt: cached.cachedAt });
+    return cached.data;
+  };
+
+  // Hors ligne connu : lecture directe du cache, sans attendre l'échec du réseau.
+  if (cacheKey && !isOnlineNow()) {
+    const cached = await fromCache();
+    if (cached !== null) return cached;
+  }
+
+  let response: Response;
+  try {
+    response = await fetchWithTimeout(`${API_BASE_URL}${path}`, { ...options, headers }, method === "GET" ? GET_TIMEOUT_MS : WRITE_TIMEOUT_MS);
+  } catch (err) {
+    const cached = await fromCache();
+    if (cached !== null) return cached;
+    throw err;
+  }
 
   const raw = await response.text();
   let payload: unknown = null;
@@ -101,10 +160,40 @@ async function request<T>(
     if (response.status === 503 && errorPayload.code === "maintenance") {
       maintenanceListeners.forEach((listener) => listener());
     }
+    // Serveur injoignable derrière le proxy : le cache vaut mieux qu'une erreur.
+    if (cacheKey && response.status >= 502 && response.status <= 504 && errorPayload.code !== "maintenance") {
+      const cached = await fromCache();
+      if (cached !== null) return cached;
+    }
     throw new ApiError(message, response.status, errorPayload.code, (payload && typeof payload === "object" ? payload : undefined) as Record<string, unknown> | undefined);
   }
 
+  if (cacheKey) {
+    void putCachedResponse(cacheKey, payload).catch(() => undefined);
+    emitOfflineEvent({ type: "network-ok" });
+  }
+
   return payload as T;
+}
+
+registerSender(<T,>(method: string, path: string, body: unknown, token: string, idempotencyKey: string) =>
+  request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) }, token, { idempotencyKey })
+);
+
+/** Synchronisation groupée (voir services/sync.ts). */
+export type SyncBatchResult = {
+  success: boolean;
+  results: { key: string; status: number; body: Record<string, unknown> | null; replayed: boolean }[];
+  refs: Record<string, number>;
+  stopped: boolean;
+};
+
+export async function postSyncBatch(
+  token: string,
+  actions: { key: string; method: string; path: string; body?: unknown; produces?: { ref: string; field: string } }[],
+  refs: Record<string, number>
+): Promise<SyncBatchResult> {
+  return request<SyncBatchResult>("/api/sync", { method: "POST", body: JSON.stringify({ actions, refs }) }, token);
 }
 
 /** Mot de passe vérifié : session ouverte, ou jeton de défi si la double authentification est activée. */

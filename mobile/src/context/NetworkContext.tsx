@@ -1,121 +1,203 @@
 /**
- * NetworkContext — état de la connexion réseau + déclenchement de la sync
+ * NetworkContext — état de la connexion et synchronisation de la file d'attente hors connexion.
  *
- * Expose :
- *  - isOnline  : boolean
- *  - queueLength : nombre d'actions en attente
- *  - syncNow() : force une synchronisation immédiate
+ * Portées synchronisées : le compte connecté (user:{id}) et les sessions d'arbitrage ouvertes sur
+ * cet appareil (referee:{session}). Les actions d'un autre compte restent en attente jusqu'à sa
+ * prochaine connexion : elles ne partent jamais sous un autre compte.
  */
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
-import { getQueueLength } from "../services/db";
-import { processQueue } from "../services/sync";
+import { countSyncEntries, listRefereeTokens, listSyncEntries } from "../services/db";
+import { onOfflineEvent, setOnlineState, setSyncRequester, tokenScope } from "../services/offline";
+import { migrateLegacyQueue, syncScope } from "../services/sync";
 
 type NetworkContextValue = {
   isOnline: boolean;
+  /** Actions en attente d'envoi. */
   queueLength: number;
+  /** Actions refusées par le serveur, à réessayer ou supprimer. */
+  failedCount: number;
   isSyncing: boolean;
   lastSyncError: string | null;
-  syncNow: (token: string) => Promise<void>;
+  lastSyncAt: number | null;
+  /** Une portée attend une reconnexion (jeton refusé). */
+  authRequired: boolean;
+  /** Date des plus anciennes données affichées depuis le cache, tant que le réseau manque. */
+  staleSince: number | null;
+  /** Portées visibles sur cet appareil pour le compte connecté. */
+  scopes: string[];
+  syncNow: () => Promise<void>;
   refreshQueueLength: () => Promise<void>;
 };
 
 const NetworkContext = createContext<NetworkContextValue>({
   isOnline: true,
   queueLength: 0,
+  failedCount: 0,
   isSyncing: false,
   lastSyncError: null,
+  lastSyncAt: null,
+  authRequired: false,
+  staleSince: null,
+  scopes: [],
   syncNow: async () => {},
   refreshQueueLength: async () => {},
 });
 
+const RETRY_MS = 30_000;
+
 export function NetworkProvider({ children, token }: { children: React.ReactNode; token: string | null }) {
   const [isOnline, setIsOnline] = useState(true);
-  const [queueLength, setQueueLength] = useState(0);
+  const [counts, setCounts] = useState({ pending: 0, failed: 0 });
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncError, setLastSyncError] = useState<string | null>(null);
+  const [lastSyncAt, setLastSyncAt] = useState<number | null>(null);
+  const [authScopes, setAuthScopes] = useState<string[]>([]);
+  const [staleSince, setStaleSince] = useState<number | null>(null);
+  const [scopes, setScopes] = useState<string[]>([]);
 
-  // Références stables pour éviter les dépendances instables dans useEffect
+  const userScope = tokenScope(token);
   const tokenRef = useRef<string | null>(token);
-  const isSyncingRef = useRef(false);
-  useEffect(() => { tokenRef.current = token; }, [token]);
+  const onlineRef = useRef(true);
+  const syncingRef = useRef(false);
+  const againRef = useRef(false);
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
 
-  const refreshQueueLength = useCallback(async () => {
-    const count = await getQueueLength();
-    setQueueLength(count);
+  /** Jetons utilisables, par portée : compte connecté + sessions d'arbitrage enregistrées. */
+  const tokensByScope = useCallback(async (): Promise<Map<string, string>> => {
+    const map = new Map<string, string>();
+    const current = tokenRef.current;
+    const scope = tokenScope(current);
+    if (current && scope) map.set(scope, current);
+    for (const t of await listRefereeTokens().catch(() => [])) map.set(t.scope, t.token);
+    return map;
   }, []);
 
-  // syncNow stable (pas de `isSyncing` en dep) : le guard utilise isSyncingRef
-  const syncNow = useCallback(async (authToken: string) => {
-    if (isSyncingRef.current) return;
-    isSyncingRef.current = true;
-    setIsSyncing(true);
-    setLastSyncError(null);
-    try {
-      const result = await processQueue(authToken);
-      if (result.errors.length > 0) {
-        setLastSyncError(`${result.failed} action(s) échouée(s) : ${result.errors.join(", ")}`);
-      }
-      await refreshQueueLength();
-    } finally {
-      isSyncingRef.current = false;
-      setIsSyncing(false);
+  const refreshQueueLength = useCallback(async () => {
+    const map = await tokensByScope();
+    const visible = Array.from(map.keys());
+    setScopes(visible);
+    setCounts(await countSyncEntries(visible).catch(() => ({ pending: 0, failed: 0 })));
+  }, [tokensByScope]);
+
+  const syncNow = useCallback(async () => {
+    if (syncingRef.current) {
+      againRef.current = true;
+      return;
     }
-  }, [refreshQueueLength]);
+    syncingRef.current = true;
+    setIsSyncing(true);
+    try {
+      do {
+        againRef.current = false;
+        const map = await tokensByScope();
+        const pending = await listSyncEntries(Array.from(map.keys()), "pending");
+        const pendingScopes = Array.from(new Set(pending.map((e) => e.scope)));
+        if (pendingScopes.length === 0) {
+          setLastSyncError(null);
+          break;
+        }
+        const errors: string[] = [];
+        const needAuth: string[] = [];
+        for (const scope of pendingScopes) {
+          const scopeToken = map.get(scope);
+          if (!scopeToken) continue;
+          const outcome = await syncScope(scope, scopeToken);
+          if (outcome.stoppedReason) errors.push(outcome.stoppedReason);
+          if (outcome.authRequired) needAuth.push(scope);
+        }
+        setAuthScopes(needAuth);
+        setLastSyncError(errors[0] ?? null);
+        setLastSyncAt(Date.now());
+        if (errors.length > 0) break;
+      } while (againRef.current);
+    } finally {
+      syncingRef.current = false;
+      setIsSyncing(false);
+      await refreshQueueLength();
+    }
+  }, [refreshQueueLength, tokensByScope]);
 
-  // Ref stable vers syncNow pour l'utiliser dans useEffect sans l'avoir en dep
   const syncNowRef = useRef(syncNow);
-  useEffect(() => { syncNowRef.current = syncNow; }, [syncNow]);
-
-  // Écouter les changements d'état réseau — s'exécute UNE seule fois (deps stables)
   useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener((state: NetInfoState) => {
-      const online = state.isConnected === true && state.isInternetReachable !== false;
-      setIsOnline(online);
+    syncNowRef.current = syncNow;
+  }, [syncNow]);
 
-      // Dès que la connexion est rétablie, lancer la sync si le token est disponible
-      if (online && tokenRef.current) {
-        void syncNowRef.current(tokenRef.current);
-      }
+  // Changement de compte : reprise de l'ancienne file, décompte, synchronisation.
+  useEffect(() => {
+    setAuthScopes([]);
+    void (async () => {
+      if (userScope) await migrateLegacyQueue(userScope).catch(() => undefined);
+      await refreshQueueLength();
+      if (onlineRef.current) void syncNowRef.current();
+    })();
+  }, [userScope, refreshQueueLength]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    // Demande de synchronisation (nouvelle action en file) : regroupée sur 400 ms.
+    setSyncRequester(() => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (onlineRef.current) void syncNowRef.current();
+      }, 400);
     });
-
-    // Charger l'état initial
-    void NetInfo.fetch().then((state: NetInfoState) => {
-      setIsOnline(state.isConnected === true && state.isInternetReachable !== false);
+    const off = onOfflineEvent((event) => {
+      if (event.type === "queue-changed") void refreshQueueLength();
+      else if (event.type === "cache-served") setStaleSince((prev) => (prev === null ? event.cachedAt : Math.min(prev, event.cachedAt)));
+      else if (event.type === "network-ok") setStaleSince(null);
     });
-
-    void refreshQueueLength();
-
-    // Retry périodique : si connecté mais file non vide, relancer la sync toutes les 30s
-    const retryInterval = setInterval(() => {
-      if (tokenRef.current && !isSyncingRef.current) {
-        void getQueueLength().then((count) => {
-          if (count > 0 && tokenRef.current) {
-            void syncNowRef.current(tokenRef.current);
-          }
-        });
-      }
-    }, 30_000);
-
     return () => {
-      unsubscribe();
-      clearInterval(retryInterval);
+      if (timer) clearTimeout(timer);
+      setSyncRequester(null);
+      off();
     };
   }, [refreshQueueLength]);
 
-  return (
-    <NetworkContext.Provider value={{ isOnline, queueLength, isSyncing, lastSyncError, syncNow, refreshQueueLength }}>
-      {children}
-    </NetworkContext.Provider>
+  useEffect(() => {
+    const apply = (state: NetInfoState) => {
+      const online = state.isConnected === true && state.isInternetReachable !== false;
+      const wasOnline = onlineRef.current;
+      onlineRef.current = online;
+      setOnlineState(online);
+      setIsOnline(online);
+      if (online && !wasOnline) void syncNowRef.current();
+    };
+    const unsubscribe = NetInfo.addEventListener(apply);
+    void NetInfo.fetch().then(apply);
+
+    // Nouvel essai périodique tant que des actions attendent.
+    const retry = setInterval(() => {
+      if (onlineRef.current && !syncingRef.current) void syncNowRef.current();
+    }, RETRY_MS);
+
+    return () => {
+      unsubscribe();
+      clearInterval(retry);
+    };
+  }, []);
+
+  const value = useMemo<NetworkContextValue>(
+    () => ({
+      isOnline,
+      queueLength: counts.pending,
+      failedCount: counts.failed,
+      isSyncing,
+      lastSyncError,
+      lastSyncAt,
+      authRequired: authScopes.length > 0,
+      staleSince,
+      scopes,
+      syncNow,
+      refreshQueueLength,
+    }),
+    [isOnline, counts, isSyncing, lastSyncError, lastSyncAt, authScopes, staleSince, scopes, syncNow, refreshQueueLength]
   );
+
+  return <NetworkContext.Provider value={value}>{children}</NetworkContext.Provider>;
 }
 
 export function useNetwork() {

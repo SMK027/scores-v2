@@ -93,6 +93,45 @@ async function initSchema(db: SQLite.SQLiteDatabase): Promise<void> {
       attempts    INTEGER NOT NULL DEFAULT 0
     );
 
+    CREATE TABLE IF NOT EXISTS sync_queue (
+      id             INTEGER PRIMARY KEY AUTOINCREMENT,
+      scope          TEXT    NOT NULL,
+      idem_key       TEXT    NOT NULL,
+      label          TEXT    NOT NULL,
+      method         TEXT    NOT NULL,
+      path           TEXT    NOT NULL,
+      body_json      TEXT,
+      produces_ref   TEXT,
+      produces_field TEXT,
+      status         TEXT    NOT NULL DEFAULT 'pending',
+      attempts       INTEGER NOT NULL DEFAULT 0,
+      last_error     TEXT,
+      error_status   INTEGER,
+      context_json   TEXT,
+      created_at     INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS sync_queue_scope ON sync_queue (scope, status, id);
+
+    CREATE TABLE IF NOT EXISTS id_map (
+      ref        TEXT    PRIMARY KEY,
+      real_id    INTEGER NOT NULL,
+      scope      TEXT    NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS cached_responses (
+      cache_key  TEXT    PRIMARY KEY,
+      data_json  TEXT    NOT NULL,
+      cached_at  INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS referee_tokens (
+      scope        TEXT    PRIMARY KEY,
+      token        TEXT    NOT NULL,
+      session_json TEXT    NOT NULL,
+      expires_at   INTEGER NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS auth_session (
       id            INTEGER PRIMARY KEY CHECK (id = 1),
       token         TEXT    NOT NULL,
@@ -257,8 +296,10 @@ export async function getCachedGameDetails(
   }
 }
 
-// ─── File d'attente hors connexion ────────────────────────────────────────────
+// ─── Ancienne file d'attente (versions précédentes) ───────────────────────────
+// Lue une seule fois pour être convertie dans sync_queue (voir services/offline.ts).
 
+/** @deprecated remplacée par sync_queue. */
 export async function enqueue(action: QueueAction): Promise<number> {
   const db = await getDb();
   const result = await db.runAsync(
@@ -354,4 +395,297 @@ export async function loadAuthSession(): Promise<AuthSession | null> {
 export async function clearAuthSession(): Promise<void> {
   const db = await getDb();
   await db.runAsync("DELETE FROM auth_session WHERE id = 1");
+}
+
+// ─── File de synchronisation (par compte) ─────────────────────────────────────
+
+export type SyncStatus = "pending" | "failed";
+
+export type SyncEntry = {
+  id: number;
+  scope: string;
+  key: string;
+  label: string;
+  method: string;
+  path: string;
+  body: unknown;
+  producesRef: string | null;
+  producesField: string | null;
+  status: SyncStatus;
+  attempts: number;
+  lastError: string | null;
+  errorStatus: number | null;
+  context: Record<string, unknown>;
+  createdAt: number;
+};
+
+type SyncRow = {
+  id: number;
+  scope: string;
+  idem_key: string;
+  label: string;
+  method: string;
+  path: string;
+  body_json: string | null;
+  produces_ref: string | null;
+  produces_field: string | null;
+  status: SyncStatus;
+  attempts: number;
+  last_error: string | null;
+  error_status: number | null;
+  context_json: string | null;
+  created_at: number;
+};
+
+function parseJson<T>(raw: string | null, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function rowToEntry(r: SyncRow): SyncEntry {
+  return {
+    id: r.id,
+    scope: r.scope,
+    key: r.idem_key,
+    label: r.label,
+    method: r.method,
+    path: r.path,
+    body: parseJson<unknown>(r.body_json, undefined),
+    producesRef: r.produces_ref,
+    producesField: r.produces_field,
+    status: r.status,
+    attempts: r.attempts,
+    lastError: r.last_error,
+    errorStatus: r.error_status,
+    context: parseJson<Record<string, unknown>>(r.context_json, {}),
+    createdAt: r.created_at,
+  };
+}
+
+export async function insertSyncEntry(entry: {
+  scope: string;
+  key: string;
+  label: string;
+  method: string;
+  path: string;
+  body?: unknown;
+  producesRef?: string | null;
+  producesField?: string | null;
+  context?: Record<string, unknown>;
+}): Promise<number> {
+  const db = await getDb();
+  const result = await db.runAsync(
+    `INSERT INTO sync_queue (scope, idem_key, label, method, path, body_json, produces_ref, produces_field, status, attempts, context_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?)`,
+    entry.scope,
+    entry.key,
+    entry.label,
+    entry.method,
+    entry.path,
+    entry.body === undefined ? null : JSON.stringify(entry.body),
+    entry.producesRef ?? null,
+    entry.producesField ?? null,
+    JSON.stringify(entry.context ?? {}),
+    Date.now(),
+  );
+  return result.lastInsertRowId;
+}
+
+export async function listSyncEntries(scopes?: string[], status?: SyncStatus): Promise<SyncEntry[]> {
+  const db = await getDb();
+  const where: string[] = [];
+  const params: (string | number)[] = [];
+  if (scopes) {
+    if (scopes.length === 0) return [];
+    where.push(`scope IN (${scopes.map(() => "?").join(",")})`);
+    params.push(...scopes);
+  }
+  if (status) {
+    where.push("status = ?");
+    params.push(status);
+  }
+  const rows = await db.getAllAsync<SyncRow>(
+    `SELECT * FROM sync_queue ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY id ASC`,
+    ...params,
+  );
+  return rows.map(rowToEntry);
+}
+
+export async function countSyncEntries(scopes: string[]): Promise<{ pending: number; failed: number }> {
+  if (scopes.length === 0) return { pending: 0, failed: 0 };
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ status: SyncStatus; count: number }>(
+    `SELECT status, COUNT(*) AS count FROM sync_queue WHERE scope IN (${scopes.map(() => "?").join(",")}) GROUP BY status`,
+    ...scopes,
+  );
+  const out = { pending: 0, failed: 0 };
+  for (const r of rows) out[r.status] = r.count;
+  return out;
+}
+
+export async function listSyncScopes(): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ scope: string }>("SELECT DISTINCT scope FROM sync_queue");
+  return rows.map((r) => r.scope);
+}
+
+export async function markSyncEntryFailed(id: number, message: string, status: number | null): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    "UPDATE sync_queue SET status = 'failed', attempts = attempts + 1, last_error = ?, error_status = ? WHERE id = ?",
+    message,
+    status,
+    id,
+  );
+}
+
+/** Échec passager (réseau, serveur, session expirée) : l'action reste en attente. */
+export async function noteSyncEntryRetry(id: number, message: string, status: number | null): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    "UPDATE sync_queue SET attempts = attempts + 1, last_error = ?, error_status = ? WHERE id = ?",
+    message,
+    status,
+    id,
+  );
+}
+
+export async function resetSyncEntries(ids: number[]): Promise<void> {
+  if (ids.length === 0) return;
+  const db = await getDb();
+  await db.runAsync(
+    `UPDATE sync_queue SET status = 'pending', last_error = NULL, error_status = NULL WHERE id IN (${ids.map(() => "?").join(",")})`,
+    ...ids,
+  );
+}
+
+export async function deleteSyncEntries(ids: number[]): Promise<void> {
+  if (ids.length === 0) return;
+  const db = await getDb();
+  await db.runAsync(`DELETE FROM sync_queue WHERE id IN (${ids.map(() => "?").join(",")})`, ...ids);
+}
+
+// ─── Correspondance identifiant local → identifiant serveur ───────────────────
+
+export async function putIdMappings(scope: string, refs: Record<string, number>): Promise<void> {
+  const entries = Object.entries(refs).filter(([, id]) => typeof id === "number" && Number.isFinite(id));
+  if (entries.length === 0) return;
+  const db = await getDb();
+  const now = Date.now();
+  await db.withTransactionAsync(async () => {
+    for (const [ref, realId] of entries) {
+      await db.runAsync(
+        "INSERT OR REPLACE INTO id_map (ref, real_id, scope, created_at) VALUES (?, ?, ?, ?)",
+        ref,
+        realId,
+        scope,
+        now,
+      );
+    }
+  });
+}
+
+export async function getIdMappings(refs: string[]): Promise<Record<string, number>> {
+  if (refs.length === 0) return {};
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ ref: string; real_id: number }>(
+    `SELECT ref, real_id FROM id_map WHERE ref IN (${refs.map(() => "?").join(",")})`,
+    ...refs,
+  );
+  const out: Record<string, number> = {};
+  for (const r of rows) out[r.ref] = r.real_id;
+  return out;
+}
+
+/** Les correspondances anciennes ne servent plus (plus aucune action ne les cite). */
+export async function purgeIdMappings(olderThanMs: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM id_map WHERE created_at < ?", Date.now() - olderThanMs);
+}
+
+// ─── Cache des réponses de lecture (GET) ──────────────────────────────────────
+
+export async function putCachedResponse(key: string, data: unknown): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    "INSERT OR REPLACE INTO cached_responses (cache_key, data_json, cached_at) VALUES (?, ?, ?)",
+    key,
+    JSON.stringify(data),
+    Date.now(),
+  );
+}
+
+export async function getCachedResponse<T>(key: string): Promise<{ data: T; cachedAt: number } | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ data_json: string; cached_at: number }>(
+    "SELECT data_json, cached_at FROM cached_responses WHERE cache_key = ?",
+    key,
+  );
+  if (!row) return null;
+  try {
+    return { data: JSON.parse(row.data_json) as T, cachedAt: row.cached_at };
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteCachedResponses(prefix: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM cached_responses WHERE cache_key LIKE ?", `${prefix}%`);
+}
+
+// ─── Jetons d'arbitrage (pour synchroniser une session après coup) ────────────
+
+export type StoredRefereeToken = { scope: string; token: string; session: unknown; expiresAt: number };
+
+export async function saveRefereeToken(scope: string, token: string, session: unknown, expiresAt: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    "INSERT OR REPLACE INTO referee_tokens (scope, token, session_json, expires_at) VALUES (?, ?, ?, ?)",
+    scope,
+    token,
+    JSON.stringify(session),
+    expiresAt,
+  );
+}
+
+export async function listRefereeTokens(): Promise<StoredRefereeToken[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ scope: string; token: string; session_json: string; expires_at: number }>(
+    "SELECT scope, token, session_json, expires_at FROM referee_tokens",
+  );
+  return rows.map((r) => ({ scope: r.scope, token: r.token, session: parseJson<unknown>(r.session_json, null), expiresAt: r.expires_at }));
+}
+
+export async function deleteRefereeToken(scope: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM referee_tokens WHERE scope = ?", scope);
+}
+
+/** Déconnexion : efface les données d'espace en cache (la file d'attente est conservée). */
+export async function clearUserCaches(scope: string | null): Promise<void> {
+  const db = await getDb();
+  await db.execAsync(`
+    DELETE FROM cached_spaces;
+    DELETE FROM cached_game_types;
+    DELETE FROM cached_players;
+    DELETE FROM cached_games;
+    DELETE FROM cached_game_details;
+  `);
+  if (scope) await deleteCachedResponses(`${scope}|`);
+}
+
+export async function deleteCachedGame(spaceId: number, gameId: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM cached_games WHERE id = ? AND space_id = ?", gameId, spaceId);
+  await db.runAsync("DELETE FROM cached_game_details WHERE game_id = ? AND space_id = ?", gameId, spaceId);
+}
+
+export async function clearLegacyQueue(): Promise<void> {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM offline_queue");
 }
