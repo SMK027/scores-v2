@@ -131,6 +131,7 @@ export function PlayersSection({ token, user, space, data, highlightId }: Sectio
       onRefresh={() => void data.reload()}
     >
       {error && !editing ? <InlineAlert message={error} /> : null}
+      {notice && !editing ? <InlineAlert tone="info" message={notice} /> : null}
 
       {data.players.length === 0 ? (
         <Card>
@@ -184,7 +185,6 @@ export function PlayersSection({ token, user, space, data, highlightId }: Sectio
         }
       >
         {error ? <InlineAlert message={error} /> : null}
-        {notice ? <InlineAlert tone="info" message={notice} /> : null}
         <TextField label="Nom" value={name} onChangeText={setName} placeholder="Nom du joueur" maxLength={100} />
         <AutocompleteSelect
           label="Compte rattaché (optionnel)"
