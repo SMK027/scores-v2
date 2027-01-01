@@ -45,18 +45,12 @@ RUN apt-get update && apt-get install -y \
     mariadb-client \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install gd pdo pdo_mysql zip opcache bcmath pcntl \
-    && a2enmod rewrite remoteip \
+    && a2enmod rewrite \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Configure mod_remoteip to trust Docker network and read real client IP
-RUN echo '<IfModule remoteip_module>\n\
-    RemoteIPHeader X-Forwarded-For\n\
-    RemoteIPInternalProxy 172.16.0.0/12\n\
-    RemoteIPInternalProxy 10.0.0.0/8\n\
-    RemoteIPInternalProxy 192.168.0.0/16\n\
-    RemoteIPInternalProxy 127.0.0.1\n\
-</IfModule>' > /etc/apache2/conf-available/remoteip.conf \
-    && a2enconf remoteip
+# Pas de mod_remoteip : il remplaçait REMOTE_ADDR par l'IP du visiteur avant PHP, si bien que Laravel
+# ne reconnaissait plus Traefik comme proxy de confiance et ignorait X-Forwarded-Proto (URL des assets
+# en http:// bloquées par la CSP). IP réelle et HTTPS sont lus par Laravel (trustProxies, bootstrap/app.php).
 
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
