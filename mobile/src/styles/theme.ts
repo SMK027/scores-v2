@@ -121,11 +121,12 @@ export const fontFamilies = {
 };
 
 const shared = {
+  // Rayons un peu plus généreux depuis la refonte mobile : cartes à 14, feuilles à 20.
   radius: {
-    sm: 6,
-    md: 8,
-    lg: 10,
-    xl: 12,
+    sm: 8,
+    md: 10,
+    lg: 14,
+    xl: 20,
     pill: 999,
   },
   // Rythme 4/8 dp

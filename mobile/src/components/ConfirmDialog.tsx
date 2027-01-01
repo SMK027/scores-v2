@@ -1,7 +1,7 @@
 import { Modal, StyleSheet, View } from "react-native";
-import { Pressable } from "./ui/Pressable";
-import { Text } from "./ui/Typography";
 import { useMemo } from "react";
+import { Button } from "./ui/Button";
+import { Text } from "./ui/Typography";
 import { useAppTheme } from "../context/ThemeContext";
 import type { AppTheme } from "../styles";
 
@@ -30,23 +30,21 @@ export function ConfirmDialog({
   const styles = useMemo(() => createStyles(theme), [theme]);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <View style={styles.overlay}>
-        <View style={styles.card}>
-          <Text style={styles.title}>{title}</Text>
+        <View style={styles.card} accessibilityViewIsModal>
+          <Text style={styles.title} accessibilityRole="header">{title}</Text>
           <Text style={styles.message}>{message}</Text>
 
           <View style={styles.actionsRow}>
-            <Pressable style={styles.cancelButton} onPress={onCancel}>
-              <Text style={styles.cancelText}>{cancelText}</Text>
-            </Pressable>
-
-            <Pressable
-              style={[styles.confirmButton, destructive ? styles.confirmButtonDanger : undefined]}
+            <Button label={cancelText} variant="secondary" onPress={onCancel} block={false} style={styles.action} />
+            <Button
+              label={confirmText}
+              variant={destructive ? "danger" : "primary"}
               onPress={onConfirm}
-            >
-              <Text style={styles.confirmText}>{confirmText}</Text>
-            </Pressable>
+              block={false}
+              style={styles.action}
+            />
           </View>
         </View>
       </View>
@@ -61,61 +59,35 @@ const createStyles = (theme: AppTheme) =>
       backgroundColor: theme.colors.overlay,
       alignItems: "center",
       justifyContent: "center",
-      paddingHorizontal: 18,
+      paddingHorizontal: theme.spacing.xl,
     },
     card: {
       width: "100%",
-      maxWidth: 420,
+      maxWidth: 400,
       backgroundColor: theme.colors.card,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      borderRadius: theme.radius.lg,
-      padding: 16,
-      ...theme.shadow.card,
+      borderRadius: theme.radius.xl,
+      padding: theme.spacing.xl,
+      ...theme.shadow.strong,
     },
     title: {
       color: theme.colors.text,
-      fontSize: 16,
+      fontSize: theme.font.size.lg,
       fontFamily: theme.font.family.bold,
-      marginBottom: 8,
+      marginBottom: theme.spacing.sm,
     },
     message: {
       color: theme.colors.mutedText,
-      fontSize: 14,
-      lineHeight: 20,
+      fontSize: theme.font.size.md,
+      lineHeight: 22,
     },
     actionsRow: {
       flexDirection: "row",
       justifyContent: "flex-end",
-      gap: 10,
-      marginTop: 16,
+      gap: theme.spacing.sm,
+      marginTop: theme.spacing.xl,
     },
-    cancelButton: {
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.background,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-    },
-    cancelText: {
-      color: theme.colors.mutedText,
-      fontFamily: theme.font.family.semibold,
-    },
-    confirmButton: {
-      borderWidth: 1,
-      borderColor: theme.colors.primary,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.primary,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-    },
-    confirmButtonDanger: {
-      borderColor: theme.colors.danger,
-      backgroundColor: theme.colors.danger,
-    },
-    confirmText: {
-      color: theme.colors.onPrimary,
-      fontFamily: theme.font.family.semibold,
+    action: {
+      flexGrow: 1,
+      flexBasis: 0,
     },
   });
