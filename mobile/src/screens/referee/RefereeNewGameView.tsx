@@ -3,15 +3,14 @@ import { StyleSheet, View } from "react-native";
 import { Avatar, Badge, Button, Card, EmptyState, Icon, InlineAlert, Pressable, Screen, ScreenHeader, Section, Text, TextField } from "../../components/ui";
 import { useAppTheme } from "../../context/ThemeContext";
 import { useBackHandler } from "../../navigation/Navigator";
-import { refereeCreateGame } from "../../services/api";
+import { createGame } from "../../services/refereeOffline";
 import type { AppTheme } from "../../styles";
-import type { RefereeGameType, RefereePlayer } from "../../types/api";
+import type { RefereeDashboardResponse, RefereePlayer } from "../../types/api";
 import { errorMessage, winConditionLabel } from "./utils";
 
 type Props = {
   refereeToken: string;
-  gameTypes: RefereeGameType[];
-  players: RefereePlayer[];
+  dashboard: RefereeDashboardResponse | null;
   onBack: () => void;
   onCreated: (gameId: number) => void;
 };
@@ -23,7 +22,9 @@ const normalize = (value: string) =>
     .toLowerCase();
 
 /** Création d'une partie : type, joueurs (recherche), notes. */
-export function RefereeNewGameView({ refereeToken, gameTypes, players, onBack, onCreated }: Props) {
+export function RefereeNewGameView({ refereeToken, dashboard, onBack, onCreated }: Props) {
+  const gameTypes = useMemo(() => dashboard?.game_types ?? [], [dashboard]);
+  const players = useMemo(() => dashboard?.players ?? [], [dashboard]);
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
@@ -72,15 +73,15 @@ export function RefereeNewGameView({ refereeToken, gameTypes, players, onBack, o
         : null;
 
   const create = async () => {
-    if (problem || !type) {
+    if (problem || !type || !dashboard) {
       setError(problem);
       return;
     }
     setSaving(true);
     setError(null);
     try {
-      const res = await refereeCreateGame(refereeToken, type.id, selected, notes.trim() || undefined);
-      onCreated(res.game.id);
+      const res = await createGame(refereeToken, dashboard, type.id, selected, notes.trim() || undefined);
+      onCreated(res.gameId);
     } catch (err) {
       setError(errorMessage(err, "Impossible de créer la partie."));
     } finally {

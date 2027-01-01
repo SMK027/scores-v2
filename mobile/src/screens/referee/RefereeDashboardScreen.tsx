@@ -4,9 +4,14 @@ import { Badge, BottomSheet, Button, Card, Chip, EmptyState, Icon, IconButton, I
 import { useAppTheme } from "../../context/ThemeContext";
 import { useConfirm } from "../../hooks/useConfirm";
 import { useBackHandler } from "../../navigation/Navigator";
-import { ApiError, refereeCloseSession, refereeDashboard, refereePauseSession } from "../../services/api";
+import { useNetwork } from "../../context/NetworkContext";
+import { ApiError, refereeCloseSession, refereePauseSession } from "../../services/api";
+import { deleteRefereeToken } from "../../services/db";
+import { onOfflineEvent, rememberRefereeToken, tokenScope } from "../../services/offline";
+import * as offline from "../../services/refereeOffline";
+import type { LocalRefereeDashboard } from "../../services/refereeOffline";
 import type { AppTheme } from "../../styles";
-import type { RefereeDashboardResponse, RefereeGame, RefereeSession } from "../../types/api";
+import type { RefereeGame, RefereeSession } from "../../types/api";
 import { RefereeGameView } from "./RefereeGameView";
 import { RefereeNewGameView } from "./RefereeNewGameView";
 import { RefereeVerifyCardView } from "./RefereeVerifyCardView";
@@ -29,7 +34,9 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
   const { confirm, dialog } = useConfirm();
 
   const [view, setView] = useState<SubView>({ name: "main" });
-  const [data, setData] = useState<RefereeDashboardResponse | null>(null);
+  const { isOnline, queueLength } = useNetwork();
+  const [data, setData] = useState<LocalRefereeDashboard | null>(null);
+  const [isLocal, setIsLocal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +48,9 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
 
   const load = useCallback(async () => {
     try {
-      const res = await refereeDashboard(refereeToken);
+      const { data: res, local } = await offline.loadDashboard(refereeToken);
       setData(res);
+      setIsLocal(local);
       setError(null);
       setCompetitionPaused(false);
       setPauseUntil(futureDate(res.session.pause_until));
@@ -65,6 +73,18 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Jeton gardé sur le téléphone : les actions faites hors ligne pourront partir plus tard.
+  useEffect(() => {
+    void rememberRefereeToken(refereeToken, initialSession);
+  }, [refereeToken, initialSession]);
+
+  useEffect(() => {
+    const scope = tokenScope(refereeToken);
+    return onOfflineEvent((event) => {
+      if (event.type === "sync-applied" && event.scope === scope) void load();
+    });
+  }, [refereeToken, load]);
 
   const paused = pauseUntil !== null;
   const now = useNow(1000, paused);
@@ -95,14 +115,20 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
   const roundCount = games.reduce((sum, g) => sum + g.round_count, 0);
 
   if (view.name === "game") {
-    return <RefereeGameView refereeToken={refereeToken} gameId={view.gameId} onBack={backToMain} />;
+    return (
+      <RefereeGameView
+        refereeToken={refereeToken}
+        gameId={view.gameId}
+        onBack={backToMain}
+        onIdResolved={(gameId) => setView({ name: "game", gameId })}
+      />
+    );
   }
   if (view.name === "new-game") {
     return (
       <RefereeNewGameView
         refereeToken={refereeToken}
-        gameTypes={data?.game_types ?? []}
-        players={data?.players ?? []}
+        dashboard={data}
         onBack={backToMain}
         onCreated={(gameId) => setView({ name: "game", gameId })}
       />
@@ -113,6 +139,10 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
   }
 
   const pause = async (minutes: number) => {
+    if (!isOnline) {
+      setActionError("La pause de session nécessite le réseau.");
+      return;
+    }
     setBusy(true);
     setActionError(null);
     try {
@@ -126,7 +156,15 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
     }
   };
 
-  const closeSession = () =>
+  const closeSession = () => {
+    if (!isOnline) {
+      setActionError("La fermeture de session nécessite le réseau.");
+      return;
+    }
+    if (queueLength > 0) {
+      setActionError("Des actions attendent encore d'être envoyées : synchronisez avant de fermer la session.");
+      return;
+    }
     confirm(
       "Fermer la session ?",
       "La session sera définitivement fermée : plus aucune partie ni manche ne pourra y être saisie.",
@@ -135,6 +173,8 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
         setActionError(null);
         try {
           await refereeCloseSession(refereeToken);
+          const scope = tokenScope(refereeToken);
+          if (scope) void deleteRefereeToken(scope);
           setActionsOpen(false);
           onClose();
         } catch (err) {
@@ -145,6 +185,7 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
       },
       { confirmText: "Fermer", destructive: true }
     );
+  };
 
   const blocked = paused || competitionPaused;
 
@@ -168,7 +209,7 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
       footer={
         !blocked && data ? (
           <View style={styles.footerRow}>
-            <Button label="Carte" icon="card-outline" variant="secondary" onPress={() => setView({ name: "verify-card" })} style={styles.flex} />
+            <Button label="Carte" icon="card-outline" variant="secondary" disabled={!isOnline} onPress={() => setView({ name: "verify-card" })} style={styles.flex} />
             <Button label="Nouvelle partie" icon="add-circle" onPress={() => setView({ name: "new-game" })} style={styles.flex2} />
           </View>
         ) : undefined
@@ -186,6 +227,11 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
         <InlineAlert tone="warning" message="La compétition est en pause par l'organisation. La saisie reprendra dès sa réouverture." actionLabel="Vérifier" onAction={() => void load()} />
       ) : null}
       {error ? <InlineAlert message={error} actionLabel="Réessayer" onAction={() => void load()} /> : null}
+      {!isOnline ? (
+        <InlineAlert tone="info" message="Hors connexion : parties, manches et scores restent saisissables et partiront au retour du réseau. Pause, fermeture de session et vérification de carte attendent le réseau." />
+      ) : isLocal ? (
+        <InlineAlert tone="info" message="Actions en attente d'envoi : le tableau affiche l'état du téléphone." />
+      ) : null}
 
       {data ? (
         <>
@@ -221,7 +267,8 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
                     key={g.id}
                     icon="flag"
                     iconTone="success"
-                    title={`${g.game_type_name} · n°${g.id}`}
+                    title={`${g.game_type_name} · ${g.id > 0 ? `n°${g.id}` : "locale"}`}
+                    trailing={g._pending || g.id < 0 ? <Badge label="En attente" tone="warning" /> : undefined}
                     subtitle={[g.leader ? `Vainqueur : ${g.leader.name}` : null, `${g.round_count} manche${g.round_count > 1 ? "s" : ""}`, g.ended_at ? formatTime(g.ended_at) : null]
                       .filter(Boolean)
                       .join(" · ")}
@@ -237,6 +284,7 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
 
       <BottomSheet visible={actionsOpen} title="Session" onClose={() => setActionsOpen(false)}>
         {actionError ? <InlineAlert message={actionError} /> : null}
+        {!isOnline ? <InlineAlert tone="warning" message="Réseau requis pour mettre en pause ou fermer la session." /> : null}
         <Text style={styles.sheetLabel}>Pause</Text>
         {paused ? (
           <Text style={styles.sheetHint}>Pause en cours : reprise dans {formatDuration(remaining)}.</Text>
@@ -245,20 +293,20 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
             <Text style={styles.sheetHint}>Suspend la saisie pour toute la session. Elle reprend automatiquement.</Text>
             <View style={styles.chips}>
               {PAUSE_DURATIONS.map((m) => (
-                <Chip key={m} label={`${m} min`} icon="cafe-outline" onPress={busy ? undefined : () => void pause(m)} />
+                <Chip key={m} label={`${m} min`} icon="cafe-outline" onPress={busy || !isOnline ? undefined : () => void pause(m)} />
               ))}
             </View>
           </>
         )}
         <Text style={styles.sheetLabel}>Fin de session</Text>
-        <Button label="Fermer la session" icon="lock-closed-outline" variant="dangerGhost" block disabled={busy} onPress={closeSession} />
+        <Button label="Fermer la session" icon="lock-closed-outline" variant="dangerGhost" block disabled={busy || !isOnline} onPress={closeSession} />
       </BottomSheet>
       {dialog}
     </Screen>
   );
 }
 
-function LiveGameCard({ game, disabled, onPress }: { game: RefereeGame; disabled: boolean; onPress: () => void }) {
+function LiveGameCard({ game, disabled, onPress }: { game: RefereeGame & { _pending?: boolean }; disabled: boolean; onPress: () => void }) {
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const round = game.active_round ?? null;
@@ -269,7 +317,8 @@ function LiveGameCard({ game, disabled, onPress }: { game: RefereeGame; disabled
         <Text style={styles.liveTitle} numberOfLines={1}>
           {game.game_type_name}
         </Text>
-        <Text style={styles.liveId}>n°{game.id}</Text>
+        {game._pending || game.id < 0 ? <Badge label="En attente" tone="warning" /> : null}
+        <Text style={styles.liveId}>{game.id > 0 ? `n°${game.id}` : "locale"}</Text>
         <Icon name="chevron-forward" size={18} color={theme.colors.mutedText} />
       </View>
       <View style={styles.liveMeta}>

@@ -3,16 +3,11 @@ import { StyleSheet, View } from "react-native";
 import { Avatar, Badge, BottomSheet, Button, Card, Chip, EmptyState, Icon, IconButton, InlineAlert, Pressable, Screen, ScreenHeader, Section, Text } from "../../components/ui";
 import { useAppTheme } from "../../context/ThemeContext";
 import { useBackHandler } from "../../navigation/Navigator";
-import {
-  refereeCompleteGame,
-  refereeCreateRound,
-  refereeDeleteRound,
-  refereeGetGame,
-  refereeUpdateRoundStatus,
-  refereeUpdateScores,
-} from "../../services/api";
+import { onOfflineEvent, refName, tokenScope } from "../../services/offline";
+import * as offline from "../../services/refereeOffline";
+import type { LocalRefereeGame } from "../../services/refereeOffline";
 import type { AppTheme } from "../../styles";
-import type { RefereeGameDetail, RefereeRound } from "../../types/api";
+import type { RefereeRound } from "../../types/api";
 import { ScoreEntry, initialDraft, missingPlayers, parseScore } from "./ScoreEntry";
 import type { ScoreDraft } from "./ScoreEntry";
 import { ROUND_STATUS, errorMessage, formatClock, formatScore, useNow, winConditionLabel } from "./utils";
@@ -21,6 +16,8 @@ type Props = {
   refereeToken: string;
   gameId: number;
   onBack: () => void;
+  /** Partie créée hors ligne puis synchronisée : son vrai numéro. */
+  onIdResolved?: (gameId: number) => void;
 };
 
 // Victoire / défaite : le serveur compte une victoire comme 1 point (wins/won peuvent être nuls).
@@ -28,14 +25,20 @@ const winsOf = (p: { wins: number | null; total_score: number | null }) => p.win
 
 const DELETE_REASONS = ["Erreur de saisie", "Manche annulée", "Manche en double"] as const;
 
-type Pending = { label: string; run: () => Promise<void> };
+/** Action d'arbitrage : renvoie l'état local si elle a été mise en file, null si le serveur l'a reçue. */
+type Action = () => Promise<LocalRefereeGame | null>;
+type Pending = { label: string; run: Action };
+
+const QUEUED_NOTICE = "enregistrée sur le téléphone, envoi automatique au retour du réseau.";
 
 /** Arbitrage d'une partie : classement en direct, manche en cours toujours ouverte à la saisie. */
-export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
+export function RefereeGameView({ refereeToken, gameId: initialGameId, onBack, onIdResolved }: Props) {
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  const [game, setGame] = useState<RefereeGameDetail | null>(null);
+  const [gameId, setGameId] = useState(initialGameId);
+  const [game, setGame] = useState<LocalRefereeGame | null>(null);
+  const [isLocal, setIsLocal] = useState(false);
   const [loadedAt, setLoadedAt] = useState(() => Date.now());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,10 +53,18 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [finishing, setFinishing] = useState(false);
 
+  const onIdResolvedRef = useRef(onIdResolved);
+  onIdResolvedRef.current = onIdResolved;
+
   const load = useCallback(async () => {
     try {
-      const res = await refereeGetGame(refereeToken, gameId);
+      const res = await offline.loadGame(refereeToken, gameId);
+      if (res.gameId !== gameId) {
+        setGameId(res.gameId);
+        onIdResolvedRef.current?.(res.gameId);
+      }
       setGame(res.game);
+      setIsLocal(res.local || res.game._provisional === true);
       setLoadedAt(Date.now());
       setLoadError(null);
     } catch (err) {
@@ -65,6 +76,23 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
     void load();
   }, [load]);
 
+  // Synchronisation : brouillons des manches locales reportés sur leur vrai numéro, puis rechargement.
+  useEffect(() => {
+    const scope = tokenScope(refereeToken);
+    return onOfflineEvent((event) => {
+      if (event.type !== "sync-applied" || event.scope !== scope) return;
+      setDrafts((prev) => {
+        const next: Record<number, ScoreDraft> = {};
+        for (const [id, draft] of Object.entries(prev)) {
+          const num = Number(id);
+          next[num < 0 ? (event.refs[refName(num)] ?? num) : num] = draft;
+        }
+        return next;
+      });
+      void load();
+    });
+  }, [refereeToken, load]);
+
   // Retour Android : ferme d'abord les feuilles ouvertes, puis revient au tableau de bord.
   useBackHandler(() => {
     if (deleting) setDeleting(false);
@@ -74,20 +102,27 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
     else onBack();
   }, true);
 
-  const run = async (key: string, label: string, action: () => Promise<void>): Promise<boolean> => {
+  /** Renvoie « sent », « queued » (hors ligne, appliquée localement) ou null en cas d'échec. */
+  const run = async (key: string, label: string, action: Action): Promise<"sent" | "queued" | null> => {
     const pending = { label, run: action };
     lastAction.current = pending;
     setBusy(key);
     setError(null);
     setNotice(null);
     try {
-      await action();
-      await load();
+      const local = await action();
       lastAction.current = null;
-      return true;
+      if (local) {
+        setGame(local);
+        setIsLocal(true);
+        setLoadedAt(Date.now());
+        return "queued";
+      }
+      await load();
+      return "sent";
     } catch (err) {
       setError(`${label} : ${errorMessage(err, "action impossible.")}`);
-      return false;
+      return null;
     } finally {
       setBusy(null);
     }
@@ -134,42 +169,54 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
     }
     setConfirmMissing(null);
     let opened: RefereeRound | null = null;
+    const current = game;
+    if (!current) return;
     const ok = await run(next ? "save-next" : "save", `Manche ${openRound.round_number}`, async () => {
-      const res = await refereeUpdateScores(refereeToken, gameId, openRound.id, toPayload(draft), next);
-      opened = res.next_round ?? null;
+      const { result, game: local } = await offline.saveScores(refereeToken, current, openRound, toPayload(draft), next);
+      if (!result.queued) opened = result.data.next_round ?? null;
+      return local;
     });
     if (ok) {
       clearDraft(openRound.id);
-      // Message d'après la réponse : un serveur sans « next_round » n'ouvre pas de manche.
-      const nextRound = opened as RefereeRound | null;
-      setNotice(nextRound ? `Manche ${openRound.round_number} enregistrée, manche ${nextRound.round_number} ouverte.` : `Manche ${openRound.round_number} enregistrée.`);
+      if (ok === "queued") {
+        setNotice(`Manche ${openRound.round_number} ${QUEUED_NOTICE}`);
+      } else {
+        // Message d'après la réponse : un serveur sans « next_round » n'ouvre pas de manche.
+        const nextRound = opened as RefereeRound | null;
+        setNotice(nextRound ? `Manche ${openRound.round_number} enregistrée, manche ${nextRound.round_number} ouverte.` : `Manche ${openRound.round_number} enregistrée.`);
+      }
     }
   };
 
   const saveCorrection = async () => {
-    if (!correcting) return;
-    const ok = await run("correct", `Correction de la manche ${correcting.round_number}`, async () => {
-      await refereeUpdateScores(refereeToken, gameId, correcting.id, toPayload(draftFor(correcting)));
-    });
+    if (!correcting || !game) return;
+    const current = game;
+    const ok = await run("correct", `Correction de la manche ${correcting.round_number}`, async () =>
+      (await offline.saveScores(refereeToken, current, correcting, toPayload(draftFor(correcting)), false)).game
+    );
     if (ok) {
       clearDraft(correcting.id);
-      setNotice(`Manche ${correcting.round_number} corrigée.`);
+      setNotice(ok === "queued" ? `Correction de la manche ${correcting.round_number} ${QUEUED_NOTICE}` : `Manche ${correcting.round_number} corrigée.`);
       setCorrecting(null);
     }
   };
 
   const deleteRound = async (round: RefereeRound, reason: string) => {
-    const ok = await run("delete", `Suppression de la manche ${round.round_number}`, async () => {
-      await refereeDeleteRound(refereeToken, gameId, round.id, reason);
-    });
+    if (!game) return;
+    const current = game;
+    const ok = await run("delete", `Suppression de la manche ${round.round_number}`, async () =>
+      (await offline.deleteRound(refereeToken, current, round, reason)).game
+    );
     if (ok) {
       clearDraft(round.id);
       setDeleting(false);
       setCorrecting(null);
-      setNotice(`Manche ${round.round_number} supprimée (${reason.toLowerCase()}).`);
+      setNotice(`Manche ${round.round_number} supprimée (${reason.toLowerCase()})${ok === "queued" ? " sur le téléphone, envoi au retour du réseau." : "."}`);
     }
   };
 
+  const pendingRounds = new Set(game?._pendingRounds ?? []);
+  const isPendingRound = (round: RefereeRound) => round.id < 0 || pendingRounds.has(round.id);
   const ranked = [...players].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
   const medal = [theme.colors.gold, theme.colors.silver, theme.colors.bronze];
   const scoreOf = (round: RefereeRound, playerId: number) => {
@@ -209,7 +256,7 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
         <Button
           label={`Démarrer la manche ${nextNumber}`}
           icon="play"
-          onPress={() => void run("create", "Nouvelle manche", async () => void (await refereeCreateRound(refereeToken, gameId)))}
+          onPress={() => void run("create", "Nouvelle manche", async () => (await offline.createRound(refereeToken, game)).game)}
           loading={busy === "create"}
           disabled={busy !== null}
           style={styles.flex2}
@@ -223,7 +270,7 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
       keyboard
       header={
         <ScreenHeader
-          eyebrow={`Partie n°${game.id} · ${winConditionLabel(winCondition)}`}
+          eyebrow={`${game.id > 0 ? `Partie n°${game.id}` : "Partie locale"} · ${winConditionLabel(winCondition)}`}
           title={game.game_type_name ?? "Partie"}
           onBack={onBack}
           actions={<IconButton icon="refresh" label="Actualiser la partie" onPress={() => void load()} />}
@@ -244,7 +291,10 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
       {loadError ? <InlineAlert tone="warning" message={`Données non actualisées : ${loadError}`} actionLabel="Actualiser" onAction={() => void load()} /> : null}
       {completed ? <InlineAlert tone="info" message="Partie finalisée : les résultats sont enregistrés." /> : null}
 
-      <Section title="Classement">
+      {isLocal ? (
+        <InlineAlert tone="info" message="Classement provisoire, calculé sur le téléphone : il sera confirmé par le serveur après l'envoi des actions en attente." />
+      ) : null}
+      <Section title={isLocal ? "Classement · provisoire" : "Classement"}>
         <Card flush>
           {ranked.map((p, index) => (
             <View key={p.player_id} style={[styles.rankRow, index < ranked.length - 1 && styles.separator]}>
@@ -265,6 +315,7 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
           <Card highlighted>
             <View style={styles.roundHead}>
               <Badge label={ROUND_STATUS[openRound.status].label} tone={ROUND_STATUS[openRound.status].tone} dot={openRound.status === "in_progress"} />
+              {isPendingRound(openRound) ? <Badge label="En attente" tone="warning" /> : null}
               <View style={styles.clock}>
                 <Icon name="time-outline" size={16} color={theme.colors.mutedText} />
                 <Text style={styles.clockText}>{formatClock(roundSeconds)}</Text>
@@ -278,7 +329,7 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
                 disabled={busy !== null}
                 onPress={() =>
                   void run("round-status", openRound.status === "paused" ? "Reprise" : "Pause", async () =>
-                    void (await refereeUpdateRoundStatus(refereeToken, gameId, openRound.id, openRound.status === "paused" ? "in_progress" : "paused"))
+                    (await offline.setRoundStatus(refereeToken, game, openRound, openRound.status === "paused" ? "in_progress" : "paused", roundSeconds)).game
                   )
                 }
               />
@@ -300,7 +351,10 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
       ) : null}
 
       {history.length > 0 ? (
-        <Section title={`Manches jouées · ${history.length}`} hint={!completed ? "Touchez une manche pour la corriger." : undefined}>
+        <Section
+          title={`Manches jouées · ${history.length}`}
+          hint={[!completed ? "Touchez une manche pour la corriger." : null, history.some(isPendingRound) ? "↑ : en attente d'envoi." : null].filter(Boolean).join(" ") || undefined}
+        >
           <Card flush>
             <View style={[styles.gridRow, styles.separator]}>
               <Text style={[styles.gridRound, styles.gridHead]}>#</Text>
@@ -319,7 +373,10 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={`Manche ${round.round_number} : ${players.map((p) => `${p.name} ${scoreOf(round, p.player_id)}`).join(", ")}`}
               >
-                <Text style={styles.gridRound}>{round.round_number}</Text>
+                <Text style={styles.gridRound}>
+                  {round.round_number}
+                  {isPendingRound(round) ? <Text style={styles.pendingMark}> ↑</Text> : null}
+                </Text>
                 {players.map((p) => (
                   <Text key={p.player_id} style={styles.gridCell}>
                     {scoreOf(round, p.player_id)}
@@ -398,13 +455,14 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
             loading={busy === "complete"}
             onPress={async () => {
               const done = await run("complete", "Finalisation", async () => {
-                await refereeCompleteGame(refereeToken, gameId);
+                const { result, game: local } = await offline.completeGame(refereeToken, game);
                 // Confirmé par le serveur : affiché finalisé même si le rechargement qui suit échoue.
-                setGame((g) => (g ? { ...g, status: "completed" } : g));
+                if (!result.queued) setGame((g) => (g ? { ...g, status: "completed" } : g));
+                return local;
               });
               if (done) {
                 setFinishing(false);
-                setNotice("Partie finalisée.");
+                setNotice(done === "queued" ? `Finalisation ${QUEUED_NOTICE}` : "Partie finalisée.");
               }
             }}
           />
@@ -505,8 +563,12 @@ const createStyles = (theme: AppTheme) =>
       fontFamily: theme.font.family.semibold,
       fontSize: theme.font.size.xs,
     },
+    pendingMark: {
+      color: theme.colors.warning,
+      fontFamily: theme.font.family.bold,
+    },
     gridRound: {
-      width: 28,
+      width: 36,
       color: theme.colors.mutedText,
       fontFamily: theme.font.family.bold,
       fontSize: theme.font.size.sm,
