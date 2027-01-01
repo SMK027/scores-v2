@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { ExportButton } from "../../components/ExportButton";
 import { Card, ChipGroup, EmptyState, InlineAlert, Screen, Text } from "../../components/ui";
 import { useAppTheme } from "../../context/ThemeContext";
 import { ApiError, fetchLeaderboard } from "../../services/api";
@@ -49,7 +50,14 @@ export function LeaderboardSection({ token, user, space }: SectionProps) {
   const medal = [theme.colors.gold, theme.colors.silver, theme.colors.bronze];
 
   return (
-    <Screen header={<SectionHeader space={space} section="leaderboard" />} refreshing={loading && entries.length > 0} onRefresh={() => void load()}>
+    <Screen
+      header={
+        <SectionHeader
+          space={space}
+          section="leaderboard"
+          actions={<ExportButton token={token} title="Exporter le classement" request={{ kind: "leaderboard", period }} />}
+        />
+      } refreshing={loading && entries.length > 0} onRefresh={() => void load()}>
       <ChipGroup options={PERIODS} value={period} onChange={setPeriod} scroll />
       {criteria ? <Text style={styles.criteria}>{criteria}</Text> : null}
       {error ? <InlineAlert message={error} actionLabel="Réessayer" onAction={() => void load()} /> : null}

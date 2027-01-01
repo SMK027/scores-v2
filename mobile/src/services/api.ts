@@ -611,6 +611,9 @@ export async function fetchCompetitionDetails(
     competition: response.competition,
     participants: response.participants,
     stats: response.stats,
+    can_organize: response.can_organize ?? false,
+    has_bracket: response.has_bracket ?? false,
+    screen_url: response.screen_url ?? null,
   };
 }
 
@@ -634,7 +637,7 @@ export async function markAllNotificationsRead(token: string): Promise<void> {
   await request<{ success: boolean }>("/api/notifications/read-all", { method: "POST" }, token);
 }
 
-export { ApiError };
+export { ApiError, request as apiRequest };
 
 // ─── État du site ─────────────────────────────────────────────────────────────
 

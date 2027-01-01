@@ -285,6 +285,11 @@ export type CompetitionDetailsResponse = {
   competition: Competition;
   participants: CompetitionParticipant[];
   stats: CompetitionStats;
+  /** Staff du site : tableau et écran géant gérables. */
+  can_organize?: boolean;
+  has_bracket?: boolean;
+  /** Lien d'écran géant (organisateurs seulement, null si désactivé). */
+  screen_url?: string | null;
 };
 
 export type TicketsResponse = {

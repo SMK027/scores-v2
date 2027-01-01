@@ -12,7 +12,9 @@ export type SpaceSection =
   | "search"
   | "leaderboard"
   | "competitions"
-  | "card";
+  | "card"
+  | "records"
+  | "seasons";
 
 export type Route =
   // Hors connexion

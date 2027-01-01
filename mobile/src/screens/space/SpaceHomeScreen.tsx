@@ -46,6 +46,8 @@ export function SpaceHomeScreen({ token, user, space }: Props) {
   const exploreSections: SpaceSection[] = [
     "leaderboard",
     "stats",
+    "records",
+    "seasons",
     ...(competitionsEnabled ? (["competitions"] as const) : []),
     ...(linkedPlayer && memberCardsEnabled ? (["card"] as const) : []),
   ];

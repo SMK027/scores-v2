@@ -14,6 +14,8 @@ export const SECTION_META: Record<SpaceSection, { title: string; hint: string; i
   leaderboard: { title: "Classement", hint: "Classement global des joueurs", icon: "trophy-outline" },
   competitions: { title: "Compétitions", hint: "Tournois et sessions", icon: "flag-outline" },
   card: { title: "Ma carte de membre", hint: "Carte numérique pour cet espace", icon: "id-card-outline" },
+  records: { title: "Records", hint: "Meilleures manches, séries et victoires", icon: "ribbon-outline" },
+  seasons: { title: "Saisons", hint: "Classements et podiums par période", icon: "calendar-number-outline" },
 };
 
 export function gameStatusMeta(status: Game["status"]): { label: string; tone: Tone } {

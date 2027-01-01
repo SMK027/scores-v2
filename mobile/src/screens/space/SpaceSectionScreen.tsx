@@ -9,7 +9,9 @@ import { LeaderboardSection } from "./LeaderboardSection";
 import { MemberCardSection } from "./MemberCardSection";
 import { MembersSection } from "./MembersSection";
 import { PlayersSection } from "./PlayersSection";
+import { RecordsSection } from "./RecordsSection";
 import { SearchSection } from "./SearchSection";
+import { SeasonsSection } from "./SeasonsSection";
 import { StatsSection } from "./StatsSection";
 import { useSpaceData } from "./useSpaceData";
 
@@ -33,6 +35,8 @@ const SECTIONS = {
   leaderboard: LeaderboardSection,
   competitions: CompetitionsSection,
   card: MemberCardSection,
+  records: RecordsSection,
+  seasons: SeasonsSection,
 } satisfies Record<SpaceSection, unknown>;
 
 /** Section d'un espace, ouverte depuis son accueil : données partagées via useSpaceData. */
