@@ -388,8 +388,26 @@ class RefereeApiController extends ApiController
         $this->json([
             'success'    => true,
             'session'    => $this->formatSession($session, $competition),
-            'games'      => array_values(array_map(static function (array $g): array {
+            'games'      => array_values(array_map(function (array $g): array {
+                // Manche ouverte et joueur en tête : vue d'ensemble de la session sans ouvrir chaque partie.
+                $active = null;
+                foreach ($this->roundModel->findByGame((int) $g['id']) as $round) {
+                    if ($round['status'] !== 'completed') {
+                        $active = ['id' => (int) $round['id'], 'round_number' => (int) $round['round_number'], 'status' => $round['status']];
+                    }
+                }
+                $leader = null;
+                foreach ($this->gamePlayerModel->findByGame((int) $g['id']) as $p) {
+                    if ($p['rank'] !== null && (int) $p['rank'] === 1) {
+                        $leader = ['name' => $p['player_name'] ?? $p['name'] ?? '', 'total_score' => $p['total_score'] !== null ? (float) $p['total_score'] : null];
+                        break;
+                    }
+                }
+
                 return [
+                    'active_round'   => $active,
+                    'leader'         => $leader,
+                    'ended_at'       => $g['ended_at'] ?? null,
                     'id'             => (int) $g['id'],
                     'game_type_id'   => (int) $g['game_type_id'],
                     'game_type_name' => $g['game_type_name'],
@@ -736,7 +754,8 @@ class RefereeApiController extends ApiController
 
     /**
      * POST /api/referee/games/{gid}/rounds/{rid}/scores
-     * Body : { scores: { [player_id]: score } }
+     * Body : { scores: { [player_id]: score }, next_round?: bool }
+     * Enregistrer termine la manche ; next_round ouvre aussitôt la suivante (réponse : next_round).
      */
     public function updateScores(string $gid, string $rid)
     {
@@ -771,8 +790,28 @@ class RefereeApiController extends ApiController
             ['game_id' => $gameId, 'via' => 'mobile']
         );
 
+        $nextRound = null;
+        if (!empty($body['next_round'])) {
+            try {
+                $nextId = $this->rounds->create($game);
+            } catch (\DomainException $e) {
+                $this->error($e->getMessage(), 422);
+            }
+            ActivityLog::logCompetition((int) $payload['competition_id'], 'session.round_create', null, 'game', $gameId,
+                (int) $payload['session_id'], ['via' => 'mobile']);
+            $next = $this->roundModel->findRow($nextId);
+            $nextRound = [
+                'id'           => (int) $next['id'],
+                'round_number' => (int) $next['round_number'],
+                'status'       => $next['status'],
+                'started_at'   => $next['started_at'] ?? null,
+                'ended_at'     => $next['ended_at'] ?? null,
+                'scores'       => [],
+            ];
+        }
+
         $savedScores = $this->roundScoreModel->findByRoundIndexed($roundId);
-        $this->json(['success' => true, 'scores' => array_values(array_map(static function (array $s): array {
+        $this->json(['success' => true, 'next_round' => $nextRound, 'scores' => array_values(array_map(static function (array $s): array {
             return [
                 'player_id' => (int) $s['player_id'],
                 'score'     => $s['score'] !== null ? (float) $s['score'] : null,

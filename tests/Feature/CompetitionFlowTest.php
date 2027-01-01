@@ -93,6 +93,32 @@ class CompetitionFlowTest extends TestCase
         $page->assertOk()->assertSeeInOrder(['Alice', 'Bob']);
     }
 
+    public function test_api_save_and_next_round_in_one_call(): void
+    {
+        [$competitionId, $password] = $this->competition();
+        $token = $this->postJson('/api/referee/login', ['competition_id' => $competitionId, 'session_number' => 1, 'password' => $password])
+            ->assertOk()->json('token');
+        $headers = ['Authorization' => 'Bearer ' . $token];
+
+        $gameId = $this->postJson('/api/referee/games', ['game_type_id' => $this->typeId, 'player_ids' => [$this->alice, $this->bob]], $headers)
+            ->assertSuccessful()->json('game.id');
+        $roundId = $this->postJson("/api/referee/games/{$gameId}/rounds", [], $headers)->assertCreated()->json('round.id');
+
+        $next = $this->postJson("/api/referee/games/{$gameId}/rounds/{$roundId}/scores", ['scores' => [$this->alice => 7, $this->bob => 2], 'next_round' => true], $headers)
+            ->assertOk()->assertJsonCount(2, 'scores')->json('next_round');
+        $this->assertSame(2, $next['round_number']);
+        $this->assertSame('completed', DB::table('rounds')->where('id', $roundId)->value('status'));
+        $this->assertSame('in_progress', DB::table('rounds')->where('id', $next['id'])->value('status'));
+        $this->getJson('/api/referee/dashboard', $headers)->assertOk()
+            ->assertJsonPath('games.0.active_round.round_number', 2)
+            ->assertJsonPath('games.0.leader.name', 'Alice');
+
+        // Sans next_round : la manche est terminée, aucune autre n'est ouverte.
+        $this->postJson("/api/referee/games/{$gameId}/rounds/{$next['id']}/scores", ['scores' => [$this->alice => 1, $this->bob => 4]], $headers)
+            ->assertOk()->assertJsonPath('next_round', null);
+        $this->assertSame(2, DB::table('rounds')->where('game_id', $gameId)->count());
+    }
+
     public function test_save_and_next_round_chains_a_new_round(): void
     {
         [$competitionId, $password] = $this->competition();
