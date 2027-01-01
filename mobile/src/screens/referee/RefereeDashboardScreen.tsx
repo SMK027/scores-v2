@@ -10,7 +10,7 @@ import type { RefereeDashboardResponse, RefereeGame, RefereeSession } from "../.
 import { RefereeGameView } from "./RefereeGameView";
 import { RefereeNewGameView } from "./RefereeNewGameView";
 import { RefereeVerifyCardView } from "./RefereeVerifyCardView";
-import { PAUSE_DURATIONS, ROUND_STATUS, errorMessage, formatDuration, formatScore, formatTime, parseServerDate, useNow, usePolling, winConditionLabel } from "./utils";
+import { PAUSE_DURATIONS, ROUND_STATUS, errorMessage, formatClock, formatDuration, formatScore, formatTime, parseServerDate, useNow, usePolling, winConditionLabel } from "./utils";
 
 type Props = {
   refereeToken: string;
@@ -143,7 +143,7 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
           setBusy(false);
         }
       },
-      { confirmText: "Fermer définitivement", destructive: true }
+      { confirmText: "Fermer", destructive: true }
     );
 
   const blocked = paused || competitionPaused;
@@ -178,7 +178,7 @@ export function RefereeDashboardScreen({ refereeToken, session: initialSession, 
         <View style={styles.pause} accessibilityLiveRegion="polite">
           <Icon name="cafe" size={32} color={theme.colors.warning} />
           <Text style={styles.pauseTitle}>Session en pause</Text>
-          <Text style={styles.pauseClock}>{formatDuration(remaining)}</Text>
+          <Text style={styles.pauseClock}>{formatClock(remaining)}</Text>
           <Text style={styles.pauseHint}>Reprise automatique à {pauseUntil ? formatTime(pauseUntil.toISOString()) : "–"}.</Text>
         </View>
       ) : null}

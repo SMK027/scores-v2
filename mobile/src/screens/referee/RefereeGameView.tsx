@@ -23,6 +23,9 @@ type Props = {
   onBack: () => void;
 };
 
+// Victoire / défaite : le serveur compte une victoire comme 1 point (wins/won peuvent être nuls).
+const winsOf = (p: { wins: number | null; total_score: number | null }) => p.wins ?? p.total_score ?? 0;
+
 const DELETE_REASONS = ["Erreur de saisie", "Manche annulée", "Manche en double"] as const;
 
 type Pending = { label: string; run: () => Promise<void> };
@@ -168,7 +171,7 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
   const scoreOf = (round: RefereeRound, playerId: number) => {
     const s = round.scores.find((x) => x.player_id === playerId);
     if (!s) return "–";
-    if (winCondition === "win_loss") return s.won ? "V" : "D";
+    if (winCondition === "win_loss") return (s.won ?? (s.score ?? 0) > 0) ? "V" : "D";
     return formatScore(s.score);
   };
 
@@ -247,7 +250,7 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
                 {p.name}
               </Text>
               {completed && p.rank === 1 ? <Icon name="trophy" size={18} color={theme.colors.gold} /> : null}
-              <Text style={styles.total}>{winCondition === "win_loss" ? `${p.wins ?? 0} V` : formatScore(p.total_score ?? 0)}</Text>
+              <Text style={styles.total}>{winCondition === "win_loss" ? `${winsOf(p)} V` : formatScore(p.total_score ?? 0)}</Text>
             </View>
           ))}
         </Card>
@@ -407,7 +410,7 @@ export function RefereeGameView({ refereeToken, gameId, onBack }: Props) {
         <Text style={styles.body}>Classement enregistré :</Text>
         {ranked.map((p) => (
           <Text key={p.player_id} style={styles.body}>
-            {p.rank ?? "–"}. {p.name} · {winCondition === "win_loss" ? `${p.wins ?? 0} victoire(s)` : formatScore(p.total_score ?? 0)}
+            {p.rank ?? "–"}. {p.name} · {winCondition === "win_loss" ? `${winsOf(p)} victoire(s)` : formatScore(p.total_score ?? 0)}
           </Text>
         ))}
         <Text style={styles.muted}>Les résultats ne pourront plus être modifiés depuis l'arbitrage.</Text>
