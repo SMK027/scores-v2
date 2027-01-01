@@ -604,7 +604,8 @@ export function GameDetailScreen({ token, user, space, gameId, onBack }: Props) 
       <Section title={`Scores · ${details.players.length} joueurs`}>
         <Card flush>
           {details.players.map((player, index) => {
-            const winner = Number(player.is_winner ?? 0) === 1;
+            // Le serveur marque gagnants les ex æquo même en cours de partie : trophée à la fin seulement.
+            const winner = gameCompleted && Number(player.is_winner ?? 0) === 1;
             return (
               <View key={player.id} style={[styles.playerRow, index < details.players.length - 1 && styles.separator]}>
                 <Avatar label={player.player_name} size={36} />
